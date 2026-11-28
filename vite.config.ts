@@ -183,11 +183,15 @@ export default defineConfig({
         name: 'Riddles',
         short_name: 'Riddles',
         description:
-          'Free puzzle games that work offline: Sudoku, Nonograms, Solitaire, Minesweeper and 13 more – no ads, no account, no tracking.',
+          'Free puzzle games that work offline: Sudoku, Nonograms, Solitaire, Minesweeper and 14 more – no ads, no account, no tracking.',
         lang: 'en',
         start_url: './',
         scope: './',
         display: 'standalone',
+        // Android hides the status and navigation bars in the installed app (a swipe from the
+        // edge shows them for a moment); browsers without fullscreen support – iOS – fall back
+        // to `display`. Safe areas (notch, rounded corners) are handled with env(safe-area-*).
+        display_override: ['fullscreen'],
         // Shared links (challenges) open in the installed app where the browser supports it
         // (Chromium: link capturing; Android opens in-scope links in the app anyway).
         handle_links: 'preferred',

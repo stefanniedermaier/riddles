@@ -22,9 +22,10 @@ const BUDGET_KB = {
   initial: 100,
   /**
    * All JavaScript and CSS, including lazily loaded games (precached for offline use).
-   * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17).
+   * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17), and to
+   * 385 kB for Bubbles (plan 23, about 21 kB with its sci-fi scene).
    */
-  total: 360,
+  total: 385,
 }
 
 const dist = process.argv[2] ?? 'dist'
@@ -119,6 +120,14 @@ for (const file of files) {
 // --- PWA --------------------------------------------------------------------------------
 for (const required of ['sw.js', 'manifest.webmanifest', 'pwa-192x192.png', 'pwa-512x512.png']) {
   if (!files.includes(join(dist, required))) fail(`${required} missing`)
+}
+
+// Installed app: full screen on Android (status and navigation bars hidden), standalone
+// elsewhere.
+if (files.includes(join(dist, 'manifest.webmanifest'))) {
+  const manifest = JSON.parse(text(join(dist, 'manifest.webmanifest')))
+  if (manifest.display !== 'standalone') fail('manifest: display must be "standalone" (the fallback)')
+  if (manifest.display_override?.[0] !== 'fullscreen') fail('manifest: display_override must start with "fullscreen"')
 }
 
 // --- third-party licences ----------------------------------------------------------------

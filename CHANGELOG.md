@@ -6,6 +6,50 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] – 2026-11-28
+
+Bubbles as the 18th game, full screen for the installed app on Android, smoother Snake and
+Shapes.
+
+### Added
+
+- **Bubbles** – the 18th game, a bubble shooter: drag to aim, let go to shoot, bounce off the
+  walls and pop three or more of a colour; everything that no longer hangs on the ceiling
+  falls. Three modes: *Endless* (a new row after a few misses), *Levels* (generated levels
+  with a goal, a shot limit and 1–3 stars – every level checked solvable by a bot) and
+  *Against the clock* (the ceiling comes down on a clock, three speeds, pauses by itself).
+  Earned bombs and rainbow bubbles, stones that only fall. Colour and symbol on every bubble
+  (symbols can be switched off), an aim line in three lengths, full keyboard control and
+  reduced motion. Plan 23.
+- **Bubbles look:** a sci-fi scene – space backdrop with planet and neon horizon, the field
+  as a holo panel, energy orbs with glyphs, a turning turret with a laser sight, nova mines,
+  prism orbs and asteroids, particle bursts, shockwaves, rising points, praise words and
+  console panels for score and goals.
+
+### Changed
+
+- Installed app on Android: full screen – the status and navigation bars are hidden (a swipe
+  from the top or bottom edge shows them for a moment). Takes effect once Chrome has updated
+  the installed app (usually within a day) or after reinstalling it. iPhone and iPad keep the
+  normal view: Safari has no full screen for web apps.
+- Shapes: gaps below a crate or chain are now filled by pieces sliding in diagonally from
+  the neighbouring columns, instead of new pieces appearing there. Only cells no piece can
+  reach still get new pieces in place.
+- Shapes: an acorn can no longer be swapped with the piece below it without making a
+  match. Like every other piece, it moves only through a swap that creates a match, and it
+  falls when the pieces below it are cleared. Levels with acorns give a few more moves
+  (about 4 to 5) to make up for it.
+
+### Fixed
+
+- Snake, open mode: the snake no longer seems to freeze for a moment when it comes out on
+  the other side – head and tail now glide through the border.
+- Snake: swipes are recognised more reliably – a quick flick counts even when it ends
+  before the finger "moved" far enough, a swipe that starts diagonally waits for its clear
+  direction instead of taking the wrong one, and a shorter swipe (18 px) is enough.
+- Shapes: new pieces in cells no piece can reach popped up without animation. They now grow
+  in their cell.
+
 ## [0.14.1] – 2026-11-26
 
 Hotfix: the sitemap and other files open directly again in a browser that has the app.
