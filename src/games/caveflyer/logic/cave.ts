@@ -7,9 +7,13 @@
  *
  * - Ceiling and floor follow a centre line (two octaves of value noise) and a gap height that
  *   narrows with the distance; each wall has a little roughness of its own.
- * - The cave is cut into slots of `SLOT` units. A slot holds one obstacle (a hanging root, a
- *   rock or a spider web) or an arc of glow drops – never both.
- * - Every obstacle leaves a passage of at least `PASSAGE` units.
+ * - The cave is cut into slots of `SLOT` units. A slot holds one thing: an obstacle (a hanging
+ *   root, a rock, a spider swinging on its thread, a spider web anchored to the walls by one to
+ *   three threads) or an arc of glow drops. Only the web itself is deadly, not its threads.
+ * - Every obstacle leaves a passage of at least `PASSAGE` units – a spider at every point of
+ *   its swing.
+ * - Wind currents (up or down) blow over stretches of their own lattice, independent of the
+ *   slots.
  *
  * World units: the field is `HEIGHT` units high; one unit along x is one metre.
  */
@@ -37,9 +41,25 @@ const CALM_GAP = 0.8
 const MARGIN = 0.45
 /** Wall roughness: how far a wall reaches into the gap, at most. */
 const ROUGH = 0.3
-/** Obstacles from this distance on, webs from `WEBS_FROM`. */
+/** Scrolling speed (units/s): from `BASE_SPEED` up by `SPEED_UP` per metre, at most `MAX_SPEED`. */
+const BASE_SPEED = 4.2
+const SPEED_UP = 1 / 400
+const MAX_SPEED = 7.2
+const SPEED_FACTOR: Record<Speed, number> = { calm: 0.65, normal: 1, fast: 1.25 }
+
+/** Scrolling speed at `x` for a speed setting (the obstacle spacing depends on it). */
+export const scrollSpeed = (x: number, speed: Speed): number =>
+  Math.min(MAX_SPEED, BASE_SPEED + Math.max(0, x) * SPEED_UP) * SPEED_FACTOR[speed]
+
+/** Time to swing from one side of the corridor to the other (s). */
+const SLALOM_TIME = 0.95
+/** Obstacles from this distance on, webs from `WEBS_FROM`, spiders from `SPIDERS_FROM`. */
 export const OBSTACLES_FROM = 120
-const WEBS_FROM = 500
+const WEBS_FROM = 220
+const SPIDERS_FROM = 350
+/** Radius of a spider's hitbox, and the extra room it leaves below at its lowest. */
+const SPIDER_RADIUS = 0.36
+const SPIDER_SLACK = 0.5
 
 // ---------------------------------------------------------------------------
 // Hashing and noise
@@ -78,6 +98,7 @@ const CH_CENTRE_FINE = 2
 const CH_TOP = 3
 const CH_BOTTOM = 4
 const CH_SLOT = 10
+const CH_WIND = 60
 
 // ---------------------------------------------------------------------------
 // Walls
@@ -98,7 +119,7 @@ export function gapAt(x: number, speed: Speed): number {
 function centreAt(seed: number, x: number, speed: Speed): number {
   const gap = gapAt(x, speed)
   const room = HEIGHT / 2 - gap / 2 - MARGIN
-  const n = 0.72 * noise(seed, CH_CENTRE, x / 15) + 0.28 * noise(seed, CH_CENTRE_FINE, x / 7)
+  const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10)
   return HEIGHT / 2 + room * n * blend(x)
 }
 
@@ -136,8 +157,22 @@ function minGap(seed: number, from: number, to: number, speed: Speed): Bounds {
 export type Obstacle =
   /** A root hanging from the ceiling / a rock growing from the floor: a triangle. */
   | { kind: 'root' | 'rock'; slot: number; points: [Point, Point, Point] }
-  /** A spider web: a circle. */
-  | { kind: 'web'; slot: number; x: number; y: number; r: number }
+  /**
+   * A spider on its thread from the ceiling (`anchor`), swinging between `low` and `high` (y)
+   * as the firefly flies on: one swing every `period` metres, from `phase`. A circle.
+   */
+  | { kind: 'spider'; slot: number; x: number; anchor: number; high: number; low: number; r: number; phase: number; period: number }
+  /**
+   * A spider web: a convex, slightly irregular polygon around its `hub` (deadly), held by one to
+   * three threads from a corner of the web to a wall (`threads`, not deadly).
+   */
+  | { kind: 'web'; slot: number; hub: Point; points: Point[]; threads: { from: Point; to: Point }[] }
+
+/** Where a spider hangs when the firefly is at `flyerX`. */
+export function spiderY(spider: Extract<Obstacle, { kind: 'spider' }>, flyerX: number): number {
+  const t = 0.5 - 0.5 * Math.cos(spider.phase + (2 * Math.PI * flyerX) / spider.period)
+  return spider.high + (spider.low - spider.high) * t
+}
 
 /** Chance that a slot holds an obstacle (grows with the distance). */
 const obstacleChance = (x: number): number => (x < OBSTACLES_FROM ? 0 : lerp(0.4, 0.85, difficulty(x)))
@@ -152,21 +187,41 @@ function rawObstacle(seed: number, slot: number, speed: Speed): Obstacle | null 
   // The corridor over the width of the obstacle (plus the firefly).
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed)
   const free = span.bottom - span.top
+  const spiders = start >= SPIDERS_FROM
   const webs = start >= WEBS_FROM
   const kindRoll = r(3)
-  if (webs && kindRoll < 0.25) {
-    const radius = 0.5 + r(4) * 0.3
-    const room = free - 2 * radius - PASSAGE
+  if (spiders && kindRoll < 0.2) {
+    // Swings from just under the ceiling down to where it still leaves a generous passage below
+    // (it moves, so the way past it must be easy to see and to keep).
+    const radius = SPIDER_RADIUS
+    const high = span.top + 0.45 + radius
+    const low = span.bottom - PASSAGE - SPIDER_SLACK - radius
+    if (low - high < 0.8) return null
+    return { kind: 'spider', slot, x, anchor: span.top - 0.2, high, low, r: radius, phase: r(4) * Math.PI * 2, period: 5 + r(5) * 3 }
+  }
+  if (webs && kindRoll < (spiders ? 0.36 : 0.18)) {
+    const radius = 0.55 + r(4) * 0.35
+    // The web's outline reaches up to 1.15 × its radius; it leaves `PASSAGE` on one side.
+    const reach = radius * 1.15
+    const room = free - 2 * reach - PASSAGE
     if (room < 0) return null
-    // Webs hang close to a wall (too close to slip through), the passage is on the other side.
-    const above = Math.min(room, r(5) * 0.45)
-    const y = r(6) < 0.5 ? span.top + above + radius : span.bottom - above - radius
-    return { kind: 'web', slot, x, y, r: radius }
+    const fromTop = r(6) < 0.5
+    const near = r(5) * room
+    const hub = { x, y: fromTop ? span.top + near + reach : span.bottom - near - reach }
+    const n = 6 + Math.floor(r(8) * 3)
+    const points: Point[] = []
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (unit(seed, CH_SLOT + 30 + i, slot) - 0.5) * 0.5) / n) * Math.PI * 2
+      const rr = radius * (0.8 + unit(seed, CH_SLOT + 40 + i, slot) * 0.35)
+      points.push({ x: hub.x + Math.cos(a) * rr, y: hub.y + Math.sin(a) * rr })
+    }
+    const outline = convexHull(points)
+    return { kind: 'web', slot, hub, points: outline, threads: webThreads(seed, speed, hub, outline, fromTop, 1 + Math.floor(r(7) * 3), r(9)) }
   }
   const depth = (free - PASSAGE) * (0.45 + r(4) * 0.5)
   if (depth < 0.7) return null
   const tip = x + (r(5) - 0.5) * width * 0.5
-  if (kindRoll < (webs ? 0.625 : 0.5)) {
+  if (r(7) < 0.5) {
     // From the ceiling: the base hides in the wall.
     const base = span.top - 1
     return { kind: 'root', slot, points: [{ x: x - width / 2, y: base }, { x: x + width / 2, y: base }, { x: tip, y: span.top + depth }] }
@@ -175,10 +230,56 @@ function rawObstacle(seed: number, slot: number, speed: Speed): Obstacle | null 
   return { kind: 'rock', slot, points: [{ x: x - width / 2, y: base }, { x: x + width / 2, y: base }, { x: tip, y: span.bottom - depth }] }
 }
 
-/** Which side of the corridor an obstacle blocks: -1 the top, 1 the bottom, 0 none. */
+/** Convex hull (monotone chain): the web's outline stays convex, so its hitbox is exact. */
+function convexHull(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const half = (list: Point[]): Point[] => {
+    const hull: Point[] = []
+    for (const p of list) {
+      while (hull.length >= 2 && cross(hull[hull.length - 2]!, hull[hull.length - 1]!, p) <= 0) hull.pop()
+      hull.push(p)
+    }
+    hull.pop()
+    return hull
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
+
+/**
+ * The threads holding a web, like a real one hangs: the first always up to the ceiling (a web
+ * on a single thread hangs from it); a web near the ceiling gets a second, slanting thread up
+ * and a third down to the floor, a web lower down a second and a third one to the floor.
+ */
+function webThreads(seed: number, speed: Speed, hub: Point, points: Point[], fromTop: boolean, count: number, lean: number): { from: Point; to: Point }[] {
+  const toward = (dx: number, top: boolean): { from: Point; to: Point } => {
+    // The corner of the web that points most towards the anchor.
+    const dir = { x: dx, y: top ? -1 : 1 }
+    const from = points.reduce((best, p) =>
+      (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+    )
+    const ax = from.x + dx * 1.4
+    const wall = caveAt(seed, ax, speed)
+    return { from, to: { x: ax, y: top ? wall.top - 0.15 : wall.bottom + 0.15 } }
+  }
+  const side = lean < 0.5 ? -1 : 1
+  const threads = [toward(side * 0.25, true)]
+  if (count >= 2) threads.push(toward(-side * 0.9, fromTop))
+  if (count >= 3) threads.push(toward(fromTop ? side * 0.5 : side * 0.9, false))
+  return threads
+}
+
+/** Which side of the corridor an obstacle blocks: -1 the top, 1 the bottom. */
 function sideOf(obstacle: Obstacle, seed: number, speed: Speed): number {
-  if (obstacle.kind !== 'web') return obstacle.kind === 'root' ? -1 : 1
-  return obstacle.y < centreAt(seed, obstacle.x, speed) ? -1 : 1
+  switch (obstacle.kind) {
+    case 'root':
+    case 'spider':
+      return -1
+    case 'rock':
+      return 1
+    case 'web':
+      return obstacle.hub.y < centreAt(seed, obstacle.hub.x, speed) ? -1 : 1
+  }
 }
 
 /**
@@ -206,15 +307,22 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed): Obstacle |
   const before = rawObstacle(seed, slot - 1, speed)
   if (before && sideOf(before, seed, speed) !== sideOf(obstacle, seed, speed)) {
     const gapBetween = left(obstacle) - right(before)
-    if (gapBetween < minSlalom(obstacle)) return null
+    if (gapBetween < minSlalom(obstacle, speed)) return null
   }
   return obstacle
 }
 
-const left = (o: Obstacle): number => (o.kind === 'web' ? o.x - o.r : Math.min(...o.points.map((p) => p.x)))
-const right = (o: Obstacle): number => (o.kind === 'web' ? o.x + o.r : Math.max(...o.points.map((p) => p.x)))
-/** Room needed to swing from one side to the other (grows with the speed in `x`). */
-const minSlalom = (o: Obstacle): number => 3.2 + difficulty(left(o)) * 1.5
+function left(o: Obstacle): number {
+  if (o.kind === 'spider') return o.x - o.r
+  return Math.min(...o.points.map((p) => p.x))
+}
+
+function right(o: Obstacle): number {
+  if (o.kind === 'spider') return o.x + o.r
+  return Math.max(...o.points.map((p) => p.x))
+}
+/** Room needed to swing from one side to the other: `SLALOM_TIME` at the scrolling speed. */
+const minSlalom = (o: Obstacle, speed: Speed): number => SLALOM_TIME * scrollSpeed(left(o), speed)
 
 // ---------------------------------------------------------------------------
 // Glow drops
@@ -260,27 +368,35 @@ function segmentDistance2(p: Point, a: Point, b: Point): number {
   return ex * ex + ey * ey
 }
 
-function insideTriangle(p: Point, [a, b, c]: readonly [Point, Point, Point]): boolean {
-  const cross = (u: Point, v: Point, w: Point) => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x)
-  const d1 = cross(a, b, p)
-  const d2 = cross(b, c, p)
-  const d3 = cross(c, a, p)
-  const negative = d1 < 0 || d2 < 0 || d3 < 0
-  const positive = d1 > 0 || d2 > 0 || d3 > 0
+/** Is `p` inside the convex polygon `points` (either winding)? */
+function insideConvex(p: Point, points: readonly Point[]): boolean {
+  let negative = false
+  let positive = false
+  for (let i = 0; i < points.length; i++) {
+    const u = points[i]!
+    const v = points[(i + 1) % points.length]!
+    const d = (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x)
+    if (d < 0) negative = true
+    if (d > 0) positive = true
+  }
   return !(negative && positive)
 }
 
-/** Does a circle at `p` with radius `r` touch the obstacle? */
+/** Does a circle at `p` with radius `r` touch the convex polygon? */
+function hitsPolygon(p: Point, r: number, points: readonly Point[]): boolean {
+  if (insideConvex(p, points)) return true
+  const r2 = r * r
+  return points.some((u, i) => segmentDistance2(p, u, points[(i + 1) % points.length]!) < r2)
+}
+
+/** Does a circle at `p` with radius `r` touch the obstacle? (A web's threads never do.) */
 export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
-  if (obstacle.kind === 'web') {
+  if (obstacle.kind === 'spider') {
     const dx = p.x - obstacle.x
-    const dy = p.y - obstacle.y
+    const dy = p.y - spiderY(obstacle, p.x)
     return dx * dx + dy * dy < (r + obstacle.r) ** 2
   }
-  const [a, b, c] = obstacle.points
-  if (insideTriangle(p, obstacle.points)) return true
-  const r2 = r * r
-  return segmentDistance2(p, a, b) < r2 || segmentDistance2(p, b, c) < r2 || segmentDistance2(p, c, a) < r2
+  return hitsPolygon(p, r, obstacle.points)
 }
 
 /** Does a circle at `p` with radius `r` touch a wall? Sampled across its width. */
@@ -301,6 +417,46 @@ export function slotsAround(x: number, reach: number): number[] {
   const slots: number[] = []
   for (let slot = first; slot <= last; slot++) slots.push(slot)
   return slots
+}
+
+// ---------------------------------------------------------------------------
+// Wind
+
+/** Wind currents live on their own lattice of `WIND_CELL` metres. */
+const WIND_CELL = 16
+const WIND_FROM = 160
+
+export interface Wind {
+  /** Start and length of the current (metres). */
+  x: number
+  length: number
+  /** Strongest push (units/s²): negative blows up, positive down. */
+  strength: number
+}
+
+/** The wind current of a lattice cell, if it has one. */
+export function windIn(seed: number, cell: number): Wind | null {
+  const start = cell * WIND_CELL
+  if (start < WIND_FROM) return null
+  const r = (n: number): number => unit(seed, CH_WIND + n, cell)
+  if (r(0) >= lerp(0.28, 0.45, difficulty(start))) return null
+  const length = 9 + r(1) * 5
+  const strength = (3 + r(2) * 3) * (r(3) < 0.5 ? -1 : 1)
+  return { x: start + 1 + r(4) * (WIND_CELL - length - 1), length, strength }
+}
+
+/** The wind's push at `x` (units/s²; 0 outside a current), easing in and out. */
+export function windAt(seed: number, x: number): number {
+  const wind = windIn(seed, Math.floor(x / WIND_CELL))
+  if (!wind || x < wind.x || x > wind.x + wind.length) return 0
+  return wind.strength * Math.sin((Math.PI * (x - wind.x)) / wind.length)
+}
+
+/** Wind cells around `x ± reach` (for drawing). */
+export function windCellsAround(x: number, reach: number): number[] {
+  const cells: number[] = []
+  for (let cell = Math.floor((x - reach) / WIND_CELL); cell <= Math.floor((x + reach) / WIND_CELL); cell++) cells.push(cell)
+  return cells
 }
 
 /** Does the firefly at `p` crash (wall or obstacle)? */

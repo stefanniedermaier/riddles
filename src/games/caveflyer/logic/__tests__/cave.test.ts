@@ -12,6 +12,9 @@ import {
   PASSAGE,
   RADIUS,
   SLOT,
+  spiderY,
+  windAt,
+  windIn,
   type Obstacle,
 } from '../cave'
 import { SPEEDS } from '../types'
@@ -46,11 +49,19 @@ describe('walls', () => {
   })
 })
 
-/** The free vertical room next to an obstacle at its tip (or around a web). */
+/**
+ * The free vertical room next to an obstacle at its tip – for a spider at the lowest point of
+ * its swing (the passage is below it), for a web on its freer side.
+ */
 function passage(seed: number, obstacle: Obstacle): number {
   if (obstacle.kind === 'web') {
-    const { top, bottom } = caveAt(seed, obstacle.x, 'normal')
-    return Math.max(obstacle.y - obstacle.r - top, bottom - obstacle.y - obstacle.r)
+    const { top, bottom } = caveAt(seed, obstacle.hub.x, 'normal')
+    const ys = obstacle.points.map((p) => p.y)
+    return Math.max(Math.min(...ys) - top, bottom - Math.max(...ys))
+  }
+  if (obstacle.kind === 'spider') {
+    const { bottom } = caveAt(seed, obstacle.x, 'normal')
+    return bottom - obstacle.low - obstacle.r
   }
   const tip = obstacle.points[2]
   const { top, bottom } = caveAt(seed, tip.x, 'normal')
@@ -70,7 +81,7 @@ describe('obstacles', () => {
         expect(slot * SLOT).toBeGreaterThanOrEqual(OBSTACLES_FROM)
         expect(passage(seed, obstacle)).toBeGreaterThanOrEqual(PASSAGE - 0.01)
         // Inside its own slot.
-        const xs = obstacle.kind === 'web' ? [obstacle.x] : obstacle.points.map((p) => p.x)
+        const xs = obstacle.kind === 'spider' ? [obstacle.x] : obstacle.kind === 'web' ? [obstacle.hub.x] : obstacle.points.map((p) => p.x)
         for (const x of xs) {
           expect(x).toBeGreaterThanOrEqual(slot * SLOT)
           expect(x).toBeLessThan((slot + 1) * SLOT)
@@ -78,7 +89,54 @@ describe('obstacles', () => {
       }
     }
     expect(seen).toBeGreaterThan(400)
-    expect(kinds).toEqual(new Set(['root', 'rock', 'web']))
+    expect(kinds).toEqual(new Set(['root', 'rock', 'spider', 'web']))
+  })
+
+  it('swing spiders between just under the ceiling and the lowest point that leaves a passage', () => {
+    const spider: Obstacle = { kind: 'spider', slot: 0, x: 0, anchor: 1, high: 2, low: 5, r: 0.36, phase: 0, period: 6 }
+    expect(spiderY(spider, 0)).toBeCloseTo(2)
+    expect(spiderY(spider, 3)).toBeCloseTo(5)
+    expect(spiderY(spider, 6)).toBeCloseTo(2)
+    // The hitbox follows the swing: at the top now, at the bottom half a swing later.
+    expect(hitsObstacle({ x: 0, y: 2.3 }, 0.3, spider)).toBe(true)
+    expect(hitsObstacle({ x: 0, y: 5 }, 0.3, spider)).toBe(false)
+    const later = { ...spider, phase: Math.PI }
+    expect(hitsObstacle({ x: 0, y: 5 }, 0.3, later)).toBe(true)
+    expect(hitsObstacle({ x: 0, y: 2.3 }, 0.3, later)).toBe(false)
+  })
+
+  it('hang webs on one to three threads – only the web is deadly, not the threads', () => {
+    const counts = new Set<number>()
+    let webs = 0
+    for (let slot = 30; slot < 400; slot++) {
+      const web = obstacleIn(7, slot, 'normal')
+      if (web?.kind !== 'web') continue
+      webs++
+      counts.add(web.threads.length)
+      expect(web.points.length).toBeGreaterThanOrEqual(5)
+      // Convex: every corner turns the same way.
+      const turns = web.points.map((u, i) => {
+        const v = web.points[(i + 1) % web.points.length]!
+        const w = web.points[(i + 2) % web.points.length]!
+        return Math.sign((v.x - u.x) * (w.y - v.y) - (v.y - u.y) * (w.x - v.x))
+      })
+      expect(new Set(turns).size).toBe(1)
+      expect(hitsObstacle(web.hub, RADIUS, web)).toBe(true)
+      // The first thread always holds it from the ceiling.
+      expect(web.threads[0]!.to.y).toBeLessThan(web.hub.y)
+      for (const thread of web.threads) {
+        // Each thread starts at a corner of the web and ends in a wall.
+        expect(web.points).toContainEqual(thread.from)
+        const { top, bottom } = caveAt(7, thread.to.x, 'normal')
+        expect(thread.to.y < top || thread.to.y > bottom).toBe(true)
+        // Flying through a thread, away from the web, is safe.
+        const along = { x: (thread.from.x + thread.to.x) / 2, y: (thread.from.y + thread.to.y) / 2 }
+        const far = Math.hypot(along.x - web.hub.x, along.y - web.hub.y) > 1.3
+        expect(far ? hitsObstacle(along, RADIUS, web) : false).toBe(false)
+      }
+    }
+    expect(webs).toBeGreaterThan(3)
+    expect(counts).toEqual(new Set([1, 2, 3]))
   })
 
   it('touch a circle that overlaps them', () => {
@@ -87,9 +145,27 @@ describe('obstacles', () => {
     expect(hitsObstacle({ x: 1, y: 3.2 }, 0.3, root)).toBe(true)
     expect(hitsObstacle({ x: 1, y: 3.4 }, 0.3, root)).toBe(false)
     expect(hitsObstacle({ x: 3, y: 1 }, 0.3, root)).toBe(false)
-    const web: Obstacle = { kind: 'web', slot: 0, x: 0, y: 0, r: 0.6 }
-    expect(hitsObstacle({ x: 0.85, y: 0 }, 0.3, web)).toBe(true)
-    expect(hitsObstacle({ x: 0.95, y: 0 }, 0.3, web)).toBe(false)
+  })
+})
+
+describe('wind', () => {
+  it('blows up or down over stretches of the grotto, easing in and out', () => {
+    let up = 0
+    let down = 0
+    for (let cell = 0; cell < 200; cell++) {
+      const wind = windIn(3, cell)
+      if (!wind) continue
+      expect(wind.x).toBeGreaterThanOrEqual(160)
+      expect(Math.abs(wind.strength)).toBeLessThanOrEqual(6)
+      if (wind.strength < 0) up++
+      else down++
+      expect(windAt(3, wind.x + wind.length / 2)).toBeCloseTo(wind.strength)
+      expect(Math.abs(windAt(3, wind.x + 0.01))).toBeLessThan(0.1)
+      expect(windAt(3, wind.x - 0.5)).toBe(0)
+    }
+    expect(up).toBeGreaterThan(5)
+    expect(down).toBeGreaterThan(5)
+    expect(windAt(3, 50)).toBe(0)
   })
 })
 

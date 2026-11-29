@@ -2,10 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 
 import { gameName, t } from '@/core/i18n'
+import { resultTheme, svgUrl, type ResultTheme } from '@/core/resultThemes'
 import { appUrl, challengeUrl, isApplePlatform, shareLink, type ResultShare } from '@/core/share'
 import { renderResultCard, svgToImage } from '@/core/shareImage'
 import { showToast } from '@/core/toast'
-import type { GameDescriptor } from '@/games/types'
+import type { GameDescriptor, GameId } from '@/games/types'
 import AppButton from './AppButton.vue'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
@@ -27,6 +28,11 @@ import type { IconName } from './icons'
  * result) to the share sheet, or copies it. An image of the result (trophy, game logo,
  * difficulty, result, "personal best" badge) is prepared when the dialog opens and shared
  * along where the device can share files; it is not shown in the dialog (no scrolling).
+ *
+ * Themed per game (`core/resultThemes.ts`): a banner in the game's colour with its motif and
+ * logo on top, medal and confetti in the game's colours – and for games with a world of their
+ * own (Bubbles, Cave Flyer, Shapes, the card games) the whole dialog in the game's scene.
+ * The game is `game`, else the shared game, else the game whose view is shown (`data-game`).
  */
 const props = withDefaults(
   defineProps<{
@@ -50,6 +56,8 @@ const props = withDefaults(
     menuLabel?: string
     /** Back to the home screen; shows the home button (icon) when set. */
     onHome?: () => void
+    /** The game, for its look (defaults to the shared game or the game on screen). */
+    game?: GameId
   }>(),
   {
     subtitle: undefined,
@@ -61,6 +69,7 @@ const props = withDefaults(
     onMenu: undefined,
     menuLabel: undefined,
     onHome: undefined,
+    game: undefined,
   },
 )
 
@@ -69,6 +78,74 @@ const emit = defineEmits<{ close: [] }>()
 const festive = computed(() => props.celebrate ?? props.icon === 'trophy')
 
 const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
+
+// --- The game's look -------------------------------------------------------------------
+
+/** The game on screen when the dialog opened (set by the game's backdrop, see gameAccent.ts). */
+const shownGame = ref<string | undefined>(undefined)
+watch(
+  () => props.open,
+  (open) => {
+    if (open && typeof document !== 'undefined') shownGame.value = document.documentElement.dataset.game
+  },
+  { immediate: true },
+)
+
+const gameId = computed<GameId | null>(() => {
+  const id = props.game ?? props.share?.game ?? shownGame.value
+  return id && isThemed(id) ? id : null
+})
+
+const isThemed = (id: string): id is GameId => resultTheme(id as GameId) !== undefined
+
+const theme = computed<ResultTheme | null>(() => (gameId.value ? resultTheme(gameId.value) : null))
+
+/** Panel class and colours: a scene recolours the whole dialog (the app's tokens included). */
+const panelClass = computed(() => {
+  const look = theme.value
+  if (!look) return undefined
+  const game = gameId.value!
+  const family = ['solitaire', 'spider', 'freecell', 'tripeaks'].includes(game) ? 'cards' : game
+  return ['result-panel', `result-panel--${look.style}`, `result-panel--${family}`]
+})
+
+const panelStyle = computed<Record<string, string> | undefined>(() => {
+  const look = theme.value
+  const game = gameId.value
+  if (!look || !game) return undefined
+  const medal = look.medal
+  const style: Record<string, string> = {
+    '--result-game': `var(--game-${game})`,
+    '--band-tile': svgUrl(look.tile.svg),
+    '--band-tile-size': `${look.tile.width}px ${look.tile.height}px`,
+    '--band-horizon': look.horizon ? svgUrl(look.horizon) : 'none',
+    '--medal-light': medal.light,
+    '--medal-mid': medal.mid,
+    '--medal-deep': medal.deep,
+    '--medal-ring': medal.ring,
+    '--medal-icon': medal.icon,
+  }
+  const scene = look.scene
+  if (scene) {
+    Object.assign(style, {
+      '--scene-top': scene.bgTop,
+      '--scene-bottom': scene.bgBottom,
+      '--band-top': scene.bandTop,
+      '--band-bottom': scene.bandBottom,
+      '--scene-edge': scene.edge,
+      '--scene-glow': scene.glow ?? 'transparent',
+      '--color-surface': scene.bgBottom,
+      '--color-text': scene.text,
+      '--color-text-muted': scene.muted,
+      '--color-border': scene.line,
+      '--color-accent': scene.accent,
+      '--color-accent-strong': scene.accent,
+      '--color-accent-soft': `color-mix(in srgb, ${scene.accent} 18%, transparent)`,
+      '--color-on-accent': scene.onAccent,
+    })
+  }
+  return style
+})
 
 /**
  * The game descriptor (for the variant label), loaded when the dialog opens: the registry
@@ -135,6 +212,7 @@ async function prepareImage(): Promise<void> {
     logo,
     footer: `${t('app.name')} · ${address}`,
     fontFamily: getComputedStyle(document.body).fontFamily,
+    theme: resultTheme(share.game),
   })
   // The dialog may have closed (or the game changed) while drawing.
   if (!blob || !props.open || props.share?.game !== share.game) return
@@ -176,8 +254,15 @@ async function shareResult(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog :open="open" :label="title" :dismissible="false" @close="emit('close')">
-    <div class="result" :class="festive ? 'result--festive' : 'result--gloomy'">
+  <AppDialog
+    :open="open"
+    :label="title"
+    :dismissible="false"
+    :panel-class="panelClass"
+    :panel-style="panelStyle"
+    @close="emit('close')"
+  >
+    <div class="result" :class="[festive ? 'result--festive' : 'result--gloomy', { 'result--themed': theme }]">
       <AppButton
         v-if="share"
         class="result__share"
@@ -186,6 +271,10 @@ async function shareResult(): Promise<void> {
         :label="t('share.result')"
         @click="shareResult"
       />
+      <div v-if="theme" class="result__band" aria-hidden="true">
+        <span class="result__band-logo"><GameArt :game="gameId!" /></span>
+        <span class="result__band-logo result__band-logo--small"><GameArt :game="gameId!" /></span>
+      </div>
       <div class="result__icon-wrap" aria-hidden="true">
         <span v-if="festive" class="result__rays" />
         <svg v-else class="result__cloud" viewBox="0 0 80 46">
@@ -241,7 +330,7 @@ async function shareResult(): Promise<void> {
       </div>
     </template>
   </AppDialog>
-  <CelebrationBurst :active="open" :mood="festive ? 'win' : 'lose'" />
+  <CelebrationBurst :active="open" :mood="festive ? 'win' : 'lose'" :colors="theme?.confetti" />
 </template>
 
 <style scoped>
@@ -370,6 +459,52 @@ async function shareResult(): Promise<void> {
   color: var(--color-success);
 }
 
+.result-panel--scene .result__value--highlight {
+  color: var(--color-accent);
+}
+
+.result-panel--scene .result__badge {
+  border: 1px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+}
+
+.result-panel--scene .result__row dt {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Per scene: the title in the game's own lettering. */
+.result-panel--bubbles .result__title {
+  color: #fff;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0 10px rgb(79 243 255 / 80%),
+    0 0 22px rgb(255 79 216 / 45%);
+}
+
+.result-panel--bubbles .result__row dd {
+  font-family: var(--font-mono);
+  text-shadow: 0 0 8px rgb(79 243 255 / 55%);
+}
+
+.result-panel--caveflyer .result__title {
+  color: #f4ffd0;
+  text-shadow: 0 0 14px rgb(230 244 106 / 55%);
+}
+
+.result-panel--cards .result__title {
+  color: #fdf8ec;
+  font-family: Georgia, 'Times New Roman', serif;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 30%);
+}
+
+.result-panel--shapes .result__title {
+  color: #bd2f66;
+  text-shadow: 0 2px 0 #fff;
+}
+
 .result__art-source {
   position: absolute;
   left: -9999px;
@@ -378,18 +513,93 @@ async function shareResult(): Promise<void> {
   overflow: hidden;
 }
 
+/* --- The game's banner ------------------------------------------------------------- */
+
+/* Across the top of the panel (into its padding): the game's colour or scene, its motif,
+ * a horizon silhouette for scene games and the game's logo as a tilted badge. */
+.result__band {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  right: calc(-1 * var(--space-5));
+  left: calc(-1 * var(--space-5));
+  height: 136px;
+  overflow: hidden;
+  background:
+    var(--band-horizon) center bottom / 100% 46% no-repeat,
+    var(--band-tile) 0 0 / var(--band-tile-size) repeat,
+    var(--band-bg);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 12%);
+}
+
+.result__band-logo {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 58px;
+  height: 58px;
+  padding: 4px;
+  background: #fff;
+  box-shadow: var(--elevation-2);
+  transform: rotate(-8deg);
+}
+
+.result__band-logo--small {
+  top: auto;
+  right: 22px;
+  bottom: 14px;
+  left: auto;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  opacity: 0.85;
+  transform: rotate(12deg);
+}
+
+.result__band-logo :deep(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.result--themed .result__icon-wrap {
+  z-index: 1;
+  margin-top: 20px;
+  margin-bottom: 30px;
+}
+
+.result--themed .result__share {
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+
+/* Game over: the banner loses its colour, the cloud hangs in it. */
+.result--themed.result--gloomy .result__band {
+  filter: saturate(0.3) brightness(0.85);
+}
+
+.result--themed.result--gloomy .result__icon-wrap {
+  margin-top: 46px;
+  margin-bottom: 26px;
+}
+
 /* --- Celebration ------------------------------------------------------------------ */
 
 .result--festive .result__icon {
   width: 64px;
   height: 64px;
   border: 3px solid #fff;
-  background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 55%, #e08a00);
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--medal-light, var(--gold-light)),
+    var(--medal-mid, var(--gold)) 55%,
+    var(--medal-deep, #e08a00)
+  );
   box-shadow:
-    0 0 0 3px var(--gold-deep),
-    inset 0 -4px 0 rgb(150 70 0 / 25%),
+    0 0 0 3px var(--medal-ring, var(--gold-deep)),
+    inset 0 -4px 0 rgb(0 0 0 / 18%),
+    0 0 18px color-mix(in srgb, var(--medal-mid, var(--gold)) 55%, transparent),
     var(--elevation-2);
-  color: #fff;
+  color: var(--medal-icon, #fff);
   filter: drop-shadow(0 0 1px rgb(120 60 0 / 60%));
   animation: icon-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both;
 }
@@ -397,10 +607,13 @@ async function shareResult(): Promise<void> {
 /* Soft golden rays turning behind the icon. */
 .result__rays {
   position: absolute;
-  width: 128px;
-  height: 128px;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
-  background: repeating-conic-gradient(rgb(255 200 40 / 38%) 0 10deg, transparent 10deg 24deg);
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--medal-light, #ffc828) 55%, transparent) 0 10deg,
+    transparent 10deg 24deg
+  );
   -webkit-mask: radial-gradient(circle, #000 25%, transparent 68%);
   mask: radial-gradient(circle, #000 25%, transparent 68%);
   animation:
@@ -580,5 +793,48 @@ async function shareResult(): Promise<void> {
 :root[data-motion='reduced'] .result--gloomy *,
 :root[data-motion='reduced'] .result__rays {
   animation: none !important;
+}
+</style>
+
+<!-- The panel itself is AppDialog's (teleported to the body): not scoped. -->
+<style>
+.dialog.result-panel--banner {
+  --band-bg:
+    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 30%), transparent 55%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--result-game) 78%, #fff),
+      var(--result-game) 50%,
+      color-mix(in srgb, var(--result-game) 70%, #000)
+    );
+}
+
+/* Dark mode: the game colours are light there – a darker banner, like the lobby's. */
+:root[data-theme='dark'] .dialog.result-panel--banner {
+  --band-bg:
+    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 16%), transparent 55%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--result-game) 70%, #000),
+      color-mix(in srgb, var(--result-game) 50%, #000) 55%,
+      color-mix(in srgb, var(--result-game) 32%, #000)
+    );
+}
+
+/* A scene recolours the whole panel; the app's tokens are set on it (ResultDialog). */
+.dialog.result-panel--scene {
+  --band-bg: linear-gradient(var(--band-top), var(--band-bottom));
+
+  border: 2px solid var(--scene-edge);
+  background: linear-gradient(var(--scene-top), var(--scene-bottom));
+  box-shadow:
+    0 0 26px var(--scene-glow),
+    var(--shadow-lg);
+  color: var(--color-text);
+}
+
+.dialog.result-panel--cards {
+  outline: 2px solid rgb(201 162 74 / 45%);
+  outline-offset: -8px;
 }
 </style>

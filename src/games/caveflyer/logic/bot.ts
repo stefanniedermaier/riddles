@@ -3,7 +3,7 @@
  * always passable (not shipped in the app's code paths).
  *
  * It decides in chunks of a few physics steps: a depth-first search over "hold" / "let go"
- * per chunk, about one second ahead, tried in the order a simple controller suggests (head
+ * per chunk, about 1.3 seconds ahead, tried in the order a simple controller suggests (head
  * for the middle of the free corridor). The first sequence that survives the whole look-ahead
  * gives the next chunk's input.
  */
@@ -11,7 +11,7 @@ import { caveAt } from './cave'
 import { scrollSpeed, step, type FlyerRun } from './engine'
 
 const CHUNK = 5
-const DEPTH = 12
+const DEPTH = 16
 
 /** Where the controller aims: the middle of the corridor a little ahead. */
 function prefersHold(run: FlyerRun): boolean {

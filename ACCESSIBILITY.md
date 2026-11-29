@@ -48,6 +48,8 @@ tested, the known limitations and how to report a barrier.
   a dialog, a second finger), only moves on after a touch or a key, and its *Calm* speed
   scrolls at about two thirds of the normal speed through a wider grotto. Keyboard: Space or
   ↑ to rise, P to pause. Walls and obstacles keep a bright outline everywhere; no flashing.
+  The *Dark flight* is harder to see by design; walls and hazards still keep a faint
+  outline there, and *Endless* is the fully lit mode.
 - **Mines:** the long-press action can be switched off (*Settings → Mines*).
 
 ### Screen readers

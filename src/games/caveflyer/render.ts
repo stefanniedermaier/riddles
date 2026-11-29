@@ -20,7 +20,7 @@
  * pale rim; decoration in the corridor is small. All decoration comes from the same seeded
  * hashes as the cave, so the grotto looks the same after a reload.
  */
-import { caveAt, dropsIn, HEIGHT, obstacleIn, slotsAround, unit, type Obstacle } from './logic/cave'
+import { caveAt, dropsIn, HEIGHT, obstacleIn, slotsAround, spiderY, unit, windCellsAround, windIn, type Obstacle } from './logic/cave'
 import { scrollSpeed } from './logic/engine'
 import type { Speed } from './logic/types'
 
@@ -61,11 +61,14 @@ export interface SceneView {
   trail: readonly { x: number; y: number }[]
   /** The firefly crashed: no light, dizzy eyes. */
   crashed: boolean
+  /** Dark flight: everything outside the firefly's light is dark. */
+  dark: boolean
+  /** Seconds the light is still widened by a glow drop. */
+  glow: number
 }
 
 const C = {
   far: '#1e3a55',
-  farEdge: 'rgba(160, 210, 240, 0.10)',
   shaft: '200, 230, 255',
   mid: '#142b44',
   midEdge: 'rgba(150, 210, 245, 0.22)',
@@ -84,11 +87,10 @@ const C = {
   glowCap: '#9af7ff',
   glowCapPink: '#ffb8e6',
   vine: '#0d1d2e',
-  bramble: '#0b1620',
-  thorn: '#081019',
-  brambleRim: 'rgba(190, 235, 255, 0.9)',
-  rock: '#142a40',
-  rockLit: '#20405e',
+  hazard: '#060c14',
+  hazardHalo: 'rgba(150, 215, 255, 0.3)',
+  hazardRim: 'rgba(205, 240, 255, 0.95)',
+  hazardLine: 'rgba(120, 170, 210, 0.35)',
   crystal: '#a8f2ff',
   web: 'rgba(225, 240, 255, 0.85)',
   dew: '#ffffff',
@@ -137,6 +139,21 @@ interface Frame {
   visible: number
   toX: ToX
   toY: ToY
+  /** Light sources to draw again on top of the darkness (dark flight). */
+  lights: Light[]
+  /** Outlines of the hazards, faintly visible in the darkness (dark flight). */
+  hazards: Path2D[]
+}
+
+interface Light {
+  x: number
+  y: number
+  /** Radius of the glow (px). */
+  r: number
+  color: string
+  /** A small solid core (px), or 0. */
+  core: number
+  coreColor?: string
 }
 
 const TAU = Math.PI * 2
@@ -155,6 +172,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): void 
     visible,
     toX: (wx) => (wx - left) * u,
     toY: (wy) => oy + wy * u,
+    lights: [],
+    hazards: [],
   }
 
   drawSky(f)
@@ -184,6 +203,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): void 
   drawWall(f, xs, bottoms, height)
   drawVines(f)
   drawFloorLife(f)
+  drawWind(f)
 
   // --- Glow drops.
   for (const slot of slots) {
@@ -193,9 +213,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): void 
     }
   }
 
-  // --- The firefly: trail, light, body.
+  // --- Dark flight: darkness outside the firefly's light, the light sources shine through.
   const fx = f.toX(view.x)
   const fy = f.toY(view.y)
+  if (view.dark) drawDarkness(f, fx, fy, xs, tops, bottoms, slots)
+
+  // --- The firefly: trail, light, body.
   if (view.motion && !view.crashed) drawTrail(f)
   if (!view.crashed) {
     ctx.save()
@@ -291,15 +314,10 @@ function drawSky({ ctx, view }: Frame): void {
 function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
   const offset = left * 0.15
   const bandBottom = oy + HEIGHT * u
-  // Fog: the silhouettes fade into a pale haze towards the bottom (their own gradient, no
-  // extra layer over the whole field).
-  const haze = ctx.createLinearGradient(0, oy, 0, bandBottom)
-  haze.addColorStop(0, C.far)
-  haze.addColorStop(0.55, C.far)
-  haze.addColorStop(1, '#2d5270')
-  ctx.fillStyle = haze
-  ctx.strokeStyle = C.farEdge
-  ctx.lineWidth = Math.max(1, 0.04 * u)
+  // Faint and without an outline: they only hint at depth and must never look like the
+  // obstacles (which are dark with a bright contour).
+  ctx.fillStyle = C.far
+  ctx.globalAlpha = 0.4
   for (const i of items(offset, visible, 2.2)) {
     const r = unit(view.seed, D_FAR, i)
     const x = (i * 2.2 - offset + r) * u
@@ -314,7 +332,6 @@ function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
       ctx.bezierCurveTo(x + w * 0.15, oy + len * 0.85, x + w * 0.8, oy + len * 0.55, x + w, oy)
       ctx.lineTo(x + w, 0)
       ctx.fill()
-      ctx.stroke()
     } else {
       // A pillar or mound from the bottom.
       const h = (1.2 + unit(view.seed, D_FAR + 3, i) * 3.4) * u
@@ -325,9 +342,9 @@ function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
       ctx.bezierCurveTo(x + w * 0.4, bandBottom - h, x + w * 1.1, bandBottom - h * 0.7, x + w * 1.4, bandBottom)
       ctx.lineTo(x + w * 1.4, view.height)
       ctx.fill()
-      ctx.stroke()
     }
   }
+  ctx.globalAlpha = 1
 }
 
 /** Slanted light shafts from cracks in the ceiling (parallax 0.3), slowly breathing. */
@@ -359,7 +376,7 @@ function drawShafts({ ctx, view, u, oy, left, visible }: Frame): void {
 /** Giant mushrooms and hanging vines with glowing bulbs (parallax 0.45). */
 function drawMid(f: Frame): void {
   // Hazy, so they read as far away and are never taken for obstacles.
-  f.ctx.globalAlpha = 0.6
+  f.ctx.globalAlpha = 0.4
   drawMidItems(f)
   f.ctx.globalAlpha = 1
 }
@@ -560,6 +577,7 @@ function drawVines(f: Frame): void {
       const bx = f.toX(wx + sway * 2)
       const by = f.toY(top + len + 0.05)
       glow(ctx, bx, by, 0.22 * u, 'rgba(143, 243, 255, 0.5)')
+      f.lights.push({ x: bx, y: by, r: 0.3 * u, color: 'rgba(143, 243, 255, 0.55)', core: 0.04 * u, coreColor: C.bulb })
       ctx.fillStyle = C.bulb
       ctx.beginPath()
       ctx.arc(bx, by, 0.04 * u, 0, TAU)
@@ -611,6 +629,7 @@ function drawFloorLife(f: Frame): void {
     const s = (0.09 + r * 0.06) * u
     const pulse = view.motion ? 0.75 + 0.25 * Math.sin(view.time * 1.6 + i) : 1
     glow(ctx, x, y - s * 1.6, s * 3.2, pink ? `rgba(255, 184, 230, ${alpha(0.4 * pulse)})` : `rgba(154, 247, 255, ${alpha(0.4 * pulse)})`)
+    f.lights.push({ x, y: y - s * 1.6, r: s * 4, color: pink ? 'rgba(255, 184, 230, 0.5)' : 'rgba(154, 247, 255, 0.5)', core: s * 0.5, coreColor: pink ? C.glowCapPink : C.glowCap })
     ctx.fillStyle = C.grass
     ctx.fillRect(x - s * 0.18, y - s * 1.6, s * 0.36, s * 1.6)
     ctx.fillStyle = pink ? C.glowCapPink : C.glowCap
@@ -629,157 +648,383 @@ function drawFloorLife(f: Frame): void {
 
 function drawObstacle(f: Frame, obstacle: Obstacle): void {
   if (obstacle.kind === 'web') drawWeb(f, obstacle)
+  else if (obstacle.kind === 'spider') drawSpider(f, obstacle)
   else if (obstacle.kind === 'root') drawBramble(f, obstacle.points)
   else drawStalagmite(f, obstacle.points)
 }
 
-/** A thorny bramble hanging from the ceiling: dark, thorns along both sides, pale rim. */
-function drawBramble(f: Frame, [a, b, c]: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }]): void {
-  const { ctx, u, toX, toY } = f
-  const body = new Path2D()
-  body.moveTo(toX(a.x), toY(a.y))
-  body.bezierCurveTo(toX(a.x + 0.05), toY((a.y + c.y) / 2), toX(c.x - 0.12), toY(c.y - 0.3), toX(c.x), toY(c.y))
-  body.bezierCurveTo(toX(c.x + 0.12), toY(c.y - 0.3), toX(b.x - 0.05), toY((b.y + c.y) / 2), toX(b.x), toY(b.y))
-  body.closePath()
-  // Thorns: small triangles along both edges, pointing outwards and down.
-  ctx.fillStyle = C.thorn
-  for (const [p, q, side] of [[a, c, -1], [b, c, 1]] as const) {
-    for (const t of [0.3, 0.5, 0.7, 0.86]) {
-      const x = p.x + (q.x - p.x) * t
-      const y = p.y + (q.y - p.y) * t
-      const out = 0.16 * (1 - t * 0.5)
-      ctx.beginPath()
-      ctx.moveTo(toX(x - side * 0.02), toY(y - 0.08))
-      ctx.lineTo(toX(x + side * out), toY(y + 0.04))
-      ctx.lineTo(toX(x - side * 0.02), toY(y + 0.08))
-      ctx.fill()
-    }
-  }
-  ctx.fillStyle = C.bramble
-  ctx.fill(body)
-  ctx.strokeStyle = C.ink
-  ctx.lineWidth = 0.1 * u
-  ctx.lineJoin = 'round'
-  ctx.stroke(body)
-  // Rim light on the side facing the firefly (the left), and a twisted strand.
-  ctx.strokeStyle = C.brambleRim
-  ctx.lineWidth = Math.max(1, 0.04 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX(a.x + 0.12), toY((a.y + c.y) / 2 - 0.2))
-  ctx.bezierCurveTo(toX(a.x + 0.14), toY((a.y + c.y) / 2 + 0.3), toX(c.x - 0.12), toY(c.y - 0.5), toX(c.x - 0.02), toY(c.y - 0.12))
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)'
-  ctx.lineWidth = Math.max(1, 0.035 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX((a.x + b.x) / 2), toY(a.y + 0.6))
-  ctx.quadraticCurveTo(toX(c.x + 0.12), toY((a.y + c.y) / 2), toX(c.x + 0.02), toY(c.y - 0.25))
-  ctx.stroke()
+type Corner = { x: number; y: number }
+
+/**
+ * The common look of everything that ends a flight: a pale halo behind it (so it stands out
+ * from the blue background), a near-black body, a thick ink outline and a bright contour all
+ * the way round. The body is exactly the hitbox triangle – what you see is what you hit.
+ */
+function hazardPath(f: Frame, [a, b, c]: readonly [Corner, Corner, Corner]): Path2D {
+  const path = new Path2D()
+  path.moveTo(f.toX(a.x), f.toY(a.y))
+  path.lineTo(f.toX(c.x), f.toY(c.y))
+  path.lineTo(f.toX(b.x), f.toY(b.y))
+  path.closePath()
+  return path
 }
 
-/** A stalagmite with a pale rim and a glowing crystal near its tip. */
-function drawStalagmite(f: Frame, [a, b, c]: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }]): void {
-  const { ctx, u, toX, toY, view } = f
-  const body = new Path2D()
-  body.moveTo(toX(a.x), toY(a.y))
-  body.bezierCurveTo(toX(a.x + 0.08), toY((a.y + c.y) / 2), toX(c.x - 0.14), toY(c.y + 0.35), toX(c.x), toY(c.y))
-  body.bezierCurveTo(toX(c.x + 0.14), toY(c.y + 0.35), toX(b.x - 0.08), toY((b.y + c.y) / 2), toX(b.x), toY(b.y))
-  body.closePath()
-  const g = ctx.createLinearGradient(toX(a.x), 0, toX(b.x), 0)
-  g.addColorStop(0, C.rockLit)
-  g.addColorStop(1, C.rock)
-  ctx.fillStyle = g
+function drawHazardBody(f: Frame, body: Path2D): void {
+  const { ctx, u } = f
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = C.hazardHalo
+  ctx.lineWidth = 0.42 * u
+  ctx.stroke(body)
+  ctx.fillStyle = C.hazard
   ctx.fill(body)
-  // Layer lines.
+}
+
+function drawHazardEdge(f: Frame, body: Path2D): void {
+  const { ctx, u } = f
+  f.hazards.push(body)
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = C.ink
+  ctx.lineWidth = 0.16 * u
+  ctx.stroke(body)
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1.2, 0.05 * u)
+  ctx.stroke(body)
+}
+
+/** A thorny bramble hanging from the ceiling: thorns along both sides, twisted strands. */
+function drawBramble(f: Frame, points: readonly [Corner, Corner, Corner]): void {
+  const { ctx, u, toX, toY } = f
+  const [a, b, c] = points
+  const body = hazardPath(f, points)
+  drawHazardBody(f, body)
+  // Thorns: small hooks along both edges, pointing outwards and down.
+  ctx.fillStyle = C.hazard
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  for (const [p, side] of [[a, -1], [b, 1]] as const) {
+    for (const t of [0.3, 0.52, 0.74]) {
+      const x = p.x + (c.x - p.x) * t
+      const y = p.y + (c.y - p.y) * t
+      const out = 0.2 * (1 - t * 0.4)
+      ctx.beginPath()
+      ctx.moveTo(toX(x), toY(y - 0.1))
+      ctx.lineTo(toX(x + side * out), toY(y + 0.06))
+      ctx.lineTo(toX(x), toY(y + 0.08))
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+  }
+  // Twisted strands inside.
   ctx.save()
   ctx.clip(body)
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'
+  ctx.strokeStyle = C.hazardLine
   ctx.lineWidth = Math.max(1, 0.035 * u)
-  for (const t of [0.35, 0.6, 0.8]) {
-    const y = a.y + (c.y - a.y) * t
+  for (const k of [0.3, 0.7]) {
     ctx.beginPath()
-    ctx.moveTo(toX(a.x), toY(y + 0.08))
-    ctx.quadraticCurveTo(toX(c.x), toY(y - 0.08), toX(b.x), toY(y + 0.05))
+    ctx.moveTo(toX(a.x + (b.x - a.x) * k), toY(a.y))
+    ctx.quadraticCurveTo(toX(c.x + (k - 0.5) * 0.5), toY((a.y + c.y) / 2), toX(c.x), toY(c.y))
     ctx.stroke()
   }
   ctx.restore()
-  ctx.strokeStyle = C.ink
-  ctx.lineWidth = 0.1 * u
-  ctx.lineJoin = 'round'
-  ctx.stroke(body)
-  ctx.strokeStyle = C.rim
-  ctx.lineWidth = Math.max(1, 0.04 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX(c.x - 0.03), toY(c.y + 0.1))
-  ctx.bezierCurveTo(toX(c.x - 0.16), toY(c.y + 0.45), toX(a.x + 0.12), toY((a.y + c.y) / 2), toX(a.x + 0.1), toY(a.y - 0.6))
-  ctx.stroke()
-  // The crystal.
+  drawHazardEdge(f, body)
+}
+
+/** A stalagmite growing from the floor: layer lines and a glowing crystal near its tip. */
+function drawStalagmite(f: Frame, points: readonly [Corner, Corner, Corner]): void {
+  const { ctx, u, toX, toY, view } = f
+  const [a, b, c] = points
+  const body = hazardPath(f, points)
+  drawHazardBody(f, body)
+  // Layer lines.
+  ctx.save()
+  ctx.clip(body)
+  ctx.strokeStyle = C.hazardLine
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  for (const t of [0.3, 0.55, 0.78]) {
+    const y = a.y + (c.y - a.y) * t
+    ctx.beginPath()
+    ctx.moveTo(toX(a.x), toY(y + 0.08))
+    ctx.quadraticCurveTo(toX(c.x), toY(y - 0.1), toX(b.x), toY(y + 0.05))
+    ctx.stroke()
+  }
+  ctx.restore()
+  drawHazardEdge(f, body)
+  // The crystal near the tip.
   const pulse = view.motion ? 0.75 + 0.25 * Math.sin(view.time * 2 + c.x) : 1
-  const cx = toX(c.x + 0.02)
-  const cy = toY(c.y + 0.32)
-  glow(ctx, cx, cy, 0.5 * u, `rgba(168, 242, 255, ${alpha(0.45 * pulse)})`)
+  const cx = toX(c.x + (b.x - a.x) * 0.02)
+  const cy = toY(c.y + 0.42)
+  glow(ctx, cx, cy, 0.5 * u, `rgba(168, 242, 255, ${alpha(0.5 * pulse)})`)
+  f.lights.push({ x: cx, y: cy, r: 0.7 * u, color: 'rgba(168, 242, 255, 0.55)', core: 0.06 * u, coreColor: C.crystal })
   ctx.fillStyle = C.crystal
   ctx.strokeStyle = C.ink
   ctx.lineWidth = Math.max(1, 0.03 * u)
   ctx.beginPath()
-  ctx.moveTo(cx, cy - 0.16 * u)
-  ctx.lineTo(cx + 0.08 * u, cy)
+  ctx.moveTo(cx, cy - 0.15 * u)
+  ctx.lineTo(cx + 0.075 * u, cy)
   ctx.lineTo(cx, cy + 0.1 * u)
-  ctx.lineTo(cx - 0.08 * u, cy)
+  ctx.lineTo(cx - 0.075 * u, cy)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
 }
 
-/** A silk web hanging from the nearer wall, with sparkling dew. */
+/**
+ * A spider web: an orb web with spokes from the hub and a sagging spiral, held by one to three
+ * thin threads to the walls. The web itself is deadly – a pale halo behind it and a bright
+ * edge, like the other hazards; the threads are just silk (they do not count).
+ */
 function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void {
   const { ctx, u, toX, toY, view } = f
-  const cx = toX(web.x)
-  const cy = toY(web.y)
-  const r = web.r * u
-  const { top, bottom } = caveAt(view.seed, web.x, view.speed)
-  const upwards = web.y - top < bottom - web.y
-  const sway = view.motion ? Math.sin(view.time * 1.2 + web.x) * 0.03 * u : 0
-  glow(ctx, cx, cy, r * 1.4, 'rgba(200, 230, 255, 0.14)')
-  ctx.strokeStyle = C.web
-  ctx.lineWidth = Math.max(1, 0.03 * u)
+  const sway = view.motion ? Math.sin(view.time * 1.1 + web.hub.x) * 0.025 * u : 0
+  const hx = toX(web.hub.x) + sway
+  const hy = toY(web.hub.y)
+  const pts = web.points.map((p) => ({ x: toX(p.x) + sway, y: toY(p.y) }))
   ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  // Threads to the walls.
+  ctx.strokeStyle = 'rgba(225, 240, 255, 0.7)'
+  ctx.lineWidth = Math.max(1, 0.025 * u)
   ctx.beginPath()
-  for (const dx of [-0.6, 0, 0.6]) {
-    ctx.moveTo(cx + dx * r + sway, cy + (upwards ? -1 : 1) * r * (dx === 0 ? 1 : 0.8))
-    ctx.lineTo(cx + dx * r * 1.3, toY(upwards ? top - 0.2 : bottom + 0.2))
-  }
-  const spokes = 9
-  for (let i = 0; i < spokes; i++) {
-    const a = (i / spokes) * TAU
-    ctx.moveTo(cx + sway, cy)
-    ctx.lineTo(cx + Math.cos(a) * r + sway, cy + Math.sin(a) * r)
-  }
-  // Spiral rings, sagging a little between the spokes.
-  for (const ring of [0.3, 0.55, 0.8, 1]) {
-    for (let i = 0; i <= spokes; i++) {
-      const a = (i / spokes) * TAU
-      const px = cx + Math.cos(a) * r * ring + sway
-      const py = cy + Math.sin(a) * r * ring
-      if (i === 0) ctx.moveTo(px, py)
-      else {
-        const m = a - Math.PI / spokes
-        ctx.quadraticCurveTo(cx + Math.cos(m) * r * ring * 0.88 + sway, cy + Math.sin(m) * r * ring * 0.88, px, py)
-      }
-    }
+  for (const thread of web.threads) {
+    ctx.moveTo(toX(thread.from.x) + sway, toY(thread.from.y))
+    ctx.lineTo(toX(thread.to.x), toY(thread.to.y))
   }
   ctx.stroke()
-  // Dew drops.
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + web.x
-    const ring = 0.55 + (i % 2) * 0.45
-    const twinkle = view.motion ? 0.5 + 0.5 * Math.sin(view.time * 3 + i * 2) : 1
-    ctx.globalAlpha = 0.5 + 0.5 * twinkle
-    ctx.fillStyle = C.dew
+  // The web's area: halo and a faint veil.
+  const outline = new Path2D()
+  pts.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)))
+  outline.closePath()
+  ctx.strokeStyle = C.hazardHalo
+  ctx.lineWidth = 0.3 * u
+  ctx.stroke(outline)
+  ctx.fillStyle = 'rgba(205, 230, 255, 0.1)'
+  ctx.fill(outline)
+  // Spokes (to the corners and to the middle of each edge) and the sagging spiral.
+  const silk = new Path2D()
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length]!
+    silk.moveTo(hx, hy)
+    silk.lineTo(p.x, p.y)
+    silk.moveTo(hx, hy)
+    silk.lineTo((p.x + q.x) / 2, (p.y + q.y) / 2)
+  })
+  for (const k of [0.22, 0.4, 0.58, 0.76, 0.92]) {
+    const ring = pts.map((p) => ({ x: hx + (p.x - hx) * k, y: hy + (p.y - hy) * k }))
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length]!
+      const mx = (p.x + q.x) / 2
+      const my = (p.y + q.y) / 2
+      if (i === 0) silk.moveTo(p.x, p.y)
+      // Each strand sags a little towards the hub.
+      silk.quadraticCurveTo(mx + (hx - mx) * 0.14, my + (hy - my) * 0.14, q.x, q.y)
+    })
+  }
+  ctx.strokeStyle = C.web
+  ctx.lineWidth = Math.max(1, 0.026 * u)
+  ctx.stroke(silk)
+  // The deadly edge: ink and a bright contour all round.
+  ctx.strokeStyle = C.ink
+  ctx.lineWidth = Math.max(1.5, 0.08 * u)
+  ctx.stroke(outline)
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1.2, 0.04 * u)
+  ctx.stroke(outline)
+  f.hazards.push(outline)
+  // Dew drops along the spiral.
+  ctx.fillStyle = C.dew
+  pts.forEach((p, i) => {
+    const k = 0.4 + ((i * 3) % 5) * 0.12
+    const twinkle = view.motion ? 0.45 + 0.55 * Math.abs(Math.sin(view.time * 2.5 + i * 1.9)) : 0.9
+    ctx.globalAlpha = twinkle
     ctx.beginPath()
-    ctx.arc(cx + Math.cos(a) * r * ring + sway, cy + Math.sin(a) * r * ring, Math.max(1, 0.035 * u), 0, TAU)
+    ctx.arc(hx + (p.x - hx) * k, hy + (p.y - hy) * k, Math.max(1, 0.035 * u), 0, TAU)
+    ctx.fill()
+  })
+  ctx.globalAlpha = 1
+}
+
+/**
+ * A spider on its silk thread from the ceiling: a round body with the hazards' halo, ink
+ * outline and bright contour, eight wiggling legs and big friendly eyes.
+ */
+function drawSpider(f: Frame, spider: Extract<Obstacle, { kind: 'spider' }>): void {
+  const { ctx, u, toX, toY, view } = f
+  const x = toX(spider.x)
+  const y = toY(spiderY(spider, view.x))
+  // Drawn a little larger than its hitbox (legs and eyes are soft edges).
+  const r = spider.r * u * 1.15
+  const { top } = caveAt(view.seed, spider.x, view.speed)
+  // The thread (not part of the hitbox: it is only silk).
+  ctx.strokeStyle = 'rgba(225, 240, 255, 0.75)'
+  ctx.lineWidth = Math.max(1, 0.025 * u)
+  ctx.beginPath()
+  ctx.moveTo(x, toY(top - 0.3))
+  ctx.lineTo(x, y - r)
+  ctx.stroke()
+  // Legs: four a side, bending, wiggling a little – dark with a pale edge, so they show.
+  const wiggle = view.motion ? Math.sin(view.time * 9 + spider.x) * 0.12 : 0
+  const legs = new Path2D()
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const a = (-0.55 + i * 0.38 + (i % 2 ? wiggle : -wiggle)) * Math.PI
+      const knee = { x: x + side * Math.cos(a) * r * 1.6, y: y + Math.sin(a) * r * 1.1 - r * 0.6 }
+      const foot = { x: x + side * Math.cos(a) * r * 2.3, y: y + Math.sin(a) * r * 1.2 + r * 0.6 }
+      legs.moveTo(x + side * r * 0.5, y)
+      legs.quadraticCurveTo(knee.x, knee.y, foot.x, foot.y)
+    }
+  }
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(2.5, 0.12 * u)
+  ctx.stroke(legs)
+  ctx.strokeStyle = C.hazard
+  ctx.lineWidth = Math.max(1.5, 0.065 * u)
+  ctx.stroke(legs)
+  // Body: halo, dark fill, ink and bright contour.
+  ctx.strokeStyle = C.hazardHalo
+  ctx.lineWidth = 0.32 * u
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, TAU)
+  ctx.stroke()
+  ctx.fillStyle = C.hazard
+  ctx.fill()
+  ctx.strokeStyle = C.ink
+  ctx.lineWidth = 0.12 * u
+  ctx.stroke()
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1.2, 0.045 * u)
+  ctx.stroke()
+  const outline = new Path2D()
+  outline.arc(x, y, r, 0, TAU)
+  f.hazards.push(outline)
+  // A pale marking on the back.
+  ctx.fillStyle = 'rgba(160, 120, 255, 0.55)'
+  ctx.beginPath()
+  ctx.moveTo(x, y - r * 0.55)
+  ctx.lineTo(x + r * 0.22, y - r * 0.2)
+  ctx.lineTo(x, y + r * 0.05)
+  ctx.lineTo(x - r * 0.22, y - r * 0.2)
+  ctx.closePath()
+  ctx.fill()
+  // Eyes: two big ones, looking at the firefly, and two small ones.
+  const look = Math.max(-1, Math.min(1, (view.y - spiderY(spider, view.x)) / 2)) * 0.03 * u
+  for (const ex of [-0.32, 0.32]) {
+    ctx.fillStyle = C.eye
+    ctx.beginPath()
+    ctx.ellipse(x + ex * r, y + r * 0.3, r * 0.24, r * 0.3, 0, 0, TAU)
+    ctx.fill()
+    ctx.fillStyle = C.pupil
+    ctx.beginPath()
+    ctx.arc(x + ex * r - 0.03 * u, y + r * 0.34 + look, r * 0.13, 0, TAU)
+    ctx.fill()
+    f.lights.push({ x: x + ex * r, y: y + r * 0.3, r: 0.22 * u, color: 'rgba(200, 160, 255, 0.5)', core: r * 0.1, coreColor: '#e9dcff' })
+  }
+  ctx.fillStyle = C.eye
+  for (const ex of [-0.12, 0.12]) {
+    ctx.beginPath()
+    ctx.arc(x + ex * r, y + r * 0.02, r * 0.08, 0, TAU)
     ctx.fill()
   }
-  ctx.globalAlpha = 1
+}
+
+/**
+ * Wind currents: streaks of air drifting up or down across the stretch, stronger in the
+ * middle (where the wind is strongest). Reduced motion: still chevrons pointing the way.
+ */
+function drawWind(f: Frame): void {
+  const { ctx, u, view } = f
+  for (const cell of windCellsAround(f.left + f.visible / 2, f.visible / 2 + 16)) {
+    const wind = windIn(view.seed, cell)
+    if (!wind || wind.x > f.left + f.visible || wind.x + wind.length < f.left) continue
+    const dir = Math.sign(wind.strength)
+    const strength = Math.abs(wind.strength) / 6
+    ctx.save()
+    ctx.lineCap = 'round'
+    for (let i = 0; i < 26; i++) {
+      const t = unit(view.seed, 300 + cell, i)
+      const wx = wind.x + t * wind.length
+      const envelope = Math.sin(Math.PI * t)
+      const { top, bottom } = caveAt(view.seed, wx, view.speed)
+      const span = bottom - top
+      const base = unit(view.seed, 340 + cell, i) * span
+      const travel = view.motion ? view.time * (1.4 + strength * 2.2) : 0
+      const wy = top + ((((base + dir * travel) % span) + span) % span)
+      const len = (0.35 + strength * 0.45) * envelope
+      const x = f.toX(wx)
+      const y = f.toY(wy)
+      ctx.globalAlpha = 0.18 + 0.32 * envelope
+      ctx.strokeStyle = dir < 0 ? 'rgb(190, 235, 255)' : 'rgb(200, 210, 255)'
+      ctx.lineWidth = Math.max(1, 0.035 * u)
+      if (view.motion) {
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.quadraticCurveTo(x + 0.08 * u, y - dir * len * 0.5 * u, x, y - dir * len * u)
+        ctx.stroke()
+      } else if (i % 3 === 0) {
+        const s = 0.12 * u
+        ctx.beginPath()
+        ctx.moveTo(x - s, y + dir * s * 0.5)
+        ctx.lineTo(x, y - dir * s * 0.5)
+        ctx.lineTo(x + s, y + dir * s * 0.5)
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+}
+
+/**
+ * The dark flight: darkness everywhere but around the firefly (wider for a few seconds after
+ * a glow drop). The light sources – drops, crystals, glowing mushrooms, spider eyes – shine
+ * through, and the walls keep a faint rim, so the grotto's shape can still be guessed.
+ */
+function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], tops: number[], bottoms: number[], slots: number[]): void {
+  const { ctx, u, view } = f
+  const boost = Math.min(1, view.glow / 1.2)
+  const radius = (3.4 + 2 * boost) * u
+  // The lantern shines ahead: the light's centre sits a little in front of the firefly.
+  const lx = fx + 1.3 * u
+  const dark = ctx.createRadialGradient(lx, fy, radius * 0.4, lx, fy, radius)
+  dark.addColorStop(0, 'rgba(2, 5, 10, 0)')
+  dark.addColorStop(0.55, 'rgba(2, 5, 10, 0.55)')
+  dark.addColorStop(1, 'rgba(2, 5, 10, 0.95)')
+  ctx.fillStyle = dark
+  ctx.fillRect(0, 0, view.width, view.height)
+  // Faint rims of the walls and outlines of the hazards: the way can always be guessed.
+  ctx.save()
+  ctx.globalAlpha = 0.3
+  ctx.strokeStyle = C.rim
+  ctx.lineWidth = Math.max(1, 0.04 * u)
+  for (const ys of [tops, bottoms]) {
+    ctx.beginPath()
+    ctx.moveTo(xs[0]!, ys[0]!)
+    for (let i = 1; i < xs.length; i++) ctx.lineTo(xs[i]!, ys[i]!)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 0.42
+  ctx.lineWidth = Math.max(1, 0.045 * u)
+  for (const hazard of f.hazards) ctx.stroke(hazard)
+  ctx.restore()
+  // Light sources.
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  for (const light of f.lights) glow(ctx, light.x, light.y, light.r, light.color)
+  ctx.restore()
+  for (const light of f.lights) {
+    if (!light.core) continue
+    ctx.fillStyle = light.coreColor ?? '#fff'
+    ctx.beginPath()
+    ctx.arc(light.x, light.y, light.core, 0, TAU)
+    ctx.fill()
+  }
+  for (const slot of slots) {
+    for (const drop of dropsIn(view.seed, slot, view.speed)) {
+      if (view.taken.has(drop.id) || drop.x < f.left - 1 || drop.x > f.left + f.visible + 1) continue
+      drawDrop(f, drop.x, drop.y, drop.id)
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

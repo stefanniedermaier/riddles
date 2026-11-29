@@ -6,6 +6,40 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-11-29
+
+Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler
+flight and clearer obstacles; win and game over dialogs and shared images in each game's
+look; Bubbles levels without stars.
+
+### Added
+
+- **Cave Flyer – Dark flight:** a second mode in which only the firefly's light shows the
+  grotto; glow drops make it shine wider for a few seconds. Walls and hazards keep a faint
+  outline in the dark, and glowing mushrooms, crystals and spider eyes shine through.
+- **Cave Flyer – new elements in every mode:** spiders swinging on their threads (a passage
+  always stays below them), spider webs hanging on one to three threads like real ones (only
+  the web itself catches the firefly, not its threads) and wind currents that push up or
+  down – shown as drifting streaks.
+
+### Changed
+
+- **Win and game over dialogs in each game's look:** a banner in the game's colour with its
+  own motif (Sudoku grid, stars, paths, scales, flags, pipes, bubbles, pegs …) and its logo,
+  a medal and confetti in the game's colours; Bubbles, Cave Flyer, Shapes and the card games
+  turn the whole dialog into their scene – neon console, inked grotto, garden, felt table.
+- **Bubbles levels without stars:** the win dialog and the lobby no longer show stars; the
+  lobby shows the best level score instead.
+- **Shared result images** match: the game's colour or scene with its motif and horizon,
+  the medal in the game's colours and, for scene games, a panel in the scene's colours.
+- **Cave Flyer flight:** gentler – the firefly sinks more slowly (falling at most 5 instead of
+  7.5 units/s) and a fall is caught within a third of a second, so there is more time between
+  presses. The grotto's walls wave more gently to match, and obstacles on opposite sides are
+  further apart at higher speeds. Flights saved with the old cave are dropped.
+- **Cave Flyer obstacles** are easier to see: brambles and stalagmites now share a dark body
+  with a bright contour all round and a pale halo, and are drawn exactly as large as they hit;
+  the background silhouettes are fainter so they are not mistaken for obstacles.
+
 ## [0.16.1] – 2026-11-29
 
 Cave Flyer as the 19th game, Bubbles with slingshot controls, a hold slot, a reload

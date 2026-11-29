@@ -13,8 +13,11 @@ const props = withDefaults(
     label?: string
     /** Close when tapping the backdrop or pressing Escape. */
     dismissible?: boolean
+    /** Extra class and style of the panel (e.g. the themed result dialog of a game). */
+    panelClass?: string | string[]
+    panelStyle?: Record<string, string>
   }>(),
-  { title: undefined, label: undefined, dismissible: true },
+  { title: undefined, label: undefined, dismissible: true, panelClass: undefined, panelStyle: undefined },
 )
 
 const emit = defineEmits<{ close: [] }>()
@@ -61,6 +64,8 @@ onBeforeUnmount(unregister)
         <div
           ref="panel"
           class="dialog"
+          :class="panelClass"
+          :style="panelStyle"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="title ? titleId : undefined"

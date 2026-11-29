@@ -1,6 +1,8 @@
-/** Modes (statistics variants) and speeds of Cave Flyer. */
-export const VARIANTS = ['endless'] as const
+/** Modes (statistics variants: endless and the dark flight) and speeds of Cave Flyer. */
+export const VARIANTS = ['endless', 'dark'] as const
 export type Variant = (typeof VARIANTS)[number]
+
+export const isVariant = (value: unknown): value is Variant => VARIANTS.includes(value as Variant)
 
 /** Speeds: how fast the grotto scrolls (calm also widens it). */
 export const SPEEDS = ['calm', 'normal', 'fast'] as const

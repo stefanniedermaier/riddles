@@ -7,8 +7,18 @@ continuous real-time game after Snake. Plan: [24 – Cave Flyer](../../plan/24-c
 
 ## Mode and speeds
 
-One mode, **Endless** (statistics variant `endless`, kind `score`). The speed of the best
-score is stored next to it (`caveflyer:records:v1`) and shown in the lobby.
+Two modes (statistics kind `score`, one best per mode; the speed of the best score is stored
+next to it in `caveflyer:records:v1` and shown in the lobby):
+
+| Mode        | Variant   | What is different                                                     |
+| ----------- | --------- | --------------------------------------------------------------------- |
+| Endless     | `endless` | the whole grotto is lit                                               |
+| Dark flight | `dark`    | darkness outside the firefly's light; a glow drop widens it for 4 s   |
+
+The dark flight uses the same grotto and rules; only the drawing differs (and the light
+boost, `glow` in the run). The light sits a little ahead of the firefly (its lantern shines
+forward); outside it the walls keep a faint rim and the hazards a faint outline, and light
+sources – glow drops, crystals, glowing mushrooms, bulbs, spider eyes – shine through.
 
 | Speed  | Scrolling (start → fastest) | Gap                        |
 | ------ | --------------------------- | -------------------------- |
@@ -35,28 +45,47 @@ A second finger never counts as input: it pauses the flight.
 Everything is a function of the seed and a position – nothing is stored, a saved flight
 regenerates the same grotto, and any stretch can be drawn directly:
 
-- **Walls:** a centre line from two octaves of value noise (cosine interpolation between
+- **Walls:** a centre line from two octaves of value noise (wavelengths of 20 and 10 m, gentle
+  enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
-- **Slots** of 6 m hold either one obstacle or an arc of 3–5 glow drops:
-  hanging roots (from the ceiling) and mossy rocks (from the floor) from 120 m, spider webs
-  hanging close to a wall from 500 m. Every obstacle leaves a passage of at least 1.75 units;
-  two obstacles on opposite sides too close together are never generated.
+- **Slots** of 6 m hold one thing: an obstacle or an arc of 3–5 glow drops.
+  - **Thorny roots** (from the ceiling) and **rocks** (from the floor) from 120 m.
+  - **Spiders** from 350 m: hanging on a silk thread, swinging between just under the ceiling
+    and a lowest point that still leaves the passage plus 0.5 units below; one swing every
+    5–8 m of flight (their height is a function of the firefly's x, so it is deterministic).
+    The thread does not count, only the body (a circle).
+  - **Spider webs** from 220 m: an orb web (a convex, slightly irregular outline around its
+    hub – the convex hull, so the hitbox is exactly what is drawn) held by one to three threads
+    like a real web: the first always up to the ceiling, the others to the ceiling or the
+    floor. Only the web is deadly; the threads are silk and can be flown through. A web
+    leaves the passage on one side.
+  - Every obstacle leaves a passage of at least 1.75 units; two obstacles on opposite sides
+    are at least 0.95 s of flight apart (grows with the scrolling speed).
+- **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
+  9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
+  the firefly always still sinks and still rises.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
-  (sampled across its width), triangles (roots, rocks) and circles (webs).
+  (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles
+  (spiders).
 
 ## Engine and loop
 
-- `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 19,
-  lift 38 units/s² while holding, vertical speed clamped to 7.5 units/s; scrolling, glow drops,
-  crash. Same run and inputs → same flight on every device.
+- `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 11,
+  lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; wind,
+  scrolling, glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
+  fall within a third of a second. Same run and inputs → same flight on every device.
+- Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.17.0 (a gentler
+  shape, then spiders, anchored webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
+  by the descriptor's `migrate`.
 - `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);
   the renderer interpolates between the last two steps.
 - Pauses by itself when the app goes to the background, the window loses focus, a dialog
   opens or a second finger touches the field; the flight is saved on every pause and when
   leaving, and waits for a touch.
-- `logic/bot.ts` (tests only) flies 2 km at every speed and several seeds without crashing –
-  the fairness check of the generator.
+- `logic/bot.ts` (tests only) looks about 1.3 s ahead and flies 2 km at every speed and
+  several seeds without crashing – spiders, webs and wind included – the fairness check of
+  the generator.
 
 ## Look – the firefly grotto (`render.ts`, Canvas 2D)
 
@@ -70,7 +99,10 @@ A friendly, hand-inked underground world in deep blues, lit by glowing life:
   and a pale rim light along the corridor; grass with pale tips, small glowing mushrooms on
   the floor, thin vines with bulbs on the ceiling.
 - **Obstacles:** thorny brambles from the ceiling, stalagmites with a glowing crystal, silk
-  webs with sparkling dew – all darker than the corridor and rim-lit, so they read at once.
+  webs with sparkling dew. Brambles and stalagmites share one look: a pale halo behind, a
+  near-black body that is exactly the hitbox triangle, a thick ink outline and a bright
+  contour all the way round. Background shapes are faint and have no outline, so they are
+  never taken for obstacles.
 - **The firefly:** round, with big eyes (it blinks, looks up or down with the flight, gets
   dizzy crosses after a crash), a yellow-green glowing lantern, fluttering wings (faster
   while rising), squash and stretch with the vertical speed and a short light trail.

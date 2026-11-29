@@ -63,7 +63,6 @@ export const de: Messages<typeof en> = {
     continue: 'Weiterspielen · {score} Punkte',
     level: 'Level {level}',
     continueLevel: 'Level {level} weiterspielen',
-    stars: '{stars} Sterne',
     best: 'Bestwert {score}',
     bestSpeed: 'Bestwert {score} · {speed}',
   },

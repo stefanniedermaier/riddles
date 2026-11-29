@@ -30,7 +30,6 @@ import {
   missLimit,
   newRun,
   shoot,
-  starsFor,
   swap,
   tick,
   type BubblesRun,
@@ -95,7 +94,7 @@ const confirmNew = ref(false)
 
 type GameResult =
   | { kind: 'over'; score: number; best: number; shots: number; newBest: boolean }
-  | { kind: 'won'; level: number; score: number; bonus: number; total: number; stars: number; shots: number }
+  | { kind: 'won'; level: number; score: number; bonus: number; total: number; shots: number }
   | { kind: 'lost'; level: number; score: number }
 
 const result = ref<GameResult | null>(null)
@@ -299,14 +298,12 @@ function finishRun(current: BubblesRun): void {
   clearRun(props.variant)
   let outcome: GameResult
   if (props.variant === 'levels') {
-    const def = getLevel(current.level)
     if (current.won) {
       const bonus = levelBonus(current)
       const total = current.score + bonus
-      const stars = starsFor(current.shots, def.par, def.shots)
-      recordLevelWin(current.level, stars)
+      recordLevelWin(current.level)
       recordFinish('bubbles', 'levels', { score: total })
-      outcome = { kind: 'won', level: current.level, score: current.score, bonus, total, stars, shots: current.shots }
+      outcome = { kind: 'won', level: current.level, score: current.score, bonus, total, shots: current.shots }
     } else {
       outcome = { kind: 'lost', level: current.level, score: current.score }
     }
@@ -631,7 +628,6 @@ onBeforeUnmount(() => {
     :title="resultTitle"
     :subtitle="result?.kind === 'lost' ? t('bubbles.result.levelFailedText') : undefined"
     :share="share"
-    :stars="result?.kind === 'won' ? result.stars : undefined"
     :icon="result?.kind === 'lost' ? 'restart' : 'trophy'"
     :celebrate="result?.kind === 'won' || (result?.kind === 'over' && result.newBest)"
     :rows="resultRows"

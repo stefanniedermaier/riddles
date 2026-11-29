@@ -16,7 +16,7 @@ import BubblesRules from './BubblesRules.vue'
 import SpaceBackdrop from './SpaceBackdrop.vue'
 import { VARIANTS, type Variant } from './index'
 import { chosenSpeed, speedOptions } from './options'
-import { bestTimeSpeed, levelProgress, loadRun, totalStars } from './store'
+import { bestTimeSpeed, levelProgress, loadRun } from './store'
 
 const router = useRouter()
 const challenge = useChallengeVariant()
@@ -38,12 +38,11 @@ const items = computed(() =>
     const best = getVariantStats('bubbles', variant).bestScore
     if (variant === 'levels') {
       const level = run?.level ?? levelProgress.value.level
-      const stars = totalStars()
       return {
         id: variant,
         label: `${t('bubbles.variants.levels')} · ${t('bubbles.lobby.level', { level })}`,
         detail: run ? t('bubbles.lobby.continueLevel', { level }) : t('bubbles.variantDetails.levels'),
-        meta: stars > 0 ? t('bubbles.lobby.stars', { stars: formatNumber(stars) }) : undefined,
+        meta: best !== undefined ? t('bubbles.lobby.best', { score: formatNumber(best) }) : undefined,
       }
     }
     const score = best !== undefined ? formatNumber(best) : ''

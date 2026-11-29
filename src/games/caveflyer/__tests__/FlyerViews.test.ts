@@ -26,7 +26,7 @@ async function mountAt(path: string) {
 
 function prepare(extra: Partial<FlyerRun> = {}): FlyerRun {
   const run: FlyerRun = { ...newRun(5, 'calm'), ticks: 30, x: 3, score: 3, ...extra }
-  localStorage.setItem('riddles:caveflyer:current:endless:v1', JSON.stringify(run))
+  localStorage.setItem('riddles:caveflyer:current:endless:v3', JSON.stringify(run))
   return run
 }
 
@@ -49,7 +49,7 @@ describe('Cave Flyer views', () => {
     settings.value.locale = 'en'
     settings.value.motion = 'reduced'
     flyerSettings.value = { speed: 'normal' }
-    bestSpeeds.value = { endless: null }
+    bestSpeeds.value = { endless: null, dark: null }
     resetStats()
     frames = []
     now = 0
@@ -65,11 +65,14 @@ describe('Cave Flyer views', () => {
     prepare({ x: 42.5, score: 42 })
     recordStart('caveflyer', 'endless')
     recordFinish('caveflyer', 'endless', { score: 120 })
-    bestSpeeds.value = { endless: 'fast' }
+    bestSpeeds.value = { endless: 'fast', dark: null }
     const { wrapper } = await mountAt('/caveflyer')
     const text = wrapper.text()
     expect(text).toContain('Continue · 42 points · Calm')
     expect(text).toContain('Best 120 · Fast')
+    // The dark flight is a mode of its own.
+    expect(text).toContain('Dark flight')
+    expect(text).toContain('Only your own light shows the way')
     wrapper.unmount()
   })
 
@@ -92,10 +95,25 @@ describe('Cave Flyer views', () => {
     wrapper.unmount()
   })
 
+  it('the dark flight starts its own run and saves it under its own mode', async () => {
+    const { wrapper } = await mountAt('/caveflyer/play/dark?new=1')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    await flushPromises()
+    runFrames(1)
+    runFrames(20)
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+    await flushPromises()
+    expect(loadRun('dark')?.variant).toBe('dark')
+    expect(loadRun('endless')).toBeNull()
+    expect(getVariantStats('caveflyer', 'dark').started).toBe(1)
+    wrapper.unmount()
+  })
+
   it('a crash records the score and shows the result', async () => {
     // Right above the floor and falling fast: the next steps crash.
     const start = newRun(9, 'normal')
-    prepare({ ...start, ticks: 30, y: 8.8, vy: 7 })
+    prepare({ ...start, ticks: 30, y: 8.6, vy: 5 })
     const { wrapper } = await mountAt('/caveflyer/play/endless')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }))
