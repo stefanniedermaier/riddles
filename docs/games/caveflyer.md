@@ -49,31 +49,34 @@ regenerates the same grotto, and any stretch can be drawn directly:
   enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
-- **Slots** of 6 m hold one thing: an obstacle, a sticky web or an arc of 3–5 glow drops.
+- **Slots** of 6 m hold one thing: an obstacle or an arc of 3–5 glow drops.
   - **Thorny roots** (from the ceiling) and **rocks** (from the floor) from 120 m.
   - **Spiders** from 350 m: hanging on a silk thread, swinging between just under the ceiling
     and a lowest point that still leaves the passage plus 0.5 units below; one swing every
     5–8 m of flight (their height is a function of the firefly's x, so it is deterministic).
     The thread does not count, only the body (a circle).
-  - **Sticky webs** from 220 m: an ellipse spun out from a wall. Not deadly: inside, lift and
-    pull work only 35 %, the vertical speed melts away (× 0.9 per step) and the firefly moves
-    on at 70 %.
+  - **Spider webs** from 220 m: an orb web (a convex, slightly irregular outline around its
+    hub – the convex hull, so the hitbox is exactly what is drawn) held by one to three threads
+    like a real web: the first always up to the ceiling, the others to the ceiling or the
+    floor. Only the web is deadly; the threads are silk and can be flown through. A web
+    leaves the passage on one side.
   - Every obstacle leaves a passage of at least 1.75 units; two obstacles on opposite sides
     are at least 0.95 s of flight apart (grows with the scrolling speed).
 - **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
   9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
   the firefly always still sinks and still rises.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
-  (sampled across its width), triangles (roots, rocks) and circles (spiders).
+  (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles
+  (spiders).
 
 ## Engine and loop
 
 - `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 11,
   lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; wind,
-  sticky webs, scrolling, glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
+  scrolling, glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
   fall within a third of a second. Same run and inputs → same flight on every device.
 - Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.16.2 (a gentler
-  shape, then spiders, webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
+  shape, then spiders, anchored webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
   by the descriptor's `migrate`.
 - `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);
   the renderer interpolates between the last two steps.

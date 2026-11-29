@@ -25,9 +25,9 @@ export const de: Messages<typeof en> = {
   lobby: {
     howToTitle: 'So wird gespielt',
     howTo:
-      'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen oder die Spinnen, die an ihren Fäden schwingen.',
+      'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen, Spinnennetze oder die Spinnen, die an ihren Fäden schwingen.',
     howToElements:
-      'Klebrige Spinnennetze tun nicht weh, bremsen dich aber und machen das Steuern kurz schwer. Windströme – du siehst sie als treibende Schlieren – drücken dich nach oben oder unten.',
+      'Spinnennetze hängen an ein bis drei Fäden: Das Netz selbst fängt dich, die dünnen Fäden nicht. Windströme – du siehst sie als treibende Schlieren – drücken dich nach oben oder unten.',
     howToDark:
       'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es ein paar Sekunden weiter leuchten.',
     howToScore:

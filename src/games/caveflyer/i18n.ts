@@ -22,9 +22,9 @@ export const en = {
   lobby: {
     howToTitle: 'How to play',
     howTo:
-      'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks or the spiders swinging on their threads.',
+      'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks, the spider webs or the spiders swinging on their threads.',
     howToElements:
-      'Sticky webs do not hurt, but they slow you down and make steering hard for a moment. Wind currents – you see them as drifting streaks – push you up or down.',
+      'Spider webs hang on one to three threads: the web itself catches you, the thin threads do not. Wind currents – you see them as drifting streaks – push you up or down.',
     howToDark:
       'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a few seconds.',
     howToScore:

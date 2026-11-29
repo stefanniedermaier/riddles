@@ -2,15 +2,15 @@
  * Cave Flyer engine – pure and deterministic.
  *
  * `step` advances a run by one fixed physics step of 1/60 s: holding lifts the firefly,
- * letting go lets it sink (both clamped), wind currents push up or down, a sticky web slows
- * everything down, the grotto scrolls by the current speed, glow drops in reach are collected
+ * letting go lets it sink (both clamped), wind currents push up or down, the grotto scrolls by
+ * the current speed, glow drops in reach are collected
  * (in the dark flight they also widen the firefly's light for a while) and touching a wall or
  * an obstacle ends the run. Same run, same
  * inputs → same flight on every device; the cave itself comes from the seed (`cave.ts`).
  */
 import { isInt, isNonNegativeInt } from '@/core/guards'
 
-import { caveAt, crashes, DROP_REACH, dropsIn, HEIGHT, inWeb, scrollSpeed, slotsAround, SLOT, windAt, type Drop } from './cave'
+import { caveAt, crashes, DROP_REACH, dropsIn, HEIGHT, scrollSpeed, slotsAround, SLOT, windAt, type Drop } from './cave'
 import { isSpeed, isVariant, type Speed, type Variant } from './types'
 
 // ---------------------------------------------------------------------------
@@ -31,13 +31,6 @@ const MAX_RISE = 6.5
 export const MAX_VY = Math.max(MAX_FALL, MAX_RISE)
 /** Points per glow drop (plus one per metre). */
 export const DROP_POINTS = 10
-/**
- * A sticky web: the lift and the pull only work this much, the vertical speed melts away and
- * the firefly moves on slower – a moment of struggling, not a crash.
- */
-const WEB_PULL = 0.35
-const WEB_DAMPING = 0.9
-const WEB_SCROLL = 0.7
 /** Dark flight: a glow drop widens the light for this long (s). */
 export const GLOW_TIME = 4
 
@@ -98,16 +91,10 @@ export function newRun(seed: number, speed: Speed, variant: Variant = 'endless')
 /** One physics step; `holding` lifts the firefly. */
 export function step(run: FlyerRun, holding: boolean): StepResult {
   if (run.over) return { run, collected: [], crashed: false }
-  const stuck = inWeb(run.seed, run, run.speed)
-  let accel = GRAVITY + windAt(run.seed, run.x) - (holding ? LIFT : 0)
-  let vy0 = run.vy
-  if (stuck) {
-    accel *= WEB_PULL
-    vy0 *= WEB_DAMPING
-  }
-  const vy = Math.max(-MAX_RISE, Math.min(MAX_FALL, vy0 + accel * DT))
+  const accel = GRAVITY + windAt(run.seed, run.x) - (holding ? LIFT : 0)
+  const vy = Math.max(-MAX_RISE, Math.min(MAX_FALL, run.vy + accel * DT))
   const y = run.y + vy * DT
-  const x = run.x + scrollSpeed(run.x, run.speed) * (stuck ? WEB_SCROLL : 1) * DT
+  const x = run.x + scrollSpeed(run.x, run.speed) * DT
 
   // Glow drops in reach.
   const collected: Drop[] = []

@@ -7,7 +7,7 @@ export { VARIANTS, type Variant }
 
 /**
  * Storage key of the running flight of a mode. The grotto changed twice in v0.16.2 (a gentler
- * shape, then spiders, sticky webs and wind), so flights saved before would continue in a
+ * shape, then spiders, anchored webs and wind), so flights saved before would continue in a
  * different cave: v3.
  */
 export const saveKey = (variant: Variant): string => `caveflyer:current:${variant}:v3`

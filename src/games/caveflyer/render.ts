@@ -20,7 +20,7 @@
  * pale rim; decoration in the corridor is small. All decoration comes from the same seeded
  * hashes as the cave, so the grotto looks the same after a reload.
  */
-import { caveAt, dropsIn, HEIGHT, inWeb, obstacleIn, slotsAround, spiderY, unit, windCellsAround, windIn, type Obstacle } from './logic/cave'
+import { caveAt, dropsIn, HEIGHT, obstacleIn, slotsAround, spiderY, unit, windCellsAround, windIn, type Obstacle } from './logic/cave'
 import { scrollSpeed } from './logic/engine'
 import type { Speed } from './logic/types'
 
@@ -770,69 +770,78 @@ function drawStalagmite(f: Frame, points: readonly [Corner, Corner, Corner]): vo
 }
 
 /**
- * A sticky web spun out from a wall: a pale, see-through sheet of silk with spokes from the
- * wall, sagging rings and dew. Deliberately light and soft – it slows, it does not kill – so
- * it never looks like the dark, outlined hazards.
+ * A spider web: an orb web with spokes from the hub and a sagging spiral, held by one to three
+ * thin threads to the walls. The web itself is deadly – a pale halo behind it and a bright
+ * edge, like the other hazards; the threads are just silk (they do not count).
  */
 function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void {
   const { ctx, u, toX, toY, view } = f
-  const cx = toX(web.x)
-  const cy = toY(web.y)
-  const rx = web.rx * u
-  const ry = web.ry * u
-  const sway = view.motion ? Math.sin(view.time * 1.1 + web.x) * 0.04 * u : 0
-  // The hub sits at the wall; the sheet fans out into the corridor.
-  const hubY = cy + web.wall * ry * 0.75
-  ctx.save()
-  ctx.beginPath()
-  ctx.ellipse(cx + sway, cy, rx, ry, 0, 0, TAU)
-  ctx.fillStyle = 'rgba(215, 235, 255, 0.12)'
-  ctx.fill()
-  ctx.clip()
-  ctx.strokeStyle = C.web
-  ctx.lineWidth = Math.max(1, 0.028 * u)
+  const sway = view.motion ? Math.sin(view.time * 1.1 + web.hub.x) * 0.025 * u : 0
+  const hx = toX(web.hub.x) + sway
+  const hy = toY(web.hub.y)
+  const pts = web.points.map((p) => ({ x: toX(p.x) + sway, y: toY(p.y) }))
   ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  // Threads to the walls.
+  ctx.strokeStyle = 'rgba(225, 240, 255, 0.7)'
+  ctx.lineWidth = Math.max(1, 0.025 * u)
   ctx.beginPath()
-  const spokes = 11
-  for (let i = 0; i <= spokes; i++) {
-    const a = Math.PI * (i / spokes) * (web.wall < 0 ? 1 : -1)
-    ctx.moveTo(cx, hubY)
-    ctx.lineTo(cx + Math.cos(a) * rx * 2 + sway, hubY + Math.sin(a) * ry * 2)
-  }
-  for (const ring of [0.35, 0.6, 0.85, 1.1, 1.35]) {
-    for (let i = 0; i <= spokes; i++) {
-      const a = Math.PI * (i / spokes) * (web.wall < 0 ? 1 : -1)
-      const px = cx + Math.cos(a) * rx * ring + sway * ring
-      const py = hubY + Math.sin(a) * ry * ring * 1.4
-      if (i === 0) ctx.moveTo(px, py)
-      else {
-        const m = a - (Math.PI / spokes / 2) * (web.wall < 0 ? 1 : -1)
-        ctx.quadraticCurveTo(cx + Math.cos(m) * rx * ring * 0.9 + sway * ring, hubY + Math.sin(m) * ry * ring * 1.26, px, py)
-      }
-    }
+  for (const thread of web.threads) {
+    ctx.moveTo(toX(thread.from.x) + sway, toY(thread.from.y))
+    ctx.lineTo(toX(thread.to.x), toY(thread.to.y))
   }
   ctx.stroke()
-  // Dew drops.
+  // The web's area: halo and a faint veil.
+  const outline = new Path2D()
+  pts.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)))
+  outline.closePath()
+  ctx.strokeStyle = C.hazardHalo
+  ctx.lineWidth = 0.3 * u
+  ctx.stroke(outline)
+  ctx.fillStyle = 'rgba(205, 230, 255, 0.1)'
+  ctx.fill(outline)
+  // Spokes (to the corners and to the middle of each edge) and the sagging spiral.
+  const silk = new Path2D()
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length]!
+    silk.moveTo(hx, hy)
+    silk.lineTo(p.x, p.y)
+    silk.moveTo(hx, hy)
+    silk.lineTo((p.x + q.x) / 2, (p.y + q.y) / 2)
+  })
+  for (const k of [0.22, 0.4, 0.58, 0.76, 0.92]) {
+    const ring = pts.map((p) => ({ x: hx + (p.x - hx) * k, y: hy + (p.y - hy) * k }))
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length]!
+      const mx = (p.x + q.x) / 2
+      const my = (p.y + q.y) / 2
+      if (i === 0) silk.moveTo(p.x, p.y)
+      // Each strand sags a little towards the hub.
+      silk.quadraticCurveTo(mx + (hx - mx) * 0.14, my + (hy - my) * 0.14, q.x, q.y)
+    })
+  }
+  ctx.strokeStyle = C.web
+  ctx.lineWidth = Math.max(1, 0.026 * u)
+  ctx.stroke(silk)
+  // The deadly edge: ink and a bright contour all round.
+  ctx.strokeStyle = C.ink
+  ctx.lineWidth = Math.max(1.5, 0.08 * u)
+  ctx.stroke(outline)
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1.2, 0.04 * u)
+  ctx.stroke(outline)
+  f.hazards.push(outline)
+  // Dew drops along the spiral.
   ctx.fillStyle = C.dew
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * ((i + 0.5) / 7) * (web.wall < 0 ? 1 : -1)
-    const ring = 0.5 + ((i * 37) % 10) / 12
+  pts.forEach((p, i) => {
+    const k = 0.4 + ((i * 3) % 5) * 0.12
     const twinkle = view.motion ? 0.45 + 0.55 * Math.abs(Math.sin(view.time * 2.5 + i * 1.9)) : 0.9
     ctx.globalAlpha = twinkle
     ctx.beginPath()
-    ctx.arc(cx + Math.cos(a) * rx * ring + sway * ring, hubY + Math.sin(a) * ry * ring * 1.4, Math.max(1, 0.04 * u), 0, TAU)
+    ctx.arc(hx + (p.x - hx) * k, hy + (p.y - hy) * k, Math.max(1, 0.035 * u), 0, TAU)
     ctx.fill()
-  }
-  ctx.restore()
-  // The sheet's edge: a soft, dashed silver line (a boundary, not a hazard contour).
-  ctx.save()
-  ctx.setLineDash([0.12 * u, 0.1 * u])
-  ctx.strokeStyle = 'rgba(225, 240, 255, 0.55)'
-  ctx.lineWidth = Math.max(1, 0.03 * u)
-  ctx.beginPath()
-  ctx.ellipse(cx + sway, cy, rx, ry, 0, 0, TAU)
-  ctx.stroke()
-  ctx.restore()
+  })
+  ctx.globalAlpha = 1
 }
 
 /**
@@ -1091,10 +1100,7 @@ function drawFirefly(f: Frame, x: number, y: number): void {
   const ink = Math.max(1, 0.045 * u)
 
   // Wings behind the body.
-  // Caught in a sticky web: the wings struggle slowly.
-  const stuck = !view.crashed && inWeb(view.seed, view, view.speed)
-  const beatRate = stuck ? 14 : view.holding ? 62 : 34
-  const beat = view.motion && !view.crashed ? Math.sin(view.time * beatRate) : 0.3
+  const beat = view.motion && !view.crashed ? Math.sin(view.time * (view.holding ? 62 : 34)) : 0.3
   for (const [side, alpha] of [[-1, 0.7], [1, 1]] as const) {
     ctx.save()
     ctx.globalAlpha = alpha
@@ -1206,19 +1212,6 @@ function drawFirefly(f: Frame, x: number, y: number): void {
   ctx.beginPath()
   ctx.ellipse(0.25 * u, 0.08 * u, 0.04 * u, 0.022 * u, 0, 0, TAU)
   ctx.fill()
-  if (stuck) {
-    // Silk threads clinging to the firefly.
-    ctx.strokeStyle = 'rgba(235, 245, 255, 0.85)'
-    ctx.lineWidth = Math.max(1, 0.025 * u)
-    ctx.beginPath()
-    ctx.moveTo(-0.45 * u, -0.3 * u)
-    ctx.quadraticCurveTo(0, -0.05 * u, 0.42 * u, 0.28 * u)
-    ctx.moveTo(-0.4 * u, 0.3 * u)
-    ctx.quadraticCurveTo(0.05 * u, 0.1 * u, 0.36 * u, -0.32 * u)
-    ctx.moveTo(-0.5 * u, 0.02 * u)
-    ctx.lineTo(0.5 * u, 0.06 * u)
-    ctx.stroke()
-  }
   ctx.restore()
 }
 

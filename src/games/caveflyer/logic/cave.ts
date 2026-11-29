@@ -8,8 +8,8 @@
  * - Ceiling and floor follow a centre line (two octaves of value noise) and a gap height that
  *   narrows with the distance; each wall has a little roughness of its own.
  * - The cave is cut into slots of `SLOT` units. A slot holds one thing: an obstacle (a hanging
- *   root, a rock, a spider swinging on its thread), a sticky web (not deadly, it slows the
- *   firefly down) or an arc of glow drops.
+ *   root, a rock, a spider swinging on its thread, a spider web anchored to the walls by one to
+ *   three threads) or an arc of glow drops. Only the web itself is deadly, not its threads.
  * - Every obstacle leaves a passage of at least `PASSAGE` units – a spider at every point of
  *   its swing.
  * - Wind currents (up or down) blow over stretches of their own lattice, independent of the
@@ -53,7 +53,7 @@ export const scrollSpeed = (x: number, speed: Speed): number =>
 
 /** Time to swing from one side of the corridor to the other (s). */
 const SLALOM_TIME = 0.95
-/** Obstacles from this distance on, sticky webs from `WEBS_FROM`, spiders from `SPIDERS_FROM`. */
+/** Obstacles from this distance on, webs from `WEBS_FROM`, spiders from `SPIDERS_FROM`. */
 export const OBSTACLES_FROM = 120
 const WEBS_FROM = 220
 const SPIDERS_FROM = 350
@@ -162,8 +162,11 @@ export type Obstacle =
    * as the firefly flies on: one swing every `period` metres, from `phase`. A circle.
    */
   | { kind: 'spider'; slot: number; x: number; anchor: number; high: number; low: number; r: number; phase: number; period: number }
-  /** A sticky web (an ellipse at a wall): not deadly, it slows the firefly down. */
-  | { kind: 'web'; slot: number; x: number; y: number; rx: number; ry: number; wall: -1 | 1 }
+  /**
+   * A spider web: a convex, slightly irregular polygon around its `hub` (deadly), held by one to
+   * three threads from a corner of the web to a wall (`threads`, not deadly).
+   */
+  | { kind: 'web'; slot: number; hub: Point; points: Point[]; threads: { from: Point; to: Point }[] }
 
 /** Where a spider hangs when the firefly is at `flyerX`. */
 export function spiderY(spider: Extract<Obstacle, { kind: 'spider' }>, flyerX: number): number {
@@ -197,11 +200,23 @@ function rawObstacle(seed: number, slot: number, speed: Speed): Obstacle | null 
     return { kind: 'spider', slot, x, anchor: span.top - 0.2, high, low, r: radius, phase: r(4) * Math.PI * 2, period: 5 + r(5) * 3 }
   }
   if (webs && kindRoll < (spiders ? 0.36 : 0.18)) {
-    const wall: -1 | 1 = r(4) < 0.5 ? -1 : 1
-    const rx = 1 + r(5) * 0.7
-    const ry = free * (0.32 + r(6) * 0.14)
-    const y = wall < 0 ? span.top + ry * 0.75 : span.bottom - ry * 0.75
-    return { kind: 'web', slot, x, y, rx, ry, wall }
+    const radius = 0.55 + r(4) * 0.35
+    // The web's outline reaches up to 1.15 × its radius; it leaves `PASSAGE` on one side.
+    const reach = radius * 1.15
+    const room = free - 2 * reach - PASSAGE
+    if (room < 0) return null
+    const fromTop = r(6) < 0.5
+    const near = r(5) * room
+    const hub = { x, y: fromTop ? span.top + near + reach : span.bottom - near - reach }
+    const n = 6 + Math.floor(r(8) * 3)
+    const points: Point[] = []
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (unit(seed, CH_SLOT + 30 + i, slot) - 0.5) * 0.5) / n) * Math.PI * 2
+      const rr = radius * (0.8 + unit(seed, CH_SLOT + 40 + i, slot) * 0.35)
+      points.push({ x: hub.x + Math.cos(a) * rr, y: hub.y + Math.sin(a) * rr })
+    }
+    const outline = convexHull(points)
+    return { kind: 'web', slot, hub, points: outline, threads: webThreads(seed, speed, hub, outline, fromTop, 1 + Math.floor(r(7) * 3), r(9)) }
   }
   const depth = (free - PASSAGE) * (0.45 + r(4) * 0.5)
   if (depth < 0.7) return null
@@ -215,8 +230,47 @@ function rawObstacle(seed: number, slot: number, speed: Speed): Obstacle | null 
   return { kind: 'rock', slot, points: [{ x: x - width / 2, y: base }, { x: x + width / 2, y: base }, { x: tip, y: span.bottom - depth }] }
 }
 
-/** Which side of the corridor an obstacle blocks: -1 the top, 1 the bottom, 0 none (webs). */
-function sideOf(obstacle: Obstacle): number {
+/** Convex hull (monotone chain): the web's outline stays convex, so its hitbox is exact. */
+function convexHull(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const half = (list: Point[]): Point[] => {
+    const hull: Point[] = []
+    for (const p of list) {
+      while (hull.length >= 2 && cross(hull[hull.length - 2]!, hull[hull.length - 1]!, p) <= 0) hull.pop()
+      hull.push(p)
+    }
+    hull.pop()
+    return hull
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
+
+/**
+ * The threads holding a web, like a real one hangs: the first always up to the ceiling (a web
+ * on a single thread hangs from it); a web near the ceiling gets a second, slanting thread up
+ * and a third down to the floor, a web lower down a second and a third one to the floor.
+ */
+function webThreads(seed: number, speed: Speed, hub: Point, points: Point[], fromTop: boolean, count: number, lean: number): { from: Point; to: Point }[] {
+  const toward = (dx: number, top: boolean): { from: Point; to: Point } => {
+    // The corner of the web that points most towards the anchor.
+    const dir = { x: dx, y: top ? -1 : 1 }
+    const from = points.reduce((best, p) =>
+      (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+    )
+    const ax = from.x + dx * 1.4
+    const wall = caveAt(seed, ax, speed)
+    return { from, to: { x: ax, y: top ? wall.top - 0.15 : wall.bottom + 0.15 } }
+  }
+  const side = lean < 0.5 ? -1 : 1
+  const threads = [toward(side * 0.25, true)]
+  if (count >= 2) threads.push(toward(-side * 0.9, fromTop))
+  if (count >= 3) threads.push(toward(fromTop ? side * 0.5 : side * 0.9, false))
+  return threads
+}
+
+/** Which side of the corridor an obstacle blocks: -1 the top, 1 the bottom. */
+function sideOf(obstacle: Obstacle, seed: number, speed: Speed): number {
   switch (obstacle.kind) {
     case 'root':
     case 'spider':
@@ -224,7 +278,7 @@ function sideOf(obstacle: Obstacle): number {
     case 'rock':
       return 1
     case 'web':
-      return 0
+      return obstacle.hub.y < centreAt(seed, obstacle.hub.x, speed) ? -1 : 1
   }
 }
 
@@ -251,8 +305,7 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed): Obstacle |
   const obstacle = rawObstacle(seed, slot, speed)
   if (!obstacle) return null
   const before = rawObstacle(seed, slot - 1, speed)
-  const [sideBefore, side] = [before ? sideOf(before) : 0, sideOf(obstacle)]
-  if (before && sideBefore !== 0 && side !== 0 && sideBefore !== side) {
+  if (before && sideOf(before, seed, speed) !== sideOf(obstacle, seed, speed)) {
     const gapBetween = left(obstacle) - right(before)
     if (gapBetween < minSlalom(obstacle, speed)) return null
   }
@@ -261,13 +314,11 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed): Obstacle |
 
 function left(o: Obstacle): number {
   if (o.kind === 'spider') return o.x - o.r
-  if (o.kind === 'web') return o.x - o.rx
   return Math.min(...o.points.map((p) => p.x))
 }
 
 function right(o: Obstacle): number {
   if (o.kind === 'spider') return o.x + o.r
-  if (o.kind === 'web') return o.x + o.rx
   return Math.max(...o.points.map((p) => p.x))
 }
 /** Room needed to swing from one side to the other: `SLALOM_TIME` at the scrolling speed. */
@@ -317,28 +368,35 @@ function segmentDistance2(p: Point, a: Point, b: Point): number {
   return ex * ex + ey * ey
 }
 
-function insideTriangle(p: Point, [a, b, c]: readonly [Point, Point, Point]): boolean {
-  const cross = (u: Point, v: Point, w: Point) => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x)
-  const d1 = cross(a, b, p)
-  const d2 = cross(b, c, p)
-  const d3 = cross(c, a, p)
-  const negative = d1 < 0 || d2 < 0 || d3 < 0
-  const positive = d1 > 0 || d2 > 0 || d3 > 0
+/** Is `p` inside the convex polygon `points` (either winding)? */
+function insideConvex(p: Point, points: readonly Point[]): boolean {
+  let negative = false
+  let positive = false
+  for (let i = 0; i < points.length; i++) {
+    const u = points[i]!
+    const v = points[(i + 1) % points.length]!
+    const d = (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x)
+    if (d < 0) negative = true
+    if (d > 0) positive = true
+  }
   return !(negative && positive)
 }
 
-/** Does a circle at `p` with radius `r` touch the obstacle? (Webs never do: they only stick.) */
+/** Does a circle at `p` with radius `r` touch the convex polygon? */
+function hitsPolygon(p: Point, r: number, points: readonly Point[]): boolean {
+  if (insideConvex(p, points)) return true
+  const r2 = r * r
+  return points.some((u, i) => segmentDistance2(p, u, points[(i + 1) % points.length]!) < r2)
+}
+
+/** Does a circle at `p` with radius `r` touch the obstacle? (A web's threads never do.) */
 export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
-  if (obstacle.kind === 'web') return false
   if (obstacle.kind === 'spider') {
     const dx = p.x - obstacle.x
     const dy = p.y - spiderY(obstacle, p.x)
     return dx * dx + dy * dy < (r + obstacle.r) ** 2
   }
-  const [a, b, c] = obstacle.points
-  if (insideTriangle(p, obstacle.points)) return true
-  const r2 = r * r
-  return segmentDistance2(p, a, b) < r2 || segmentDistance2(p, b, c) < r2 || segmentDistance2(p, c, a) < r2
+  return hitsPolygon(p, r, obstacle.points)
 }
 
 /** Does a circle at `p` with radius `r` touch a wall? Sampled across its width. */
@@ -359,18 +417,6 @@ export function slotsAround(x: number, reach: number): number[] {
   const slots: number[] = []
   for (let slot = first; slot <= last; slot++) slots.push(slot)
   return slots
-}
-
-/** Is the firefly's centre inside a sticky web? */
-export function inWeb(seed: number, p: Point, speed: Speed): boolean {
-  for (const slot of slotsAround(p.x, 2)) {
-    const web = obstacleIn(seed, slot, speed)
-    if (web?.kind !== 'web') continue
-    const nx = (p.x - web.x) / web.rx
-    const ny = (p.y - web.y) / web.ry
-    if (nx * nx + ny * ny < 1) return true
-  }
-  return false
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { flyTo } from '../bot'
-import { caveAt, dropsIn, inWeb, obstacleIn, SLOT, windAt, windIn } from '../cave'
+import { caveAt, dropsIn, obstacleIn, SLOT, windAt, windIn } from '../cave'
 import { DROP_POINTS, GLOW_TIME, MAX_VY, newRun, parseRun, scrollSpeed, step, type FlyerRun } from '../engine'
 import { SPEEDS } from '../types'
 
@@ -96,18 +96,13 @@ describe('step', () => {
     expect(step(blown, false).run.vy).toBeLessThan(step(calm, false).run.vy)
   })
 
-  it('struggles in a sticky web: slower, and the vertical speed melts away', () => {
+  it('crashes into a spider web', () => {
     const seed = 7
     const slot = Array.from({ length: 300 }, (_, i) => i).find((n) => obstacleIn(seed, n, 'normal')?.kind === 'web')!
     const web = obstacleIn(seed, slot, 'normal')!
     if (web.kind !== 'web') throw new Error('no web')
-    const inside: FlyerRun = { ...newRun(seed, 'normal'), x: web.x, y: web.y, vy: 4 }
-    expect(inWeb(seed, inside, 'normal')).toBe(true)
-    const free: FlyerRun = { ...inside, x: 10, y: 5 }
-    const stuck = step(inside, false).run
-    expect(stuck.x - inside.x).toBeLessThan(step(free, false).run.x - free.x)
-    expect(stuck.vy).toBeLessThan(step(free, false).run.vy)
-    expect(stuck.over).toBe(false)
+    const before: FlyerRun = { ...newRun(seed, 'normal'), x: web.hub.x - 0.05, y: web.hub.y, vy: 0 }
+    expect(step(before, false).crashed).toBe(true)
   })
 
   it('widens the light for a while after a glow drop', () => {

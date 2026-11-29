@@ -12,8 +12,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   grotto; glow drops make it shine wider for a few seconds. Walls and hazards keep a faint
   outline in the dark, and glowing mushrooms, crystals and spider eyes shine through.
 - **Cave Flyer – new elements in every mode:** spiders swinging on their threads (a passage
-  always stays below them), sticky webs that slow the firefly down instead of ending the
-  flight, and wind currents that push up or down – shown as drifting streaks.
+  always stays below them), spider webs hanging on one to three threads like real ones (only
+  the web itself catches the firefly, not its threads) and wind currents that push up or
+  down – shown as drifting streaks.
 
 ### Changed
 
