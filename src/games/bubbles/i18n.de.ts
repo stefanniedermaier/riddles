@@ -54,7 +54,7 @@ export const de: Messages<typeof en> = {
   lobby: {
     howToTitle: 'So wird gespielt',
     howTo:
-      'Zieh auf dem Feld, um zu zielen, und lass los, um zu schießen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
+      'Drück auf das Feld und zieh nach unten, um zu zielen – wie bei einer Schleuder fliegt die Kugel in die Gegenrichtung. Lass los, um zu schießen; zieh wieder nach oben, um abzubrechen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
     howToModes:
       'Tippe auf die nächste Kugel, um zu tauschen. In Endlos kommt nach einigen Fehlschüssen eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
@@ -87,7 +87,7 @@ export const de: Messages<typeof en> = {
     swap: 'Kugeln tauschen',
     aim: 'Ziel: {angle}°',
     combo: 'Kombo ×{n}',
-    hint: 'Ziehen zum Zielen, loslassen zum Schießen',
+    hint: 'Nach unten ziehen zum Zielen, loslassen zum Schießen',
     keys: 'Pfeiltasten zielen, Leertaste schießt, X tauscht',
     resume: 'Pause – tippen zum Weiterspielen',
     start: 'Die Uhr startet mit dem ersten Schuss',

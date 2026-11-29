@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Bubbles controls:** aiming works like a slingshot – press, pull down to aim (the shot goes
+  the opposite way), let go to shoot; push back up above the press point to cancel.
+
 ## [0.15.0] – 2026-11-28
 
 Bubbles as the 18th game, full screen for the installed app on Android, smoother Snake and

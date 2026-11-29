@@ -9,7 +9,7 @@ import { createTouchGuard } from '@/core/touchGuard'
 import BubbleArt from './BubbleArt.vue'
 import BubbleDefs from './BubbleDefs.vue'
 import { COLOR_KEYS, ORB_COLORS } from './colors'
-import { BOARD_HEIGHT, CELLS, centre, COLS, DANGER_Y, isCell, RADIUS, SHOOTER_X, SHOOTER_Y, type Parity, type Point } from './logic/grid'
+import { BOARD_HEIGHT, CELLS, centre, COLS, DANGER_Y, isCell, SHOOTER_X, SHOOTER_Y, type Parity, type Point } from './logic/grid'
 import { angleTowards, trace } from './logic/trace'
 import { BOMB, EMPTY, isColor, RAINBOW, STONE, type Shot } from './logic/types'
 import type { AimLine } from './settings'
@@ -19,9 +19,10 @@ import type { AimLine } from './settings'
  * rails), a laser at the danger line and a turret with the current orb in its chamber and the
  * next one in a pod beside it.
  *
- * Input: press anywhere on the field and drag to aim – the turret turns and a laser sight
- * shows the real flight (the same `trace` as the shot) – and let go to shoot. Dragging back
- * below the turret cancels. The pod is a button: tap it to swap.
+ * Input: like a slingshot – press anywhere on the field and pull down to aim; the shot goes
+ * the opposite way of the pull, the turret turns and a laser sight shows the real flight (the
+ * same `trace` as the shot). Let go to shoot. Pushing back up above the press point cancels.
+ * The pod is a button: tap it to swap.
  *
  * Animation: a shot flies with a comet tail (`flight`) and `landed` fires at the end; popped
  * orbs flare and burst into sparks, falling ones drop, a bomb sends a shockwave (`ghosts`),
@@ -74,6 +75,9 @@ const NEXT: Point = { x: SHOOTER_X + 2.25, y: SHOOTER_Y + 0.28 }
 /** Flight speed in bubble diameters per second. */
 const SPEED = 30
 const SPEED_REDUCED = 70
+/** A drag must pull down at least this far (board units) to aim and shoot. */
+const PULL = 0.25
+
 /** The `short` aim line ends after this length. */
 const SHORT_LENGTH = 3.2
 /** Points of the comet tail behind a flying orb. */
@@ -148,14 +152,20 @@ function boardPoint(event: PointerEvent): Point | null {
   }
 }
 
-/** Dragged back below the turret: let go there to cancel. */
+/** Where the drag started (board units). */
+let start: Point | null = null
+
+/** Not pulled down (or pushed back up above the start): let go there to cancel. */
 const cancelling = ref(false)
 
 function track(event: PointerEvent): void {
   const point = boardPoint(event)
-  if (!point) return
-  cancelling.value = point.y > SHOOTER_Y + RADIUS
-  if (!cancelling.value) angle.value = angleTowards(point)
+  if (!point || !start) return
+  const dx = point.x - start.x
+  const dy = point.y - start.y
+  cancelling.value = dy < PULL
+  // Slingshot: aim away from the pull.
+  if (!cancelling.value) angle.value = angleTowards({ x: SHOOTER_X - dx, y: SHOOTER_Y - dy })
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -171,8 +181,9 @@ function onPointerDown(event: PointerEvent): void {
     return
   }
   pointerId = event.pointerId
+  start = boardPoint(event)
   dragging.value = true
-  track(event)
+  cancelling.value = true
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', onPointerCancel)
@@ -185,6 +196,7 @@ function onPointerMove(event: PointerEvent): void {
 
 function stop(): void {
   pointerId = null
+  start = null
   dragging.value = false
   cancelling.value = false
   window.removeEventListener('pointermove', onPointerMove)
