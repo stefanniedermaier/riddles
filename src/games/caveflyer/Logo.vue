@@ -8,7 +8,7 @@ defineProps<{ ids: LogoIds }>()
 <template>
   <g>
     <!-- A blue, hand-inked grotto: rim-lit ceiling and floor, a thorny bramble, glow drops
-         and the round firefly with big eyes and a glowing lantern. -->
+      and the round firefly with big eyes and a glowing lantern. -->
     <defs>
       <linearGradient id="caveflyer-logo-sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#1b3a58" />
