@@ -3,8 +3,8 @@
  *
  * A shot snaps into the field (`trace`); three or more touching bubbles of its colour pop,
  * and every bubble no longer connected to the ceiling falls. A shot that removes nothing is a
- * miss: in the endless mode a few misses push a new row in from the top, in the time mode the
- * ceiling comes down on a clock (`tick`). A bubble below the danger line ends the run. Levels
+ * miss: in the endless mode a few misses push a new row in from the top – and so does an almost
+ * empty field – in the time mode the ceiling comes down on a clock (`tick`). A bubble below the danger line ends the run. Levels
  * have a goal and a shot limit (`levels.ts`).
  *
  * The random state is part of the run, so a reloaded game continues exactly as it would have.
@@ -48,6 +48,8 @@ const RAINBOW_REMOVED = 14
 const START_ROWS: Record<Exclude<Variant, 'levels'>, number> = { endless: 6, time: 5 }
 const START_COLORS = 5
 const MORE_COLORS_AT = 10
+/** Endless: with fewer bubbles than this left on the field a new row comes in. */
+export const NEARLY_EMPTY = 5
 /** Endless: stones appear in new rows from this many pushed rows on. */
 const STONES_AT = 8
 const STONE_CHANCE = 0.025
@@ -493,11 +495,12 @@ export function shoot(run: BubblesRun, angle: number): ShotResult {
     else if (removed >= RAINBOW_REMOVED) earned = RAINBOW
   }
 
-  // An empty field: bonus and new rows (endless, time).
+  // An empty field: bonus, and new rows in the time mode (endless gets one row below).
   let cleared = false
   if (isFieldEmpty(next.cells)) {
     cleared = true
-    if (run.variant !== 'levels') {
+    if (run.variant === 'endless') next = { ...next, score: next.score + CLEAR_BONUS }
+    else if (run.variant === 'time') {
       next = {
         ...next,
         score: next.score + CLEAR_BONUS,
@@ -507,9 +510,10 @@ export function shoot(run: BubblesRun, angle: number): ShotResult {
     }
   }
 
-  // Too many misses: a new row (endless).
+  // Too many misses or an (almost) empty field: one new row (endless).
   let pushed = false
-  if (run.variant === 'endless' && next.misses >= missLimit(next.rows)) {
+  const bubblesLeft = next.cells.filter((value) => value !== EMPTY).length
+  if (run.variant === 'endless' && (next.misses >= missLimit(next.rows) || bubblesLeft < NEARLY_EMPTY)) {
     next = { ...pushRowWith(next, rng), misses: 0 }
     pushed = true
   }

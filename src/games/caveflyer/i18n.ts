@@ -26,7 +26,7 @@ export const en = {
     howToElements:
       'Spider webs hang on one to three threads: the web itself catches you, the thin threads do not. Wind currents – you see them as drifting streaks – push you up or down.',
     howToDark:
-      'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a few seconds.',
+      'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a moment – the brighter the firefly’s lantern glows, the longer the light lasts.',
     howToScore:
       'Every metre is a point, every glow drop ten more. The grotto gets narrower and faster the further you fly. The calm speed is slower and wider.',
     speed: 'Speed',

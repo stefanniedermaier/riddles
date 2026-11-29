@@ -15,7 +15,7 @@ export const de: Messages<typeof en> = {
     time: 'Gegen die Uhr',
   },
   variantDetails: {
-    endless: 'Nach einigen Fehlschüssen kommt eine neue Reihe',
+    endless: 'Neue Reihe nach Fehlschüssen oder bei fast leerem Feld',
     levels: 'Ein Ziel und begrenzte Schüsse',
     time: 'Die Decke sinkt nach Zeit',
   },
@@ -56,7 +56,7 @@ export const de: Messages<typeof en> = {
     howTo:
       'Drück auf das Feld und zieh nach unten, um zu zielen – wie bei einer Schleuder fliegt die Kugel in die Gegenrichtung. Lass los, um zu schießen; zieh wieder nach oben, um abzubrechen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
     howToModes:
-      'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
+      'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen und bei fast leerem Feld eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
       'Treffer in Folge bringen eine Nova-Mine, ein großer Absturz eine Prisma-Kugel, die die Farbe annimmt, die sie am meisten berührt. Asteroiden platzen nie – hol sie herunter.',
     speed: 'Tempo gegen die Uhr',

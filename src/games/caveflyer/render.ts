@@ -21,7 +21,7 @@
  * hashes as the cave, so the grotto looks the same after a reload.
  */
 import { caveAt, dropsIn, HEIGHT, obstacleIn, slotsAround, spiderY, unit, windCellsAround, windIn, type Obstacle } from './logic/cave'
-import { scrollSpeed } from './logic/engine'
+import { GLOW_TIME, scrollSpeed } from './logic/engine'
 import type { Speed } from './logic/types'
 
 /** The firefly flies at this fraction of the field width. */
@@ -975,6 +975,9 @@ function drawWind(f: Frame): void {
   }
 }
 
+/** Strength of a glow drop's light, 1 right after the drop down to 0 when it has run out. */
+const glowBoost = (view: { glow: number }): number => Math.min(1, Math.max(0, view.glow / GLOW_TIME))
+
 /**
  * The dark flight: darkness everywhere but around the firefly (wider for a few seconds after
  * a glow drop). The light sources – drops, crystals, glowing mushrooms, spider eyes – shine
@@ -982,7 +985,7 @@ function drawWind(f: Frame): void {
  */
 function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], tops: number[], bottoms: number[], slots: number[]): void {
   const { ctx, u, view } = f
-  const boost = Math.min(1, view.glow / 1.2)
+  const boost = glowBoost(view)
   const radius = (3.4 + 2 * boost) * u
   // The lantern shines ahead: the light's centre sits a little in front of the firefly.
   const lx = fx + 1.3 * u
@@ -1121,11 +1124,18 @@ function drawFirefly(f: Frame, x: number, y: number): void {
   // The lantern (abdomen) behind and below.
   const lx = -0.27 * u
   const ly = 0.08 * u
+  // Dark flight: after a glow drop the lantern blazes and dims as the wider light runs out.
+  const boost = view.dark && !view.crashed ? glowBoost(view) : 0
   if (!view.crashed) {
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     const flicker = view.motion ? 0.9 + 0.1 * Math.sin(view.time * 9) : 1
     glow(ctx, lx, ly, 0.7 * u * flicker, 'rgba(230, 244, 106, 0.75)', 'rgba(230, 244, 106, 0.25)')
+    if (boost > 0) {
+      // A bigger, whiter halo, pulsing faster while it is strong.
+      const pulse = view.motion ? 0.92 + 0.08 * Math.sin(view.time * (10 + 14 * boost)) : 1
+      glow(ctx, lx, ly, (0.7 + 1.1 * boost) * u * pulse, `rgba(255, 252, 200, ${alpha(0.9 * boost)})`, `rgba(240, 250, 120, ${alpha(0.45 * boost)})`)
+    }
     ctx.restore()
   }
   ctx.beginPath()
@@ -1140,6 +1150,16 @@ function drawFirefly(f: Frame, x: number, y: number): void {
     ctx.beginPath()
     ctx.ellipse(lx - 0.03 * u, ly - 0.02 * u, 0.09 * u, 0.07 * u, 0.25, 0, TAU)
     ctx.fill()
+    if (boost > 0) {
+      // The core turns white-hot, growing to fill the lantern, then fades back.
+      ctx.save()
+      ctx.globalAlpha = boost
+      ctx.fillStyle = '#fffef0'
+      ctx.beginPath()
+      ctx.ellipse(lx - 0.02 * u, ly - 0.01 * u, (0.09 + 0.07 * boost) * u, (0.07 + 0.06 * boost) * u, 0.25, 0, TAU)
+      ctx.fill()
+      ctx.restore()
+    }
   }
 
   // Body: a round head-body with a light edge.

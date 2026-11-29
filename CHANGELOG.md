@@ -14,6 +14,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
   *Settings → What's new*. The player-facing notes live in `src/core/releaseNotes.ts`;
   `npm run release:check` and a test require an entry for every released version.
 
+### Changed
+
+- **Bubbles Endless:** a new row also comes in when the field is almost empty (fewer than
+  five bubbles left), and clearing the field brings in a single new row instead of six.
+- **Cave Flyer – Dark flight:** a glow drop's wider light lasts 2 instead of 4 seconds and
+  shrinks steadily over that time, so the grotto gets dark again soon. The firefly's lantern
+  blazes white right after a drop and dims as the light runs out.
+
+### Fixed
+
+- **Bubbles on narrow phones** (e.g. Galaxy S21 FE): the page could be scrolled in every
+  direction. The particle layer reaches 40 px past the board and widened the page, so the
+  browser zoomed out; the app now cuts off anything wider than the screen.
+
 ## [0.17.0] – 2026-11-29
 
 Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler

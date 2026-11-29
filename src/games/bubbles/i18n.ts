@@ -12,7 +12,7 @@ export const en = {
     time: 'Against the clock',
   },
   variantDetails: {
-    endless: 'A new row after a few misses',
+    endless: 'A new row after a few misses or on an almost empty field',
     levels: 'A goal and a limited number of shots',
     time: 'The ceiling comes down on a clock',
   },
@@ -54,7 +54,7 @@ export const en = {
     howTo:
       'Press on the field and pull down to aim – like a slingshot, the bubble flies the opposite way. Let go to shoot; push back up to cancel. The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
     howToModes:
-      'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
+      'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses and when the field is almost empty, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
     howToSpecials:
       'Hit after hit earns a nova mine, a big drop a prism orb that takes the colour it touches most. Asteroids never pop – bring them down.',
     speed: 'Speed against the clock',
