@@ -21,6 +21,14 @@ export const en = {
     normal: 'Normal',
     fast: 'Fast',
   },
+  controls: {
+    below: 'Pull down',
+    above: 'Point above',
+  },
+  controlsDetail: {
+    below: 'Like a slingshot: press, pull down to aim and let go – the bubble flies the opposite way.',
+    above: 'Touch the field above the turret where the bubble should go and let go to shoot.',
+  },
   aimLines: {
     short: 'Short',
     target: 'To the target',
@@ -52,7 +60,13 @@ export const en = {
   lobby: {
     howToTitle: 'How to play',
     howTo:
-      'Press on the field and pull down to aim – like a slingshot, the bubble flies the opposite way. Let go to shoot; push back up to cancel. The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
+      'The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
+    howToAim: {
+      below:
+        'Press on the field and pull down to aim – like a slingshot, the bubble flies the opposite way. Let go to shoot; push back up to cancel.',
+      above:
+        'Touch the field above the turret where the bubble should go and move your finger to adjust. Let go to shoot; slide down to the turret to cancel.',
+    },
     howToModes:
       'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses and when the field is almost empty, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
     howToSpecials:
@@ -87,7 +101,10 @@ export const en = {
     held: 'Held bubble: {bubble} – tap to swap',
     aim: 'Aim: {angle}°',
     combo: 'Combo ×{n}',
-    hint: 'Pull down to aim, let go to shoot',
+    hint: {
+      below: 'Pull down to aim, let go to shoot',
+      above: 'Point above to aim, let go to shoot',
+    },
     keys: 'Arrow keys aim, Space shoots, X swaps, C holds',
     resume: 'Paused – tap to continue',
     start: 'The clock starts with your first shot',
@@ -130,6 +147,7 @@ export const en = {
     menu: 'Bubbles menu',
   },
   settings: {
+    controls: 'Aiming',
     aimLine: 'Aim line',
     symbols: 'Symbols on bubbles',
     symbolsDetail: 'A shape on every colour, so the colours can be told apart without colour vision.',

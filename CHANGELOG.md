@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Bubbles – choice of controls** (*Settings → Bubbles → Aiming*): *Pull down* is the
+  slingshot as before (press, pull down, the bubble flies the opposite way); *Point above*
+  aims where the finger touches the field above the turret – a tap shoots right there,
+  sliding down to the turret cancels. Rules and the hint below the field follow the choice.
+
 - **What's new after an update:** once the app has updated, a dialog lists the new
   features of every version since the one that was running before (in English and German).
   It shows once per update – not on a fresh install – and can be opened again under

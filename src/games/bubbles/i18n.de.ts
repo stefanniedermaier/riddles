@@ -24,6 +24,14 @@ export const de: Messages<typeof en> = {
     normal: 'Normal',
     fast: 'Schnell',
   },
+  controls: {
+    below: 'Nach unten ziehen',
+    above: 'Oben zeigen',
+  },
+  controlsDetail: {
+    below: 'Wie eine Schleuder: drücken, nach unten ziehen und loslassen – die Kugel fliegt in die Gegenrichtung.',
+    above: 'Tippe oberhalb des Werfers dorthin, wo die Kugel hinfliegen soll, und lass los, um zu schießen.',
+  },
   aimLines: {
     short: 'Kurz',
     target: 'Bis zum Ziel',
@@ -54,7 +62,13 @@ export const de: Messages<typeof en> = {
   lobby: {
     howToTitle: 'So wird gespielt',
     howTo:
-      'Drück auf das Feld und zieh nach unten, um zu zielen – wie bei einer Schleuder fliegt die Kugel in die Gegenrichtung. Lass los, um zu schießen; zieh wieder nach oben, um abzubrechen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
+      'Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
+    howToAim: {
+      below:
+        'Drück auf das Feld und zieh nach unten, um zu zielen – wie bei einer Schleuder fliegt die Kugel in die Gegenrichtung. Lass los, um zu schießen; zieh wieder nach oben, um abzubrechen.',
+      above:
+        'Tippe oberhalb des Werfers dorthin, wo die Kugel hinfliegen soll, und verschieb den Finger zum Feinzielen. Lass los, um zu schießen; zieh bis zum Werfer nach unten, um abzubrechen.',
+    },
     howToModes:
       'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen und bei fast leerem Feld eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
@@ -89,7 +103,10 @@ export const de: Messages<typeof en> = {
     held: 'Gelagerte Kugel: {bubble} – tippen zum Tauschen',
     aim: 'Ziel: {angle}°',
     combo: 'Kombo ×{n}',
-    hint: 'Nach unten ziehen zum Zielen, loslassen zum Schießen',
+    hint: {
+      below: 'Nach unten ziehen zum Zielen, loslassen zum Schießen',
+      above: 'Oben hinzeigen zum Zielen, loslassen zum Schießen',
+    },
     keys: 'Pfeiltasten zielen, Leertaste schießt, X tauscht, C lagert',
     resume: 'Pause – tippen zum Weiterspielen',
     start: 'Die Uhr startet mit dem ersten Schuss',
@@ -132,6 +149,7 @@ export const de: Messages<typeof en> = {
     menu: 'Bubbles-Menü',
   },
   settings: {
+    controls: 'Zielen',
     aimLine: 'Ziellinie',
     symbols: 'Symbole auf den Kugeln',
     symbolsDetail: 'Eine Form pro Farbe, damit sich die Farben auch ohne Farbsehen unterscheiden lassen.',

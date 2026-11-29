@@ -2,12 +2,17 @@
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleRow from '@/components/ToggleRow.vue'
 import { t } from '@/core/i18n'
-import { aimLineOptions, chosenAimLine, chosenSpeed, speedOptions } from './options'
+import { aimLineOptions, chosenAimLine, chosenControls, chosenSpeed, controlsOptions, speedOptions } from './options'
 import { bubblesSettings } from './settings'
 </script>
 
 <template>
   <div class="bubbles-settings">
+    <div class="field">
+      <span class="field__label">{{ t('bubbles.settings.controls') }}</span>
+      <SegmentedControl v-model="chosenControls" :options="controlsOptions" :label="t('bubbles.settings.controls')" />
+      <span class="field__detail">{{ t(`bubbles.controlsDetail.${chosenControls}`) }}</span>
+    </div>
     <div class="field">
       <span class="field__label">{{ t('bubbles.settings.aimLine') }}</span>
       <SegmentedControl v-model="chosenAimLine" :options="aimLineOptions" :label="t('bubbles.settings.aimLine')" />
@@ -39,5 +44,10 @@ import { bubblesSettings } from './settings'
 
 .field__label {
   font-weight: 500;
+}
+
+.field__detail {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 </style>
