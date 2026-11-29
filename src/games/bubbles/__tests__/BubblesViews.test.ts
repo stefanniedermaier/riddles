@@ -65,7 +65,7 @@ describe('Bubbles views', () => {
     settings.value.locale = 'en'
     settings.value.motion = 'reduced'
     bubblesSettings.value = { aimLine: 'target', symbols: true, speed: 'normal' }
-    levelProgress.value = { level: 1, stars: [] }
+    levelProgress.value = { level: 1 }
     bestTimeSpeed.value = { speed: null }
     resetStats()
   })
@@ -75,17 +75,20 @@ describe('Bubbles views', () => {
     vi.unstubAllGlobals()
   })
 
-  it('lobby: shows the modes, a saved run, the level, stars and the best time score with its speed', async () => {
+  it('lobby: shows the modes, a saved run, the level, the best level score and the best time score with its speed', async () => {
     prepare({ score: 40 })
     recordStart('bubbles', 'time')
     recordFinish('bubbles', 'time', { score: 1200 })
     bestTimeSpeed.value = { speed: 'fast' }
-    levelProgress.value = { level: 4, stars: [3, 2, 1] }
+    recordStart('bubbles', 'levels')
+    recordFinish('bubbles', 'levels', { score: 900 })
+    levelProgress.value = { level: 4 }
     const { wrapper } = await mountAt('/bubbles')
     const text = wrapper.text()
     expect(text).toContain('Continue · 40 points')
     expect(text).toContain('Levels · Level 4')
-    expect(text).toContain('6 stars')
+    expect(text).toContain('Best 900')
+    expect(text).not.toContain('stars')
     expect(text).toContain('Best 1,200 · Fast')
     wrapper.unmount()
   })

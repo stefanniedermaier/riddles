@@ -431,12 +431,6 @@ export function goalReached(run: Pick<BubblesRun, 'goal' | 'progress' | 'cells' 
   }
 }
 
-/** Stars of a completed level: 3 within the par, 2 up to halfway to the limit, else 1. */
-export function starsFor(used: number, par: number, limit: number): 1 | 2 | 3 {
-  if (used <= par) return 3
-  if (used <= par + Math.ceil((limit - par) / 2)) return 2
-  return 1
-}
 
 const noShot = (run: BubblesRun): ShotResult => ({
   run,

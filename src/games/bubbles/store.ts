@@ -2,7 +2,7 @@
  * Persistence of Bubbles runs, level progress and records.
  *
  * - `bubbles:current:<variant>:v1` – the running game of a mode (saved after every shot)
- * - `bubbles:progress:v1`          – the level to play next and the best stars per level
+ * - `bubbles:progress:v1`          – the level to play next (older saves also held stars, ignored)
  * - `bubbles:records:v1`           – the speed the best time score was reached with
  */
 import { isInt } from '@/core/guards'
@@ -27,35 +27,24 @@ export function clearRun(variant: Variant): void {
 export interface LevelProgress {
   /** The level that is played next (all levels below it are completed). */
   level: number
-  /** Best stars per completed level (index = level − 1). */
-  stars: number[]
 }
 
 export const levelProgress = usePersistentRef<LevelProgress>(
   'bubbles:progress:v1',
-  { level: 1, stars: [] },
+  { level: 1 },
   {
     parse: (raw) => {
       if (typeof raw !== 'object' || raw === null) return undefined
-      const { level, stars } = raw as Partial<LevelProgress>
-      return {
-        level: isInt(level) && level >= 1 ? level : 1,
-        stars: Array.isArray(stars) ? stars.map((s) => (isInt(s) && s >= 0 && s <= 3 ? s : 0)) : [],
-      }
+      const { level } = raw as Partial<LevelProgress>
+      return { level: isInt(level) && level >= 1 ? level : 1 }
     },
   },
 )
 
-/** A level was won: the next one becomes the current level; the best stars are kept. */
-export function recordLevelWin(level: number, stars: number): void {
-  const list = [...levelProgress.value.stars]
-  while (list.length < level) list.push(0)
-  list[level - 1] = Math.max(list[level - 1] ?? 0, stars)
-  levelProgress.value = { level: Math.max(levelProgress.value.level, level + 1), stars: list }
+/** A level was won: the next one becomes the current level. */
+export function recordLevelWin(level: number): void {
+  levelProgress.value = { level: Math.max(levelProgress.value.level, level + 1) }
 }
-
-/** Sum of the best stars of all levels. */
-export const totalStars = (): number => levelProgress.value.stars.reduce((sum, s) => sum + s, 0)
 
 /** Speed of the best time score (the score itself is in the statistics). */
 export const bestTimeSpeed = usePersistentRef<{ speed: Speed | null }>(

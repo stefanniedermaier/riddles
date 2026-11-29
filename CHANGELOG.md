@@ -12,6 +12,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   own motif (Sudoku grid, stars, paths, scales, flags, pipes, bubbles, pegs …) and its logo,
   a medal and confetti in the game's colours; Bubbles, Cave Flyer, Shapes and the card games
   turn the whole dialog into their scene – neon console, inked grotto, garden, felt table.
+- **Bubbles levels without stars:** the win dialog and the lobby no longer show stars; the
+  lobby shows the best level score instead.
 - **Shared result images** match: the game's colour or scene with its motif and horizon,
   the medal in the game's colours and, for scene games, a panel in the scene's colours.
 

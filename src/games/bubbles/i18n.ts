@@ -61,7 +61,6 @@ export const en = {
     continue: 'Continue · {score} points',
     level: 'Level {level}',
     continueLevel: 'Continue level {level}',
-    stars: '{stars} stars',
     best: 'Best {score}',
     bestSpeed: 'Best {score} · {speed}',
   },

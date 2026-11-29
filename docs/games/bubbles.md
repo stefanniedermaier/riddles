@@ -15,7 +15,8 @@ Shooter" is a trademark, hence the name *Bubbles*). Plan: [23 – Bubbles](../..
 
 Statistics kind `score`. Endless and the time mode keep a best score; the time mode stores the
 speed of its best score next to it (`bubbles:records:v1`). Levels record the total score of
-each won level, the level to play next and the best stars per level (`bubbles:progress:v1`).
+each won level and the level to play next (`bubbles:progress:v1`). Levels give no stars
+(removed in v0.16.2; older saves still hold them, ignored); the lobby shows the best score.
 
 ### Speeds (time mode)
 
@@ -64,9 +65,9 @@ The clock starts with the first shot and waits while a shot is in flight.
 
 Goals repeat: clear the field, bring down the marked bubbles, pop *n* of a colour, clear,
 score *n* points. Every level is played by a greedy bot (`logic/bot.ts`) before it is handed
-out: its shot count is the **par** (three stars), the limit is par × 1.6 (tighter later, at
+out: its shot count is the **par**, the limit is par × 1.6 (tighter later, at
 least × 1.3) + 3, at least 8. A layout the bot cannot finish is replaced, so every level is
-solvable; a test plays levels 1 … 100. Stars: 3 within par, 2 up to halfway to the limit, else 1.
+solvable; a test plays levels 1 … 100. Every unused shot gives a bonus.
 
 ## Controls
 

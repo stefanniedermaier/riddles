@@ -20,7 +20,6 @@ import {
   pushRow,
   rainbowColor,
   shoot,
-  starsFor,
   swap,
   tick,
   type BubblesRun,
@@ -137,10 +136,7 @@ describe('scoring', () => {
     expect(comboMultiplier(50)).toBe(3)
   })
 
-  it('awards stars by shots used', () => {
-    expect(starsFor(10, 10, 20)).toBe(3)
-    expect(starsFor(15, 10, 20)).toBe(2)
-    expect(starsFor(16, 10, 20)).toBe(1)
+  it('gives a bonus for unused shots', () => {
     expect(levelBonus({ shotsLeft: 3 })).toBe(300)
     expect(levelBonus({ shotsLeft: -1 })).toBe(0)
   })
