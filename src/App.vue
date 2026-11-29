@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ToastHost from '@/components/ToastHost.vue'
 import UpdateBanner from '@/components/UpdateBanner.vue'
+import WhatsNewDialog from '@/components/WhatsNewDialog.vue'
 import { dialogOpen } from '@/core/dialogs'
 </script>
 
@@ -10,6 +11,7 @@ import { dialogOpen } from '@/core/dialogs'
     <RouterView />
   </div>
   <UpdateBanner />
+  <WhatsNewDialog />
   <ToastHost />
 </template>
 

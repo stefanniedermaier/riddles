@@ -28,7 +28,7 @@ Pages, and all state lives in the browser's `localStorage`.
 | Path                    | Content                                                         |
 | ----------------------- | --------------------------------------------------------------- |
 | `src/main.ts`           | Bootstraps theme, i18n, router and the app                      |
-| `src/App.vue`           | `<RouterView>`, PWA update banner, toast host                   |
+| `src/App.vue`           | `<RouterView>`, PWA update banner, What's new dialog, toast host |
 | `src/router.ts`         | Core routes + routes contributed by the games (history mode, see *Addresses*) |
 | `src/core/`             | Framework-light building blocks shared by all games             |
 | `src/components/`       | Shared UI components (app bar, buttons, dialogs, icons …)       |
@@ -188,6 +188,9 @@ Settings → *Your data* exports all keys into one JSON file and imports it agai
 - Updates use the *prompt* strategy: when a new service worker is waiting, the app shows
   an update banner; tapping *Update* activates it and reloads. Running games are saved
   continuously, so nothing is lost.
+- *What's new* (`src/core/whatsNew.ts`, `WhatsNewDialog.vue`): the app stores the last
+  version the player saw (`app:seenVersion`). After an update it lists the release notes
+  (`src/core/releaseNotes.ts`) of every version since then; a fresh install shows nothing.
 - iOS specifics: Apple touch icon, `apple-mobile-web-app-*` meta tags, `viewport-fit=cover`
   with safe-area insets, and a `navigator.storage.persist()` request to reduce the risk of
   storage eviction.

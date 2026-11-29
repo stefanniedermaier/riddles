@@ -7,6 +7,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { installI18n } from './core/i18n'
 import { runMigrations } from './core/migrations'
+import { initWhatsNew } from './core/whatsNew'
 import { installInstallPrompt } from './core/install'
 import { requestPersistentStorage } from './core/storage'
 import { preferPortrait } from './core/orientation'
@@ -17,6 +18,9 @@ import { installStillness } from './core/stillness'
 import { installTheme } from './core/theme'
 import { games } from './games/registry'
 import { createAppRouter } from './router'
+
+// First, while the storage of a fresh install is still empty: release notes after an update.
+void initWhatsNew()
 
 // Convert data of older versions before any view reads it.
 runMigrations(games.flatMap((game) => (game.migrate ? [game.migrate] : [])))

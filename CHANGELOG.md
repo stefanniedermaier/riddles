@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **What's new after an update:** once the app has updated, a dialog lists the new
+  features of every version since the one that was running before (in English and German).
+  It shows once per update – not on a fresh install – and can be opened again under
+  *Settings → What's new*. The player-facing notes live in `src/core/releaseNotes.ts`;
+  `npm run release:check` and a test require an entry for every released version.
+
 ## [0.17.0] – 2026-11-29
 
 Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler

@@ -157,6 +157,11 @@ const de: Messages<typeof en> = {
     offline: 'Keine Verbindung – versuche es später online erneut.',
     checkFailed: 'Suche nach Updates fehlgeschlagen.',
   },
+  whatsNew: {
+    title: 'Was ist neu',
+    ok: 'Los geht’s',
+    show: 'Was ist neu',
+  },
   share: {
     button: 'Riddles teilen',
     text: 'Rätselspiele, die auch offline funktionieren – Sudoku, Crowns, Links und mehr.',

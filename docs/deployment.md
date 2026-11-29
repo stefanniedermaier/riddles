@@ -53,7 +53,9 @@ tag vX.Y.Z:    release-check ──┐
 ## Releasing a new version
 
 1. In a pull request: bump the version and move the changelog entries from *Unreleased* to a
-   new section `## [X.Y.Z] – YYYY-MM-DD`:
+   new section `## [X.Y.Z] – YYYY-MM-DD`. Add a short, player-facing entry for `X.Y.Z` in
+   English and German to `src/core/releaseNotes.ts` – installed apps show it in the
+   *What's new* dialog after updating (empty lists for a release without news):
 
    ```bash
    npm version X.Y.Z --no-git-tag-version   # updates package.json + package-lock.json
@@ -70,7 +72,8 @@ tag vX.Y.Z:    release-check ──┐
    git push origin vX.Y.Z
    ```
 
-4. The workflow deploys and publishes the release. Installed apps show the update banner.
+4. The workflow deploys and publishes the release. Installed apps show the update banner and, after
+   updating, the *What's new* dialog.
 
 Tags are protected by the `release-tags` ruleset (signed, cannot be moved or deleted). A
 failed release is fixed with a new patch version, never by moving a tag.

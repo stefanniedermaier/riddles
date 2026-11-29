@@ -16,6 +16,7 @@ import { settings } from '@/core/settings'
 import { clearAll, exportData, importData, parseExport, type ExportFile } from '@/core/storage'
 import { showToast } from '@/core/toast'
 import { applyUpdate, checkForUpdate, updateAvailable } from '@/core/update'
+import { markSeen, showAllNotes } from '@/core/whatsNew'
 import { repoUrl } from '@/core/legal'
 import { onRovingKey, rovingTabindex } from '@/core/rovingFocus'
 import { visibleGames } from '@/games/layout'
@@ -165,6 +166,8 @@ async function onFileChosen(event: Event): Promise<void> {
 function confirmImport(): void {
   if (!pendingImport.value) return
   importData(pendingImport.value)
+  // The backup carries the version it was made with; its release notes are not news.
+  markSeen()
   window.location.reload()
 }
 
@@ -285,6 +288,7 @@ function resetAll(): void {
           checkingUpdate ? t('pwa.checking') : updateAvailable ? t('pwa.updateNow') : t('pwa.check')
         }}
       </AppButton>
+      <AppButton icon="info" block @click="showAllNotes">{{ t('whatsNew.show') }}</AppButton>
       <p class="muted">{{ t('settings.license') }}</p>
       <a :href="repoUrl" target="_blank" rel="noopener" class="about__link">
         {{ t('settings.source') }}
