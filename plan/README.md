@@ -31,6 +31,7 @@ all data on the device. Every level is generated on the fly.
 | 21 | [Search engines & previews](21-seo.md)       | History routing, prerendered pages per game, link previews, structured data, sitemap |
 | 22 | [Snake](22-snake.md)                         | First real-time game: game loop, three modes, speeds and a calm step-by-step mode |
 | 23 | [Bubbles](23-bubbles.md)                     | Bubble shooter: hex grid, analytic aim and bounces, Endless / Levels (bot-checked) / Time |
+| 24 | [Cave Flyer](24-cave-flyer.md)               | Proposal: one-button cave flight, seeded fair cave, canvas renderer, theme to be chosen |
 
 ## Decisions (from the kick-off wizard)
 
