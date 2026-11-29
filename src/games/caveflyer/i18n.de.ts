@@ -32,7 +32,6 @@ export const de: Messages<typeof en> = {
       'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es kurz weiter leuchten – je heller der Hinterleib des Glühwürmchens strahlt, desto länger hält das Licht.',
     howToScore:
       'Jeder Meter ist ein Punkt, jeder Leuchttropfen zehn weitere. Je weiter du fliegst, desto enger und schneller wird die Grotte. Das ruhige Tempo ist langsamer und breiter.',
-    speed: 'Tempo',
     continue: 'Weiterfliegen · {score} Punkte · {speed}',
     best: 'Bestwert {score} · {speed}',
     bestPlain: 'Bestwert {score}',

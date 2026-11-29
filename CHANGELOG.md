@@ -21,6 +21,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Cave Flyer – Dark flight:** a glow drop's wider light lasts 2 instead of 4 seconds and
   shrinks steadily over that time, so the grotto gets dark again soon. The firefly's lantern
   blazes white right after a drop and dims as the light runs out.
+- **Bubbles lobby:** a *Continue* button for the running game played last (like Blocks), and
+  the levels entry reads just "Level 12" instead of "Levels · Level 12".
+- **Snake, Bubbles, Cave Flyer:** the speed is chosen in the game settings only (gear button
+  in the lobby's top bar, now also in Snake and Cave Flyer), no longer in the lobby.
 
 ### Fixed
 

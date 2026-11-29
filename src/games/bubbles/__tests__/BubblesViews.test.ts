@@ -86,7 +86,12 @@ describe('Bubbles views', () => {
     const { wrapper } = await mountAt('/bubbles')
     const text = wrapper.text()
     expect(text).toContain('Continue · 40 points')
-    expect(text).toContain('Levels · Level 4')
+    expect(text).toContain('Level 4')
+    expect(text).not.toContain('Levels · Level')
+    // The running endless game has its own Continue button.
+    const resume = wrapper.find('button.continue')
+    expect(resume.exists()).toBe(true)
+    expect(resume.text()).toContain('Endless · 40 points')
     expect(text).toContain('Best 900')
     expect(text).not.toContain('stars')
     expect(text).toContain('Best 1,200 · Fast')

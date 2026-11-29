@@ -57,7 +57,7 @@ export const en = {
       'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses and when the field is almost empty, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
     howToSpecials:
       'Hit after hit earns a nova mine, a big drop a prism orb that takes the colour it touches most. Asteroids never pop – bring them down.',
-    speed: 'Speed against the clock',
+    continueDetail: '{mode} · {score} points',
     continue: 'Continue · {score} points',
     level: 'Level {level}',
     continueLevel: 'Continue level {level}',

@@ -31,7 +31,6 @@ export const de: Messages<typeof en> = {
       'Wische auf dem Spielfeld, nutze die Richtungstasten oder die Pfeiltasten, um die Schlange zu lenken. Jede Frucht macht sie länger. Beiß dich nicht selbst – und stoße in Klassisch und Labyrinth nicht an die Wand.',
     howToCalm:
       'Im ruhigen Tempo bewegt sich die Schlange nur, wenn du eine Richtung gibst: ein Schritt pro Tipp oder Taste, ganz ohne Eile. Schnellere Tempi geben mehr Punkte pro Frucht.',
-    speed: 'Tempo',
     continue: 'Weiterspielen · {score} Punkte · {speed}',
     best: 'Bestwert {score} · {speed}',
     bestPlain: 'Bestwert {score}',

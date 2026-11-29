@@ -59,7 +59,7 @@ export const de: Messages<typeof en> = {
       'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen und bei fast leerem Feld eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
       'Treffer in Folge bringen eine Nova-Mine, ein großer Absturz eine Prisma-Kugel, die die Farbe annimmt, die sie am meisten berührt. Asteroiden platzen nie – hol sie herunter.',
-    speed: 'Tempo gegen die Uhr',
+    continueDetail: '{mode} · {score} Punkte',
     continue: 'Weiterspielen · {score} Punkte',
     level: 'Level {level}',
     continueLevel: 'Level {level} weiterspielen',

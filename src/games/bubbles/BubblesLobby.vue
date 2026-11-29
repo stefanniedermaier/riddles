@@ -4,10 +4,10 @@ import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
+import ContinueButton from '@/components/ContinueButton.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import RulesCard from '@/components/RulesCard.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { useChallengeVariant } from '@/core/share'
@@ -15,7 +15,6 @@ import { getVariantStats } from '@/core/stats'
 import BubblesRules from './BubblesRules.vue'
 import SpaceBackdrop from './SpaceBackdrop.vue'
 import { VARIANTS, type Variant } from './index'
-import { chosenSpeed, speedOptions } from './options'
 import { bestTimeSpeed, levelProgress, loadRun } from './store'
 
 const router = useRouter()
@@ -40,7 +39,7 @@ const items = computed(() =>
       const level = run?.level ?? levelProgress.value.level
       return {
         id: variant,
-        label: `${t('bubbles.variants.levels')} · ${t('bubbles.lobby.level', { level })}`,
+        label: t('bubbles.lobby.level', { level }),
         detail: run ? t('bubbles.lobby.continueLevel', { level }) : t('bubbles.variantDetails.levels'),
         meta: best !== undefined ? t('bubbles.lobby.best', { score: formatNumber(best) }) : undefined,
       }
@@ -60,6 +59,22 @@ const items = computed(() =>
     }
   }),
 )
+
+/** The running game played last (by the statistics' last start or finish), for "Continue". */
+const latest = computed(() => {
+  const running = VARIANTS.filter((variant) => saved[variant] !== null)
+  const playedAt = (variant: Variant) => getVariantStats('bubbles', variant).lastPlayedAt ?? ''
+  const variant = running.sort((a, b) => playedAt(b).localeCompare(playedAt(a)))[0]
+  const run = variant ? saved[variant] : null
+  if (!variant || !run) return null
+  return {
+    variant,
+    detail:
+      variant === 'levels'
+        ? t('bubbles.lobby.level', { level: run.level })
+        : t('bubbles.lobby.continueDetail', { mode: t(`bubbles.variants.${variant}`), score: formatNumber(run.score) }),
+  }
+})
 
 function select(id: string): void {
   const variant = id as Variant
@@ -83,11 +98,10 @@ function select(id: string): void {
     <RulesCard class="intro" :title="t('bubbles.lobby.howToTitle')" accent="var(--game-bubbles)">
       <BubblesRules />
     </RulesCard>
-    <ChoiceList class="variants" :items="items" :highlight="challenge" @select="select" />
-    <section class="card speed">
-      <span class="speed__label">{{ t('bubbles.lobby.speed') }}</span>
-      <SegmentedControl v-model="chosenSpeed" :options="speedOptions" :label="t('bubbles.lobby.speed')" />
-    </section>
+    <div class="choices-group variants">
+      <ContinueButton v-if="latest" :detail="latest.detail" @click="select(latest.variant)" />
+      <ChoiceList :items="items" :highlight="challenge" @select="select" />
+    </div>
   </main>
 </template>
 
@@ -103,15 +117,9 @@ function select(id: string): void {
   order: 2;
 }
 
-.speed {
+.choices-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
-.speed__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
+  gap: var(--space-3);
 }
 </style>
