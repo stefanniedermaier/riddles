@@ -4,13 +4,15 @@ export const en = {
   tagline: 'Hold to rise, let go to sink – fly a firefly through the grotto.',
   /** Search engines and link previews: what the game is, in one or two sentences. */
   seo: {
-    about: 'A one-button cave flight: guide a firefly through an endless grotto, dodge roots, rocks and webs and collect glow drops – in three speeds.',
+    about: 'A one-button cave flight: guide a firefly past thorns, rocks and spiders, through webs and wind – endless or in the dark, in three speeds.',
   },
   variants: {
     endless: 'Endless',
+    dark: 'Dark flight',
   },
   variantDetails: {
     endless: 'Fly as far as you can',
+    dark: 'Only your own light shows the way',
   },
   speeds: {
     calm: 'Calm',
@@ -20,7 +22,11 @@ export const en = {
   lobby: {
     howToTitle: 'How to play',
     howTo:
-      'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the roots, the rocks or the spider webs.',
+      'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks or the spiders swinging on their threads.',
+    howToElements:
+      'Sticky webs do not hurt, but they slow you down and make steering hard for a moment. Wind currents – you see them as drifting streaks – push you up or down.',
+    howToDark:
+      'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a few seconds.',
     howToScore:
       'Every metre is a point, every glow drop ten more. The grotto gets narrower and faster the further you fly. The calm speed is slower and wider.',
     speed: 'Speed',

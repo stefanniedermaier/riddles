@@ -7,13 +7,15 @@ export const de: Messages<typeof en> = {
   name: 'Cave Flyer',
   tagline: 'Halten zum Steigen, loslassen zum Sinken – flieg ein Glühwürmchen durch die Grotte.',
   seo: {
-    about: 'Höhlenflug mit einer Taste: Lenke ein Glühwürmchen durch eine endlose Grotte, weiche Wurzeln, Felsen und Netzen aus, sammle Leuchttropfen.',
+    about: 'Höhlenflug mit einer Taste: Lenke ein Glühwürmchen an Dornen, Felsen und Spinnen vorbei, durch Netze und Wind – endlos oder im Dunkeln.',
   },
   variants: {
     endless: 'Endlos',
+    dark: 'Dunkelflug',
   },
   variantDetails: {
     endless: 'Flieg so weit du kannst',
+    dark: 'Nur dein eigenes Licht zeigt den Weg',
   },
   speeds: {
     calm: 'Ruhig',
@@ -23,7 +25,11 @@ export const de: Messages<typeof en> = {
   lobby: {
     howToTitle: 'So wird gespielt',
     howTo:
-      'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Wurzeln, Felsen oder Spinnennetze.',
+      'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen oder die Spinnen, die an ihren Fäden schwingen.',
+    howToElements:
+      'Klebrige Spinnennetze tun nicht weh, bremsen dich aber und machen das Steuern kurz schwer. Windströme – du siehst sie als treibende Schlieren – drücken dich nach oben oder unten.',
+    howToDark:
+      'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es ein paar Sekunden weiter leuchten.',
     howToScore:
       'Jeder Meter ist ein Punkt, jeder Leuchttropfen zehn weitere. Je weiter du fliegst, desto enger und schneller wird die Grotte. Das ruhige Tempo ist langsamer und breiter.',
     speed: 'Tempo',

@@ -7,8 +7,18 @@ continuous real-time game after Snake. Plan: [24 – Cave Flyer](../../plan/24-c
 
 ## Mode and speeds
 
-One mode, **Endless** (statistics variant `endless`, kind `score`). The speed of the best
-score is stored next to it (`caveflyer:records:v1`) and shown in the lobby.
+Two modes (statistics kind `score`, one best per mode; the speed of the best score is stored
+next to it in `caveflyer:records:v1` and shown in the lobby):
+
+| Mode        | Variant   | What is different                                                     |
+| ----------- | --------- | --------------------------------------------------------------------- |
+| Endless     | `endless` | the whole grotto is lit                                               |
+| Dark flight | `dark`    | darkness outside the firefly's light; a glow drop widens it for 4 s   |
+
+The dark flight uses the same grotto and rules; only the drawing differs (and the light
+boost, `glow` in the run). The light sits a little ahead of the firefly (its lantern shines
+forward); outside it the walls keep a faint rim and the hazards a faint outline, and light
+sources – glow drops, crystals, glowing mushrooms, bulbs, spider eyes – shine through.
 
 | Speed  | Scrolling (start → fastest) | Gap                        |
 | ------ | --------------------------- | -------------------------- |
@@ -39,29 +49,40 @@ regenerates the same grotto, and any stretch can be drawn directly:
   enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
-- **Slots** of 6 m hold either one obstacle or an arc of 3–5 glow drops:
-  hanging roots (from the ceiling) and mossy rocks (from the floor) from 120 m, spider webs
-  hanging close to a wall from 500 m. Every obstacle leaves a passage of at least 1.75 units;
-  two obstacles on opposite sides are at least 0.95 s of flight apart (the distance grows with
-  the scrolling speed), so there is time to swing across.
+- **Slots** of 6 m hold one thing: an obstacle, a sticky web or an arc of 3–5 glow drops.
+  - **Thorny roots** (from the ceiling) and **rocks** (from the floor) from 120 m.
+  - **Spiders** from 350 m: hanging on a silk thread, swinging between just under the ceiling
+    and a lowest point that still leaves the passage plus 0.5 units below; one swing every
+    5–8 m of flight (their height is a function of the firefly's x, so it is deterministic).
+    The thread does not count, only the body (a circle).
+  - **Sticky webs** from 220 m: an ellipse spun out from a wall. Not deadly: inside, lift and
+    pull work only 35 %, the vertical speed melts away (× 0.9 per step) and the firefly moves
+    on at 70 %.
+  - Every obstacle leaves a passage of at least 1.75 units; two obstacles on opposite sides
+    are at least 0.95 s of flight apart (grows with the scrolling speed).
+- **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
+  9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
+  the firefly always still sinks and still rises.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
-  (sampled across its width), triangles (roots, rocks) and circles (webs).
+  (sampled across its width), triangles (roots, rocks) and circles (spiders).
 
 ## Engine and loop
 
 - `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 11,
-  lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; scrolling,
-  glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
+  lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; wind,
+  sticky webs, scrolling, glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
   fall within a third of a second. Same run and inputs → same flight on every device.
-- Saved flights: `caveflyer:current:endless:v2` – the cave's shape changed in v0.16.2, so
-  flights saved before (`…:v1`) are dropped by the descriptor's `migrate`.
+- Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.16.2 (a gentler
+  shape, then spiders, webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
+  by the descriptor's `migrate`.
 - `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);
   the renderer interpolates between the last two steps.
 - Pauses by itself when the app goes to the background, the window loses focus, a dialog
   opens or a second finger touches the field; the flight is saved on every pause and when
   leaving, and waits for a touch.
-- `logic/bot.ts` (tests only) flies 2 km at every speed and several seeds without crashing –
-  the fairness check of the generator.
+- `logic/bot.ts` (tests only) looks about 1.3 s ahead and flies 2 km at every speed and
+  several seeds without crashing – spiders, webs and wind included – the fairness check of
+  the generator.
 
 ## Look – the firefly grotto (`render.ts`, Canvas 2D)
 

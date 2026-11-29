@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cave Flyer – Dark flight:** a second mode in which only the firefly's light shows the
+  grotto; glow drops make it shine wider for a few seconds. Walls and hazards keep a faint
+  outline in the dark, and glowing mushrooms, crystals and spider eyes shine through.
+- **Cave Flyer – new elements in every mode:** spiders swinging on their threads (a passage
+  always stays below them), sticky webs that slow the firefly down instead of ending the
+  flight, and wind currents that push up or down – shown as drifting streaks.
+
 ### Changed
 
 - **Win and game over dialogs in each game's look:** a banner in the game's colour with its

@@ -6,14 +6,15 @@ import { VARIANTS, type Variant } from './logic/types'
 export { VARIANTS, type Variant }
 
 /**
- * Storage key of the running flight of a mode. v2: the grotto's shape changed with the gentler
- * flight (v0.16.2), so a flight saved before would continue in a different cave.
+ * Storage key of the running flight of a mode. The grotto changed twice in v0.16.2 (a gentler
+ * shape, then spiders, sticky webs and wind), so flights saved before would continue in a
+ * different cave: v3.
  */
-export const saveKey = (variant: Variant): string => `caveflyer:current:${variant}:v2`
+export const saveKey = (variant: Variant): string => `caveflyer:current:${variant}:v3`
 
-/** Drops flights saved in the old cave (`…:v1`). */
+/** Drops flights saved in an older cave (`…:v1`, `…:v2`). */
 function migrate(): void {
-  for (const variant of VARIANTS) remove(`caveflyer:current:${variant}:v1`)
+  for (const variant of VARIANTS) for (const old of ['v1', 'v2']) remove(`caveflyer:current:${variant}:${old}`)
 }
 
 export const descriptor: GameDescriptor = {

@@ -39,7 +39,7 @@ const TRAIL_LENGTH = 9
 // Run setup: a new flight (`?new=1`) or the saved one.
 
 const isNew = props.newGame === '1'
-const initial: FlyerRun | null = isNew ? newRun(randomSeed(), chosenSpeed.value) : loadRun(props.variant)
+const initial: FlyerRun | null = isNew ? newRun(randomSeed(), chosenSpeed.value, props.variant) : loadRun(props.variant)
 
 if (isNew) {
   // Drop `?new=1` right away so a reload resumes this flight instead of starting another one.
@@ -138,6 +138,8 @@ function draw(alpha: number): void {
     motion: motionEnabled.value,
     trail,
     crashed: now.over,
+    dark: now.variant === 'dark',
+    glow: now.glow,
   })
 }
 
@@ -277,7 +279,7 @@ function startNew(): void {
   crashing.value = false
   shaking.value = false
   waiting.value = true
-  reset(newRun(randomSeed(), chosenSpeed.value))
+  reset(newRun(randomSeed(), chosenSpeed.value, props.variant))
   persist()
   idle()
 }

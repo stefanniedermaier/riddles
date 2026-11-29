@@ -10,7 +10,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     // New flight: `?new=1`; without query the saved flight is resumed.
-    path: '/caveflyer/play/:variant(endless)',
+    path: '/caveflyer/play/:variant(endless|dark)',
     props: playProps,
     name: 'caveflyer-play',
     component: () => import('./FlyerPlayRoute.vue'),
