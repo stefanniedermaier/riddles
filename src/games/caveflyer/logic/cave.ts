@@ -83,7 +83,7 @@ const CH_SLOT = 10
 // Walls
 
 /** How far into the cave the difficulty is (0 at the entry, 1 at `NARROW_OVER` metres). */
-export const difficulty = (x: number): number => clamp01((x - ENTRY) / NARROW_OVER)
+const difficulty = (x: number): number => clamp01((x - ENTRY) / NARROW_OVER)
 
 /** How much of the real cave has blended in after the entry tunnel (0 … 1). */
 const blend = (x: number): number => smooth(clamp01(x / ENTRY))
@@ -95,7 +95,7 @@ export function gapAt(x: number, speed: Speed): number {
 }
 
 /** Centre line of the gap at `x`. */
-export function centreAt(seed: number, x: number, speed: Speed): number {
+function centreAt(seed: number, x: number, speed: Speed): number {
   const gap = gapAt(x, speed)
   const room = HEIGHT / 2 - gap / 2 - MARGIN
   const n = 0.72 * noise(seed, CH_CENTRE, x / 15) + 0.28 * noise(seed, CH_CENTRE_FINE, x / 7)
@@ -119,7 +119,7 @@ export function caveAt(seed: number, x: number, speed: Speed): Bounds {
 }
 
 /** The narrowest the corridor gets between `from` and `to` (sampled), roughness included. */
-export function minGap(seed: number, from: number, to: number, speed: Speed): Bounds {
+function minGap(seed: number, from: number, to: number, speed: Speed): Bounds {
   let top = -Infinity
   let bottom = Infinity
   for (let x = from; x <= to; x += 0.25) {
@@ -284,7 +284,7 @@ export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
 }
 
 /** Does a circle at `p` with radius `r` touch a wall? Sampled across its width. */
-export function hitsWall(seed: number, p: Point, r: number, speed: Speed): boolean {
+function hitsWall(seed: number, p: Point, r: number, speed: Speed): boolean {
   for (const f of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
     const dx = f * r
     const h = Math.sqrt(Math.max(0, r * r - dx * dx))

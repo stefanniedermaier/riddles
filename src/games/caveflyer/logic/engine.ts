@@ -17,8 +17,8 @@ import { isSpeed, type Speed, type Variant } from './types'
 /** One physics step (s). */
 export const DT = 1 / 60
 /** Downward pull and upward lift while holding (units/s²), vertical speed limit (units/s). */
-export const GRAVITY = 19
-export const LIFT = 38
+const GRAVITY = 19
+const LIFT = 38
 export const MAX_VY = 7.5
 /** Scrolling speed (units/s): from `BASE_SPEED` up by `SPEED_UP` per metre, at most `MAX_SPEED`. */
 const BASE_SPEED = 4.2
@@ -61,7 +61,7 @@ export interface StepResult {
 export const scrollSpeed = (x: number, speed: Speed): number =>
   Math.min(MAX_SPEED, BASE_SPEED + Math.max(0, x) * SPEED_UP) * SPEED_FACTOR[speed]
 
-export const scoreOf = (x: number, drops: number): number => Math.floor(Math.max(0, x)) + drops * DROP_POINTS
+const scoreOf = (x: number, drops: number): number => Math.floor(Math.max(0, x)) + drops * DROP_POINTS
 
 export function newRun(seed: number, speed: Speed): FlyerRun {
   const { top, bottom } = caveAt(seed >>> 0, 0, speed)
