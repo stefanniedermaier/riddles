@@ -195,16 +195,28 @@ Line icons in `src/components/icons.ts`: 24 × 24, 2 px stroke, round caps and j
 
 ### End of a game (`ResultDialog`, all games)
 
+- **In the game's look** (`core/resultThemes.ts`, one definition for the dialog and the
+  share image): every game has a motif tile (a small SVG – Sudoku grid, stars, paths,
+  scales, honeycomb rings, fireflies, card suits …), medal colours and confetti colours.
+  - *Banner* (the puzzles): the app surface with a banner in the game colour on top – the
+    motif, the logo as a tilted badge, the medal in the middle – like the lobby banner,
+    darker in dark mode.
+  - *Scene* (games with a world of their own): the whole panel in the game's scene, the app's
+    colour tokens set on the panel – Bubbles' neon console, Cave Flyer's inked grotto,
+    Shapes' garden (hills and fence), the card games' felt (a card fan). Scene colours keep
+    WCAG AA contrast (tested).
+  - The game is the dialog's `game`, else the shared game, else the game on screen
+    (`data-game` from `useGameAccent`).
 - *Share result* (win or new best) shares a challenge link plus an image drawn on a canvas
-  (`core/shareImage.ts`): the game colour (darkened if too light), the golden trophy on rays,
-  the title, a square white panel with the logo, name, difficulty and result, a gold
-  "personal best" badge and the app address. It is only shared, not shown in the dialog
-  (the dialog must fit a phone screen without scrolling).
+  (`core/shareImage.ts`) in the same look: the game colour or scene with the motif and the
+  horizon, the medal on rays, the title, a panel (white, or the scene's colours) with the
+  logo, name, difficulty and result, a "personal best" badge and the app address. It is
+  only shared, not shown in the dialog (the dialog must fit a phone screen without scrolling).
 
-- **Win** (trophy icon, or `celebrate`): confetti cannons and rain (`CelebrationBurst`),
-  golden icon on rotating rays, stars and rows pop in one after another.
-- **Game over** (otherwise): grey-blue drizzle over the screen, a small rain cloud over a
-  grey icon that drops in, the title sinks and shakes.
+- **Win** (trophy icon, or `celebrate`): confetti cannons and rain in the game's colours
+  (`CelebrationBurst`), the medal on rotating rays, stars and rows pop in one after another.
+- **Game over** (otherwise): grey-blue drizzle over the screen, the banner loses its
+  colour, a small rain cloud over a grey icon that drops in, the title sinks and shakes.
 - "Game over" in endless games (Blocks, Merge, Snake, Shapes Zen/Time) celebrates only a new best.
 
 ### Particles

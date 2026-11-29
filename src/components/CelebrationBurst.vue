@@ -12,8 +12,9 @@ import { motionEnabled } from '@/core/theme'
  * - `win`: two confetti cannons fire from the bottom corners, then confetti and stars rain down.
  * - `lose`: a short, soft shower of grey-blue rain – the game is over, better luck next time.
  */
-const props = withDefaults(defineProps<{ active: boolean; mood?: 'win' | 'lose' }>(), {
+const props = withDefaults(defineProps<{ active: boolean; mood?: 'win' | 'lose'; colors?: readonly string[] }>(), {
   mood: 'win',
+  colors: undefined,
 })
 
 const COLORS = ['#f2263f', '#ff9412', '#ffd61f', '#2fbd4f', '#3584ff', '#a24bf5', '#ff6fc0', '#ffffff']
@@ -45,7 +46,7 @@ function cannon(fromLeft: boolean, width: number, height: number): ParticleInit[
       life: rand(2.2, 3.4),
       rot: rand(0, Math.PI * 2),
       spin: rand(-9, 9),
-      color: pick(COLORS),
+      color: pick(props.colors ?? COLORS),
     })
   }
   return list
@@ -66,7 +67,7 @@ function rain(width: number): ParticleInit[] {
       life: rand(2.6, 3.4),
       rot: rand(0, Math.PI * 2),
       spin: rand(-6, 6),
-      color: pick(COLORS),
+      color: pick(props.colors ?? COLORS),
     })
   }
   return list

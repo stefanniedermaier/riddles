@@ -8,6 +8,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Win and game over dialogs in each game's look:** a banner in the game's colour with its
+  own motif (Sudoku grid, stars, paths, scales, flags, pipes, bubbles, pegs …) and its logo,
+  a medal and confetti in the game's colours; Bubbles, Cave Flyer, Shapes and the card games
+  turn the whole dialog into their scene – neon console, inked grotto, garden, felt table.
+- **Shared result images** match: the game's colour or scene with its motif and horizon,
+  the medal in the game's colours and, for scene games, a panel in the scene's colours.
+
 - **Cave Flyer flight:** gentler – the firefly sinks more slowly (falling at most 5 instead of
   7.5 units/s) and a fall is caught within a third of a second, so there is more time between
   presses. The grotto's walls wave more gently to match, and obstacles on opposite sides are
