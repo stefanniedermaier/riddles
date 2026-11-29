@@ -31,6 +31,22 @@ describe('step', () => {
     expect(fly(run, 40, true).vy).toBeGreaterThanOrEqual(-MAX_VY)
   })
 
+  it('sinks gently and is caught quickly', () => {
+    const run = newRun(3, 'normal')
+    // Half a second of letting go from rest: well under two units down, below the fall limit.
+    const sunk = fly(run, 30, false)
+    expect(sunk.y - run.y).toBeLessThan(1.5)
+    expect(sunk.vy).toBeLessThanOrEqual(5)
+    // From the fastest fall, holding stops the fall within a third of a second.
+    let falling: FlyerRun = { ...run, vy: 5 }
+    let steps = 0
+    while (falling.vy > 0) {
+      falling = step(falling, true).run
+      steps++
+    }
+    expect(steps).toBeLessThanOrEqual(20)
+  })
+
   it('scrolls by the speed, faster further in', () => {
     const run = newRun(3, 'normal')
     expect(step(run, false).run.x).toBeCloseTo(scrollSpeed(0, 'normal') / 60)

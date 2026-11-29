@@ -1,7 +1,7 @@
 /**
  * Persistence of Cave Flyer runs and records.
  *
- * - `caveflyer:current:<variant>:v1` – the running flight (saved on every pause and when leaving)
+ * - `caveflyer:current:<variant>:v2` – the running flight (saved on every pause and when leaving)
  * - `caveflyer:records:v1`           – the speed the best score was reached with
  */
 import { load, remove, save, usePersistentRef } from '@/core/storage'

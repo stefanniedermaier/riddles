@@ -65,7 +65,6 @@ export interface SceneView {
 
 const C = {
   far: '#1e3a55',
-  farEdge: 'rgba(160, 210, 240, 0.10)',
   shaft: '200, 230, 255',
   mid: '#142b44',
   midEdge: 'rgba(150, 210, 245, 0.22)',
@@ -84,11 +83,10 @@ const C = {
   glowCap: '#9af7ff',
   glowCapPink: '#ffb8e6',
   vine: '#0d1d2e',
-  bramble: '#0b1620',
-  thorn: '#081019',
-  brambleRim: 'rgba(190, 235, 255, 0.9)',
-  rock: '#142a40',
-  rockLit: '#20405e',
+  hazard: '#060c14',
+  hazardHalo: 'rgba(150, 215, 255, 0.3)',
+  hazardRim: 'rgba(205, 240, 255, 0.95)',
+  hazardLine: 'rgba(120, 170, 210, 0.35)',
   crystal: '#a8f2ff',
   web: 'rgba(225, 240, 255, 0.85)',
   dew: '#ffffff',
@@ -291,15 +289,10 @@ function drawSky({ ctx, view }: Frame): void {
 function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
   const offset = left * 0.15
   const bandBottom = oy + HEIGHT * u
-  // Fog: the silhouettes fade into a pale haze towards the bottom (their own gradient, no
-  // extra layer over the whole field).
-  const haze = ctx.createLinearGradient(0, oy, 0, bandBottom)
-  haze.addColorStop(0, C.far)
-  haze.addColorStop(0.55, C.far)
-  haze.addColorStop(1, '#2d5270')
-  ctx.fillStyle = haze
-  ctx.strokeStyle = C.farEdge
-  ctx.lineWidth = Math.max(1, 0.04 * u)
+  // Faint and without an outline: they only hint at depth and must never look like the
+  // obstacles (which are dark with a bright contour).
+  ctx.fillStyle = C.far
+  ctx.globalAlpha = 0.4
   for (const i of items(offset, visible, 2.2)) {
     const r = unit(view.seed, D_FAR, i)
     const x = (i * 2.2 - offset + r) * u
@@ -314,7 +307,6 @@ function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
       ctx.bezierCurveTo(x + w * 0.15, oy + len * 0.85, x + w * 0.8, oy + len * 0.55, x + w, oy)
       ctx.lineTo(x + w, 0)
       ctx.fill()
-      ctx.stroke()
     } else {
       // A pillar or mound from the bottom.
       const h = (1.2 + unit(view.seed, D_FAR + 3, i) * 3.4) * u
@@ -325,9 +317,9 @@ function drawFar({ ctx, view, u, oy, left, visible }: Frame): void {
       ctx.bezierCurveTo(x + w * 0.4, bandBottom - h, x + w * 1.1, bandBottom - h * 0.7, x + w * 1.4, bandBottom)
       ctx.lineTo(x + w * 1.4, view.height)
       ctx.fill()
-      ctx.stroke()
     }
   }
+  ctx.globalAlpha = 1
 }
 
 /** Slanted light shafts from cracks in the ceiling (parallax 0.3), slowly breathing. */
@@ -359,7 +351,7 @@ function drawShafts({ ctx, view, u, oy, left, visible }: Frame): void {
 /** Giant mushrooms and hanging vines with glowing bulbs (parallax 0.45). */
 function drawMid(f: Frame): void {
   // Hazy, so they read as far away and are never taken for obstacles.
-  f.ctx.globalAlpha = 0.6
+  f.ctx.globalAlpha = 0.4
   drawMidItems(f)
   f.ctx.globalAlpha = 1
 }
@@ -633,98 +625,115 @@ function drawObstacle(f: Frame, obstacle: Obstacle): void {
   else drawStalagmite(f, obstacle.points)
 }
 
-/** A thorny bramble hanging from the ceiling: dark, thorns along both sides, pale rim. */
-function drawBramble(f: Frame, [a, b, c]: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }]): void {
-  const { ctx, u, toX, toY } = f
-  const body = new Path2D()
-  body.moveTo(toX(a.x), toY(a.y))
-  body.bezierCurveTo(toX(a.x + 0.05), toY((a.y + c.y) / 2), toX(c.x - 0.12), toY(c.y - 0.3), toX(c.x), toY(c.y))
-  body.bezierCurveTo(toX(c.x + 0.12), toY(c.y - 0.3), toX(b.x - 0.05), toY((b.y + c.y) / 2), toX(b.x), toY(b.y))
-  body.closePath()
-  // Thorns: small triangles along both edges, pointing outwards and down.
-  ctx.fillStyle = C.thorn
-  for (const [p, q, side] of [[a, c, -1], [b, c, 1]] as const) {
-    for (const t of [0.3, 0.5, 0.7, 0.86]) {
-      const x = p.x + (q.x - p.x) * t
-      const y = p.y + (q.y - p.y) * t
-      const out = 0.16 * (1 - t * 0.5)
-      ctx.beginPath()
-      ctx.moveTo(toX(x - side * 0.02), toY(y - 0.08))
-      ctx.lineTo(toX(x + side * out), toY(y + 0.04))
-      ctx.lineTo(toX(x - side * 0.02), toY(y + 0.08))
-      ctx.fill()
-    }
-  }
-  ctx.fillStyle = C.bramble
-  ctx.fill(body)
-  ctx.strokeStyle = C.ink
-  ctx.lineWidth = 0.1 * u
-  ctx.lineJoin = 'round'
-  ctx.stroke(body)
-  // Rim light on the side facing the firefly (the left), and a twisted strand.
-  ctx.strokeStyle = C.brambleRim
-  ctx.lineWidth = Math.max(1, 0.04 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX(a.x + 0.12), toY((a.y + c.y) / 2 - 0.2))
-  ctx.bezierCurveTo(toX(a.x + 0.14), toY((a.y + c.y) / 2 + 0.3), toX(c.x - 0.12), toY(c.y - 0.5), toX(c.x - 0.02), toY(c.y - 0.12))
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)'
-  ctx.lineWidth = Math.max(1, 0.035 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX((a.x + b.x) / 2), toY(a.y + 0.6))
-  ctx.quadraticCurveTo(toX(c.x + 0.12), toY((a.y + c.y) / 2), toX(c.x + 0.02), toY(c.y - 0.25))
-  ctx.stroke()
+type Corner = { x: number; y: number }
+
+/**
+ * The common look of everything that ends a flight: a pale halo behind it (so it stands out
+ * from the blue background), a near-black body, a thick ink outline and a bright contour all
+ * the way round. The body is exactly the hitbox triangle – what you see is what you hit.
+ */
+function hazardPath(f: Frame, [a, b, c]: readonly [Corner, Corner, Corner]): Path2D {
+  const path = new Path2D()
+  path.moveTo(f.toX(a.x), f.toY(a.y))
+  path.lineTo(f.toX(c.x), f.toY(c.y))
+  path.lineTo(f.toX(b.x), f.toY(b.y))
+  path.closePath()
+  return path
 }
 
-/** A stalagmite with a pale rim and a glowing crystal near its tip. */
-function drawStalagmite(f: Frame, [a, b, c]: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }]): void {
-  const { ctx, u, toX, toY, view } = f
-  const body = new Path2D()
-  body.moveTo(toX(a.x), toY(a.y))
-  body.bezierCurveTo(toX(a.x + 0.08), toY((a.y + c.y) / 2), toX(c.x - 0.14), toY(c.y + 0.35), toX(c.x), toY(c.y))
-  body.bezierCurveTo(toX(c.x + 0.14), toY(c.y + 0.35), toX(b.x - 0.08), toY((b.y + c.y) / 2), toX(b.x), toY(b.y))
-  body.closePath()
-  const g = ctx.createLinearGradient(toX(a.x), 0, toX(b.x), 0)
-  g.addColorStop(0, C.rockLit)
-  g.addColorStop(1, C.rock)
-  ctx.fillStyle = g
+function drawHazardBody(f: Frame, body: Path2D): void {
+  const { ctx, u } = f
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = C.hazardHalo
+  ctx.lineWidth = 0.42 * u
+  ctx.stroke(body)
+  ctx.fillStyle = C.hazard
   ctx.fill(body)
-  // Layer lines.
+}
+
+function drawHazardEdge(f: Frame, body: Path2D): void {
+  const { ctx, u } = f
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = C.ink
+  ctx.lineWidth = 0.16 * u
+  ctx.stroke(body)
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1.2, 0.05 * u)
+  ctx.stroke(body)
+}
+
+/** A thorny bramble hanging from the ceiling: thorns along both sides, twisted strands. */
+function drawBramble(f: Frame, points: readonly [Corner, Corner, Corner]): void {
+  const { ctx, u, toX, toY } = f
+  const [a, b, c] = points
+  const body = hazardPath(f, points)
+  drawHazardBody(f, body)
+  // Thorns: small hooks along both edges, pointing outwards and down.
+  ctx.fillStyle = C.hazard
+  ctx.strokeStyle = C.hazardRim
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  for (const [p, side] of [[a, -1], [b, 1]] as const) {
+    for (const t of [0.3, 0.52, 0.74]) {
+      const x = p.x + (c.x - p.x) * t
+      const y = p.y + (c.y - p.y) * t
+      const out = 0.2 * (1 - t * 0.4)
+      ctx.beginPath()
+      ctx.moveTo(toX(x), toY(y - 0.1))
+      ctx.lineTo(toX(x + side * out), toY(y + 0.06))
+      ctx.lineTo(toX(x), toY(y + 0.08))
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+  }
+  // Twisted strands inside.
   ctx.save()
   ctx.clip(body)
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'
+  ctx.strokeStyle = C.hazardLine
   ctx.lineWidth = Math.max(1, 0.035 * u)
-  for (const t of [0.35, 0.6, 0.8]) {
-    const y = a.y + (c.y - a.y) * t
+  for (const k of [0.3, 0.7]) {
     ctx.beginPath()
-    ctx.moveTo(toX(a.x), toY(y + 0.08))
-    ctx.quadraticCurveTo(toX(c.x), toY(y - 0.08), toX(b.x), toY(y + 0.05))
+    ctx.moveTo(toX(a.x + (b.x - a.x) * k), toY(a.y))
+    ctx.quadraticCurveTo(toX(c.x + (k - 0.5) * 0.5), toY((a.y + c.y) / 2), toX(c.x), toY(c.y))
     ctx.stroke()
   }
   ctx.restore()
-  ctx.strokeStyle = C.ink
-  ctx.lineWidth = 0.1 * u
-  ctx.lineJoin = 'round'
-  ctx.stroke(body)
-  ctx.strokeStyle = C.rim
-  ctx.lineWidth = Math.max(1, 0.04 * u)
-  ctx.beginPath()
-  ctx.moveTo(toX(c.x - 0.03), toY(c.y + 0.1))
-  ctx.bezierCurveTo(toX(c.x - 0.16), toY(c.y + 0.45), toX(a.x + 0.12), toY((a.y + c.y) / 2), toX(a.x + 0.1), toY(a.y - 0.6))
-  ctx.stroke()
-  // The crystal.
+  drawHazardEdge(f, body)
+}
+
+/** A stalagmite growing from the floor: layer lines and a glowing crystal near its tip. */
+function drawStalagmite(f: Frame, points: readonly [Corner, Corner, Corner]): void {
+  const { ctx, u, toX, toY, view } = f
+  const [a, b, c] = points
+  const body = hazardPath(f, points)
+  drawHazardBody(f, body)
+  // Layer lines.
+  ctx.save()
+  ctx.clip(body)
+  ctx.strokeStyle = C.hazardLine
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  for (const t of [0.3, 0.55, 0.78]) {
+    const y = a.y + (c.y - a.y) * t
+    ctx.beginPath()
+    ctx.moveTo(toX(a.x), toY(y + 0.08))
+    ctx.quadraticCurveTo(toX(c.x), toY(y - 0.1), toX(b.x), toY(y + 0.05))
+    ctx.stroke()
+  }
+  ctx.restore()
+  drawHazardEdge(f, body)
+  // The crystal near the tip.
   const pulse = view.motion ? 0.75 + 0.25 * Math.sin(view.time * 2 + c.x) : 1
-  const cx = toX(c.x + 0.02)
-  const cy = toY(c.y + 0.32)
-  glow(ctx, cx, cy, 0.5 * u, `rgba(168, 242, 255, ${alpha(0.45 * pulse)})`)
+  const cx = toX(c.x + (b.x - a.x) * 0.02)
+  const cy = toY(c.y + 0.42)
+  glow(ctx, cx, cy, 0.5 * u, `rgba(168, 242, 255, ${alpha(0.5 * pulse)})`)
   ctx.fillStyle = C.crystal
   ctx.strokeStyle = C.ink
   ctx.lineWidth = Math.max(1, 0.03 * u)
   ctx.beginPath()
-  ctx.moveTo(cx, cy - 0.16 * u)
-  ctx.lineTo(cx + 0.08 * u, cy)
+  ctx.moveTo(cx, cy - 0.15 * u)
+  ctx.lineTo(cx + 0.075 * u, cy)
   ctx.lineTo(cx, cy + 0.1 * u)
-  ctx.lineTo(cx - 0.08 * u, cy)
+  ctx.lineTo(cx - 0.075 * u, cy)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()

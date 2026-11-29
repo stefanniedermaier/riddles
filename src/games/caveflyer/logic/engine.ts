@@ -8,7 +8,7 @@
  */
 import { isInt, isNonNegativeInt } from '@/core/guards'
 
-import { caveAt, crashes, DROP_REACH, dropsIn, HEIGHT, slotsAround, SLOT, type Drop } from './cave'
+import { caveAt, crashes, DROP_REACH, dropsIn, HEIGHT, scrollSpeed, slotsAround, SLOT, type Drop } from './cave'
 import { isSpeed, type Speed, type Variant } from './types'
 
 // ---------------------------------------------------------------------------
@@ -16,15 +16,17 @@ import { isSpeed, type Speed, type Variant } from './types'
 
 /** One physics step (s). */
 export const DT = 1 / 60
-/** Downward pull and upward lift while holding (units/s²), vertical speed limit (units/s). */
-const GRAVITY = 19
-const LIFT = 38
-export const MAX_VY = 7.5
-/** Scrolling speed (units/s): from `BASE_SPEED` up by `SPEED_UP` per metre, at most `MAX_SPEED`. */
-const BASE_SPEED = 4.2
-const SPEED_UP = 1 / 400
-const MAX_SPEED = 7.2
-const SPEED_FACTOR: Record<Speed, number> = { calm: 0.65, normal: 1, fast: 1.25 }
+/**
+ * Downward pull and upward lift while holding (units/s²), and the vertical speed limits
+ * (units/s). Gentle on purpose: the firefly sinks slowly and stops sinking quickly, so there
+ * is time to react – a fall is caught well within a third of a second.
+ */
+const GRAVITY = 11
+const LIFT = 28
+const MAX_FALL = 5
+const MAX_RISE = 6.5
+/** The larger of the two limits (validation of saved runs). */
+export const MAX_VY = Math.max(MAX_FALL, MAX_RISE)
 /** Points per glow drop (plus one per metre). */
 export const DROP_POINTS = 10
 
@@ -58,8 +60,7 @@ export interface StepResult {
 }
 
 /** Scrolling speed at `x` for a speed setting. */
-export const scrollSpeed = (x: number, speed: Speed): number =>
-  Math.min(MAX_SPEED, BASE_SPEED + Math.max(0, x) * SPEED_UP) * SPEED_FACTOR[speed]
+export { scrollSpeed }
 
 const scoreOf = (x: number, drops: number): number => Math.floor(Math.max(0, x)) + drops * DROP_POINTS
 
@@ -84,7 +85,7 @@ export function newRun(seed: number, speed: Speed): FlyerRun {
 export function step(run: FlyerRun, holding: boolean): StepResult {
   if (run.over) return { run, collected: [], crashed: false }
   const accel = GRAVITY - (holding ? LIFT : 0)
-  const vy = Math.max(-MAX_VY, Math.min(MAX_VY, run.vy + accel * DT))
+  const vy = Math.max(-MAX_RISE, Math.min(MAX_FALL, run.vy + accel * DT))
   const y = run.y + vy * DT
   const x = run.x + scrollSpeed(run.x, run.speed) * DT
 

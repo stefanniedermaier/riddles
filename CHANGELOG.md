@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Cave Flyer flight:** gentler – the firefly sinks more slowly (falling at most 5 instead of
+  7.5 units/s) and a fall is caught within a third of a second, so there is more time between
+  presses. The grotto's walls wave more gently to match, and obstacles on opposite sides are
+  further apart at higher speeds. Flights saved with the old cave are dropped.
+- **Cave Flyer obstacles** are easier to see: brambles and stalagmites now share a dark body
+  with a bright contour all round and a pale halo, and are drawn exactly as large as they hit;
+  the background silhouettes are fainter so they are not mistaken for obstacles.
+
 ## [0.16.1] – 2026-11-29
 
 Cave Flyer as the 19th game, Bubbles with slingshot controls, a hold slot, a reload

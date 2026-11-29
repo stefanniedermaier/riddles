@@ -26,7 +26,7 @@ async function mountAt(path: string) {
 
 function prepare(extra: Partial<FlyerRun> = {}): FlyerRun {
   const run: FlyerRun = { ...newRun(5, 'calm'), ticks: 30, x: 3, score: 3, ...extra }
-  localStorage.setItem('riddles:caveflyer:current:endless:v1', JSON.stringify(run))
+  localStorage.setItem('riddles:caveflyer:current:endless:v2', JSON.stringify(run))
   return run
 }
 
@@ -95,7 +95,7 @@ describe('Cave Flyer views', () => {
   it('a crash records the score and shows the result', async () => {
     // Right above the floor and falling fast: the next steps crash.
     const start = newRun(9, 'normal')
-    prepare({ ...start, ticks: 30, y: 8.8, vy: 7 })
+    prepare({ ...start, ticks: 30, y: 8.6, vy: 5 })
     const { wrapper } = await mountAt('/caveflyer/play/endless')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }))

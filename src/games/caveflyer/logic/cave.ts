@@ -37,6 +37,18 @@ const CALM_GAP = 0.8
 const MARGIN = 0.45
 /** Wall roughness: how far a wall reaches into the gap, at most. */
 const ROUGH = 0.3
+/** Scrolling speed (units/s): from `BASE_SPEED` up by `SPEED_UP` per metre, at most `MAX_SPEED`. */
+const BASE_SPEED = 4.2
+const SPEED_UP = 1 / 400
+const MAX_SPEED = 7.2
+const SPEED_FACTOR: Record<Speed, number> = { calm: 0.65, normal: 1, fast: 1.25 }
+
+/** Scrolling speed at `x` for a speed setting (the obstacle spacing depends on it). */
+export const scrollSpeed = (x: number, speed: Speed): number =>
+  Math.min(MAX_SPEED, BASE_SPEED + Math.max(0, x) * SPEED_UP) * SPEED_FACTOR[speed]
+
+/** Time to swing from one side of the corridor to the other (s). */
+const SLALOM_TIME = 0.95
 /** Obstacles from this distance on, webs from `WEBS_FROM`. */
 export const OBSTACLES_FROM = 120
 const WEBS_FROM = 500
@@ -98,7 +110,7 @@ export function gapAt(x: number, speed: Speed): number {
 function centreAt(seed: number, x: number, speed: Speed): number {
   const gap = gapAt(x, speed)
   const room = HEIGHT / 2 - gap / 2 - MARGIN
-  const n = 0.72 * noise(seed, CH_CENTRE, x / 15) + 0.28 * noise(seed, CH_CENTRE_FINE, x / 7)
+  const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10)
   return HEIGHT / 2 + room * n * blend(x)
 }
 
@@ -206,15 +218,15 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed): Obstacle |
   const before = rawObstacle(seed, slot - 1, speed)
   if (before && sideOf(before, seed, speed) !== sideOf(obstacle, seed, speed)) {
     const gapBetween = left(obstacle) - right(before)
-    if (gapBetween < minSlalom(obstacle)) return null
+    if (gapBetween < minSlalom(obstacle, speed)) return null
   }
   return obstacle
 }
 
 const left = (o: Obstacle): number => (o.kind === 'web' ? o.x - o.r : Math.min(...o.points.map((p) => p.x)))
 const right = (o: Obstacle): number => (o.kind === 'web' ? o.x + o.r : Math.max(...o.points.map((p) => p.x)))
-/** Room needed to swing from one side to the other (grows with the speed in `x`). */
-const minSlalom = (o: Obstacle): number => 3.2 + difficulty(left(o)) * 1.5
+/** Room needed to swing from one side to the other: `SLALOM_TIME` at the scrolling speed. */
+const minSlalom = (o: Obstacle, speed: Speed): number => SLALOM_TIME * scrollSpeed(left(o), speed)
 
 // ---------------------------------------------------------------------------
 // Glow drops

@@ -35,21 +35,26 @@ A second finger never counts as input: it pauses the flight.
 Everything is a function of the seed and a position – nothing is stored, a saved flight
 regenerates the same grotto, and any stretch can be drawn directly:
 
-- **Walls:** a centre line from two octaves of value noise (cosine interpolation between
+- **Walls:** a centre line from two octaves of value noise (wavelengths of 20 and 10 m, gentle
+  enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
 - **Slots** of 6 m hold either one obstacle or an arc of 3–5 glow drops:
   hanging roots (from the ceiling) and mossy rocks (from the floor) from 120 m, spider webs
   hanging close to a wall from 500 m. Every obstacle leaves a passage of at least 1.75 units;
-  two obstacles on opposite sides too close together are never generated.
+  two obstacles on opposite sides are at least 0.95 s of flight apart (the distance grows with
+  the scrolling speed), so there is time to swing across.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
   (sampled across its width), triangles (roots, rocks) and circles (webs).
 
 ## Engine and loop
 
-- `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 19,
-  lift 38 units/s² while holding, vertical speed clamped to 7.5 units/s; scrolling, glow drops,
-  crash. Same run and inputs → same flight on every device.
+- `logic/engine.ts` – `step(run, holding)` is one fixed physics step of 1/60 s: gravity 11,
+  lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; scrolling,
+  glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
+  fall within a third of a second. Same run and inputs → same flight on every device.
+- Saved flights: `caveflyer:current:endless:v2` – the cave's shape changed in v0.16.2, so
+  flights saved before (`…:v1`) are dropped by the descriptor's `migrate`.
 - `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);
   the renderer interpolates between the last two steps.
 - Pauses by itself when the app goes to the background, the window loses focus, a dialog
@@ -70,7 +75,10 @@ A friendly, hand-inked underground world in deep blues, lit by glowing life:
   and a pale rim light along the corridor; grass with pale tips, small glowing mushrooms on
   the floor, thin vines with bulbs on the ceiling.
 - **Obstacles:** thorny brambles from the ceiling, stalagmites with a glowing crystal, silk
-  webs with sparkling dew – all darker than the corridor and rim-lit, so they read at once.
+  webs with sparkling dew. Brambles and stalagmites share one look: a pale halo behind, a
+  near-black body that is exactly the hitbox triangle, a thick ink outline and a bright
+  contour all the way round. Background shapes are faint and have no outline, so they are
+  never taken for obstacles.
 - **The firefly:** round, with big eyes (it blinks, looks up or down with the flight, gets
   dizzy crosses after a crash), a yellow-green glowing lantern, fluttering wings (faster
   while rising), squash and stretch with the vertical speed and a short light trail.
