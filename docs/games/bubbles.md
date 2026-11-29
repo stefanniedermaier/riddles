@@ -16,7 +16,7 @@ Shooter" is a trademark, hence the name *Bubbles*). Plan: [23 – Bubbles](../..
 Statistics kind `score`. Endless and the time mode keep a best score; the time mode stores the
 speed of its best score next to it (`bubbles:records:v1`). Levels record the total score of
 each won level and the level to play next (`bubbles:progress:v1`). Levels give no stars
-(removed in v0.16.2; older saves still hold them, ignored); the lobby shows the best score.
+(removed in v0.17.0; older saves still hold them, ignored); the lobby shows the best score.
 
 ### Speeds (time mode)
 

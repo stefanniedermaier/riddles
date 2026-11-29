@@ -192,10 +192,10 @@ step(run, holding) → { run, collected: Drop[], crashed: boolean }   // one fix
   are original.
 - **Performance:** sky and vignette are CSS, glows are cached sprites, grass and stones are
   batched; the canvas lowers its pixel density once if frames come slowly.
-- **More elements (v0.16.2):** spiders swinging on threads (deadly, a passage always stays
+- **More elements (v0.17.0):** spiders swinging on threads (deadly, a passage always stays
   below), spider webs hanging on one to three threads (only the web is deadly) and wind
   currents (up or down) in every mode. (Sticky, non-deadly oval webs were tried first and
   replaced.)
-- **Dark flight (v0.16.2):** a second mode, `dark` – the same grotto, but only the firefly's
+- **Dark flight (v0.17.0):** a second mode, `dark` – the same grotto, but only the firefly's
   light (wider for 4 s after a glow drop) shows it; walls and hazards keep a faint outline,
   light sources shine through. Daily cave, levels and the zen flight remain ideas.

@@ -75,7 +75,7 @@ regenerates the same grotto, and any stretch can be drawn directly:
   lift 28 units/s² while holding, falling at most 5 and rising at most 6.5 units/s; wind,
   scrolling, glow drops, crash. Gentle on purpose: the firefly sinks slowly, and holding stops the fastest
   fall within a third of a second. Same run and inputs → same flight on every device.
-- Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.16.2 (a gentler
+- Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.17.0 (a gentler
   shape, then spiders, anchored webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
   by the descriptor's `migrate`.
 - `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);

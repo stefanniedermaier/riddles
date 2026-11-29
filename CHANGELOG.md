@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-11-29
+
+Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler
+flight and clearer obstacles; win and game over dialogs and shared images in each game's
+look; Bubbles levels without stars.
+
 ### Added
 
 - **Cave Flyer – Dark flight:** a second mode in which only the firefly's light shows the
@@ -26,7 +32,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
   lobby shows the best level score instead.
 - **Shared result images** match: the game's colour or scene with its motif and horizon,
   the medal in the game's colours and, for scene games, a panel in the scene's colours.
-
 - **Cave Flyer flight:** gentler – the firefly sinks more slowly (falling at most 5 instead of
   7.5 units/s) and a fall is caught within a third of a second, so there is more time between
   presses. The grotto's walls wave more gently to match, and obstacles on opposite sides are

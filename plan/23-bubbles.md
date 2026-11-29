@@ -304,5 +304,5 @@ From the wizard:
   see *Look* in the docs. The specials are called *nova mine* (bomb), *prism orb*
   (rainbow) and *asteroid* (stone) in the texts. The `--bubble-*` tokens were replaced by
   the orb palette in `colors.ts` (the field is dark in both themes).
-- **Stars removed (v0.16.2):** levels no longer award 1–3 stars; a won level counts its score
+- **Stars removed (v0.17.0):** levels no longer award 1–3 stars; a won level counts its score
   (plus the bonus for unused shots), and the lobby shows the best score of the mode.

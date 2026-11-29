@@ -6,7 +6,7 @@ import { VARIANTS, type Variant } from './logic/types'
 export { VARIANTS, type Variant }
 
 /**
- * Storage key of the running flight of a mode. The grotto changed twice in v0.16.2 (a gentler
+ * Storage key of the running flight of a mode. The grotto changed twice in v0.17.0 (a gentler
  * shape, then spiders, anchored webs and wind), so flights saved before would continue in a
  * different cave: v3.
  */
