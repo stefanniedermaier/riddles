@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] – 2026-11-29
+
+Cave Flyer as the 19th game, Bubbles with slingshot controls, a hold slot, a reload
+animation, clearer goals and fewer specials.
+
 ### Added
 
 - **Cave Flyer** – the 19th game, a one-button cave flight: hold to rise, let go to sink and
