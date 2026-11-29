@@ -60,18 +60,37 @@ regenerates the same grotto, and any stretch can be drawn directly:
 
 ## Look – the firefly grotto (`render.ts`, Canvas 2D)
 
-Night gradient, far silhouettes of stalactites and mounds (parallax 0.25), glowing mushrooms
-and drifting spores (parallax 0.55), dark earth walls with a bright moss rim, grass on the
-floor and rootlets on the ceiling. The firefly carries a warm additive light, beats its wings
-(faster while rising) and leaves a short light trail; glow drops pulse in pale cyan.
-Walls and obstacles keep a bright rim everywhere, not only in the firefly's light.
+A friendly, hand-inked underground world in deep blues, lit by glowing life:
+
+- **Behind:** the night sky with soft teal and violet glows (the field's CSS background),
+  misty stalactites and pillars fading into haze (parallax 0.15), slanted light shafts that
+  slowly breathe (0.3), hazy giant mushrooms with glowing spots and vines with glowing bulbs
+  (0.45), a drifting fog band and floating motes.
+- **The walls:** dark silhouettes with stone texture, a thick ink outline, a soft blue glow
+  and a pale rim light along the corridor; grass with pale tips, small glowing mushrooms on
+  the floor, thin vines with bulbs on the ceiling.
+- **Obstacles:** thorny brambles from the ceiling, stalagmites with a glowing crystal, silk
+  webs with sparkling dew – all darker than the corridor and rim-lit, so they read at once.
+- **The firefly:** round, with big eyes (it blinks, looks up or down with the flight, gets
+  dizzy crosses after a crash), a yellow-green glowing lantern, fluttering wings (faster
+  while rising), squash and stretch with the vertical speed and a short light trail.
+- **Glow drops:** bobbing teardrops of light with a halo and a sparkle; collecting one gives a
+  ring and sparks.
+- **In front:** dark leaves over the walls (parallax 1.4) and a vignette (CSS overlay).
+
+Walls and obstacles keep their rim everywhere, not only in the firefly's light; background
+shapes are hazy so they are never taken for obstacles.
+
+**Performance:** glows are pre-rendered sprites, grass and stones are batched into a few
+paths, the sky and vignette are CSS. If frames come slowly on average (a slow phone), the
+canvas drops its pixel density once from 2 to 1.25.
 
 **Portrait and landscape:** the field fills the free space up to an aspect of 2:1. A wide
 field shows the full height and more of the way ahead; a narrow one keeps at least 8.5 units
 across and centres the 10-unit cave band with rock above and below.
 
 Crash: a burst of sparks and a short shake, no flashing. Reduced motion: no shake, no wing
-beat, no pulse, no trail, no drifting spores.
+beat, no pulse, blinking, bobbing, swaying or drifting, no trail.
 
 ## Files
 

@@ -9,10 +9,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Cave Flyer** – the 19th game, a one-button cave flight: hold to rise, let go to sink and
-  guide a firefly through an endless, winding grotto; dodge hanging roots, mossy rocks and
+  guide a firefly through an endless, winding grotto; dodge thorny brambles, stalagmites and
   spider webs and collect glow drops. Seeded, always passable caves (checked by a bot in the
   tests), three speeds including a calm one, portrait and landscape, a canvas renderer with
-  parallax, moss, glowing mushrooms and the firefly's warm light. Plan 24.
+  a hand-inked look in deep blues – misty parallax layers, light shafts, glowing mushrooms,
+  rim-lit walls, thorny brambles, crystal stalagmites, silk webs – and a round firefly with
+  big eyes and a glowing lantern. Plan 24.
 - **Bubbles hold slot:** put the current bubble aside on the left and take it back later (tap
   the slot or press C); a held bubble stays through shots and is saved with the run.
 - **Bubbles reload animation:** after a shot the next orb slides from the pod into the chamber,
