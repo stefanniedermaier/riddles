@@ -14,6 +14,7 @@ import {
   lowestRow,
   missLimit,
   newRun,
+  hold,
   parseRun,
   place,
   pushRow,
@@ -205,13 +206,28 @@ describe('shoot', () => {
       [at(2, 0), 2],
       [at(2, 1), 2],
       [at(2, 2), 2],
+      [at(2, 3), 2],
     ])
     const angle = findAngle(hanging, at(1, 7))
     const result = shoot(runWith({ cells: hanging, current: 0, next: 1 }), angle)
     expect(result.popped).toHaveLength(3)
-    expect(result.fallen).toHaveLength(10)
+    expect(result.fallen).toHaveLength(11)
     expect(result.earned).toBe(RAINBOW)
     expect(swap({ ...result.run, current: 0, next: 1 })).toMatchObject({ current: 1, next: 0 })
+  })
+
+  it('holds a bubble for later and takes it back', () => {
+    const cells = cellsWith([...ceiling(1), [at(1, 3), 0], [at(1, 4), 0]])
+    const run = runWith({ cells, current: 0, next: 1 })
+    const held = hold(run)
+    expect(held).toMatchObject({ held: 0, current: 1 })
+    expect(held.rngState).not.toBe(run.rngState)
+    // A full slot swaps with the current bubble; nothing new is drawn.
+    const back = hold(held)
+    expect(back).toMatchObject({ held: 1, current: 0, next: held.next, rngState: held.rngState })
+    // The held bubble stays through shots.
+    expect(shoot(held, 90).run.held).toBe(0)
+    expect(hold({ ...run, over: true }).held).toBeNull()
   })
 
   it('only offers colours that are still on the field', () => {
@@ -246,6 +262,16 @@ describe('levels mode', () => {
     expect(result.run.over).toBe(true)
     expect(result.run.won).toBe(true)
     expect(goalReached(result.run)).toBe(true)
+  })
+
+  it('counts fallen bubbles of the goal colour too', () => {
+    // Two 0s hang from a ceiling of 1s; a 1 pops the ceiling and the 0s fall.
+    const cells = cellsWith([...ceiling(1), [at(1, 0), 0], [at(1, 1), 0]])
+    const run = { ...newRun('levels', 0, { level: setup({ type: 'color', color: 0, count: 5 }, 5, { cells }) }), current: 1 }
+    const result = shoot(run, 90)
+    expect(result.popped.every((b) => b.value === 1)).toBe(true)
+    expect(result.fallen).toHaveLength(2)
+    expect(result.run.progress).toBe(2)
   })
 
   it('counts marked bubbles that are brought down', () => {

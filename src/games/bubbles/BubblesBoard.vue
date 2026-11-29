@@ -22,7 +22,10 @@ import type { AimLine } from './settings'
  * Input: like a slingshot – press anywhere on the field and pull down to aim; the shot goes
  * the opposite way of the pull, the turret turns and a laser sight shows the real flight (the
  * same `trace` as the shot). Let go to shoot. Pushing back up above the press point cancels.
- * The pod is a button: tap it to swap.
+ * The pod on the right is a button: tap it to swap. The slot on the left holds a bubble for
+ * later: tap it to put the current bubble aside, or to take the held one back.
+ *
+ * Reloading: the new bubble slides from the pod (or the hold slot) into the chamber.
  *
  * Animation: a shot flies with a comet tail (`flight`) and `landed` fires at the end; popped
  * orbs flare and burst into sparks, falling ones drop, a bomb sends a shockwave (`ghosts`),
@@ -52,6 +55,8 @@ const props = defineProps<{
   marked: readonly number[]
   current: Shot
   next: Shot
+  /** The bubble in the hold slot (`null`: empty). */
+  held: Shot | null
   symbols: boolean
   aimMode: AimLine
   /** Show the aim line without dragging (keyboard aiming). */
@@ -67,11 +72,12 @@ const props = defineProps<{
 
 const angle = defineModel<number>('angle', { required: true })
 
-const emit = defineEmits<{ shoot: [angle: number]; swap: []; landed: [id: number]; tap: []; multitouch: [] }>()
+const emit = defineEmits<{ shoot: [angle: number]; swap: []; hold: []; landed: [id: number]; tap: []; multitouch: [] }>()
 
 const ids = `bubbles-${useId()}`
 
 const NEXT: Point = { x: SHOOTER_X + 2.25, y: SHOOTER_Y + 0.28 }
+const HOLD: Point = { x: SHOOTER_X - 2.25, y: SHOOTER_Y + 0.28 }
 /** Flight speed in bubble diameters per second. */
 const SPEED = 30
 const SPEED_REDUCED = 70
@@ -230,6 +236,29 @@ watch(
 const barrel = computed(() => `rotate(${(90 - angle.value).toFixed(2)} ${SHOOTER_X} ${SHOOTER_Y})`)
 const recoil = ref(0)
 
+// --- Reloading -----------------------------------------------------------------------
+
+/** The last reload: where the chamber orb came from (offset from the chamber). */
+const reload = ref<{ key: number; dx: number; dy: number } | null>(null)
+/** Counters that re-key the pod and the hold slot, so a new orb pops in. */
+const podKey = ref(0)
+const holdKey = ref(0)
+let reloads = 0
+
+function reloadFrom(from: Point): void {
+  reload.value = { key: ++reloads, dx: from.x - SHOOTER_X, dy: from.y - SHOOTER_Y }
+}
+
+watch(
+  () => [props.current, props.next, props.held] as const,
+  ([current, next, held], [oldCurrent, oldNext, oldHeld]) => {
+    if (held !== oldHeld) holdKey.value++
+    if (next !== oldNext) podKey.value++
+    if (held !== oldHeld && current === oldHeld) reloadFrom(HOLD)
+    else if (current === oldNext && (next !== oldNext || current !== oldCurrent)) reloadFrom(NEXT)
+  },
+)
+
 // --- Flight --------------------------------------------------------------------------
 
 const flyingAt = ref<Point | null>(null)
@@ -238,13 +267,17 @@ let frame = 0
 
 watch(
   () => props.flight,
-  (flight) => {
+  (flight, before) => {
     cancelAnimationFrame(frame)
     if (!flight) {
       flyingAt.value = null
       tail.value = []
+      // Landed: the next orb is loaded into the chamber.
+      if (before) reloadFrom(NEXT)
       return
     }
+    // Empty chamber until the next orb is loaded.
+    reload.value = null
     recoil.value++
     const points = flight.points
     const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y))
@@ -366,11 +399,13 @@ function bubbleName(shot: Shot): string {
   return ''
 }
 
-const nextStyle = {
-  left: `${((NEXT.x - 0.65) / COLS) * 100}%`,
-  top: `${((NEXT.y - 0.65) / BOARD_HEIGHT) * 100}%`,
+const slotStyle = (at: Point) => ({
+  left: `${((at.x - 0.65) / COLS) * 100}%`,
+  top: `${((at.y - 0.65) / BOARD_HEIGHT) * 100}%`,
   width: `${(1.3 / COLS) * 100}%`,
-}
+})
+const nextStyle = slotStyle(NEXT)
+const holdStyle = slotStyle(HOLD)
 
 const HEX_W = 0.6
 const HEX_H = HEX_W * Math.sqrt(3)
@@ -501,16 +536,50 @@ const HEX_H = HEX_W * Math.sqrt(3)
           <rect :x="SHOOTER_X + 0.1" :y="SHOOTER_Y - 1.3" width="0.07" height="0.9" rx="0.035" class="turret__stripe" />
         </g>
         <circle :cx="SHOOTER_X" :cy="SHOOTER_Y" r="0.62" class="turret__chamber" />
-        <circle :cx="SHOOTER_X" :cy="SHOOTER_Y" r="0.62" class="turret__chamber-ring" />
+        <circle
+          :key="`ring-${reload?.key ?? 0}`"
+          :cx="SHOOTER_X"
+          :cy="SHOOTER_Y"
+          r="0.62"
+          class="turret__chamber-ring"
+          :class="{ 'turret__chamber-ring--loaded': reload }"
+        />
         <circle :cx="SHOOTER_X" :cy="SHOOTER_Y" r="0.72" class="turret__ticks" />
-        <BubbleArt v-if="!flight" :value="current" :x="SHOOTER_X" :y="SHOOTER_Y" :symbols="symbols" :ids="ids" />
+        <g
+          v-if="!flight"
+          :key="`load-${reload?.key ?? 0}`"
+          class="chamber-orb"
+          :class="{ 'chamber-orb--loading': reload }"
+          :style="reload ? { '--dx': `${reload.dx}px`, '--dy': `${reload.dy}px`, transformOrigin: `${SHOOTER_X}px ${SHOOTER_Y}px` } : undefined"
+        >
+          <BubbleArt :value="current" :x="SHOOTER_X" :y="SHOOTER_Y" :symbols="symbols" :ids="ids" />
+        </g>
+
+        <!-- The hold slot: a bubble put aside for later. -->
+        <g class="hold" :class="{ 'hold--empty': held === null }">
+          <circle :cx="HOLD.x" :cy="HOLD.y" r="0.5" class="pod__shell" />
+          <circle :cx="HOLD.x" :cy="HOLD.y" r="0.5" class="hold__ring" />
+          <g
+            v-if="held !== null"
+            :key="holdKey"
+            class="slot-orb"
+            :style="{ transformOrigin: `${HOLD.x}px ${HOLD.y}px` }"
+          >
+            <g :transform="`translate(${HOLD.x} ${HOLD.y}) scale(0.74) translate(${-HOLD.x} ${-HOLD.y})`">
+              <BubbleArt :value="held" :x="HOLD.x" :y="HOLD.y" :symbols="symbols" :ids="ids" :halo="false" />
+            </g>
+          </g>
+          <text v-else :x="HOLD.x" :y="HOLD.y + 0.08" class="hold__label">{{ t('bubbles.play.holdLabel') }}</text>
+        </g>
 
         <!-- The pod with the next orb. -->
         <g class="pod">
           <circle :cx="NEXT.x" :cy="NEXT.y" r="0.5" class="pod__shell" />
           <circle :cx="NEXT.x" :cy="NEXT.y" r="0.5" class="pod__ring" />
-          <g :transform="`translate(${NEXT.x} ${NEXT.y}) scale(0.74) translate(${-NEXT.x} ${-NEXT.y})`">
-            <BubbleArt :value="next" :x="NEXT.x" :y="NEXT.y" :symbols="symbols" :ids="ids" :halo="false" />
+          <g :key="podKey" class="slot-orb" :style="{ transformOrigin: `${NEXT.x}px ${NEXT.y}px` }">
+            <g :transform="`translate(${NEXT.x} ${NEXT.y}) scale(0.74) translate(${-NEXT.x} ${-NEXT.y})`">
+              <BubbleArt :value="next" :x="NEXT.x" :y="NEXT.y" :symbols="symbols" :ids="ids" :halo="false" />
+            </g>
           </g>
           <path
             class="pod__swap"
@@ -540,6 +609,14 @@ const HEX_H = HEX_W * Math.sqrt(3)
       :disabled="locked"
       :aria-label="t('bubbles.play.next', { bubble: bubbleName(next) })"
       @click="emit('swap')"
+    />
+    <button
+      type="button"
+      class="swap"
+      :style="holdStyle"
+      :disabled="locked"
+      :aria-label="held === null ? t('bubbles.play.holdEmpty') : t('bubbles.play.held', { bubble: bubbleName(held) })"
+      @click="emit('hold')"
     />
     <span class="visually-hidden">{{ t('bubbles.play.current', { bubble: bubbleName(current) }) }}</span>
   </div>
@@ -918,8 +995,69 @@ svg {
   stroke-opacity: 0.85;
 }
 
+/* Reloading: the orb slides into the chamber, the ring flashes, a new orb pops into the pod. */
+.chamber-orb--loading {
+  transform-box: view-box;
+  animation: reload 0.32s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+@keyframes reload {
+  from {
+    transform: translate(var(--dx), var(--dy)) scale(0.74);
+  }
+}
+
+.turret__chamber-ring--loaded {
+  animation: chamber-flash 0.45s ease-out 0.2s;
+}
+
+@keyframes chamber-flash {
+  40% {
+    stroke-width: 0.14;
+    stroke-opacity: 1;
+  }
+}
+
+.slot-orb {
+  transform-box: view-box;
+  animation: slot-in 0.3s ease-out;
+}
+
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+:root[data-motion='reduced'] .chamber-orb--loading,
+:root[data-motion='reduced'] .turret__chamber-ring--loaded,
+:root[data-motion='reduced'] .slot-orb {
+  animation: none;
+}
+
 .pod__shell {
   fill: #0d1230;
+}
+
+.hold__ring {
+  fill: none;
+  stroke: #ffc94f;
+  stroke-width: 0.04;
+  stroke-dasharray: 0.16 0.08;
+}
+
+.hold--empty .hold__ring {
+  stroke-opacity: 0.55;
+}
+
+.hold__label {
+  fill: #ffe3a3;
+  font-size: 0.22px;
+  font-weight: 700;
+  letter-spacing: 0.02px;
+  text-anchor: middle;
+  opacity: 0.75;
 }
 
 .pod__ring {

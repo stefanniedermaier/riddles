@@ -24,6 +24,7 @@ import type { Variant } from './index'
 import {
   comboMultiplier,
   dropInterval,
+  hold,
   levelBonus,
   lowestRow,
   missLimit,
@@ -274,6 +275,12 @@ function onSwap(): void {
   persist()
 }
 
+function onHold(): void {
+  if (!run.value || locked.value) return
+  run.value = hold(run.value)
+  persist()
+}
+
 /** The field is one row away from the danger line. */
 const danger = computed(() => !!view.value && lowestRow(view.value.cells) >= LIMIT - 2)
 
@@ -345,6 +352,11 @@ function onKeydown(event: KeyboardEvent): void {
   if (key === 'x') {
     event.preventDefault()
     onSwap()
+    return
+  }
+  if (key === 'c') {
+    event.preventDefault()
+    onHold()
     return
   }
   if (key === 'p' || key === 'Escape') {
@@ -555,6 +567,7 @@ onBeforeUnmount(() => {
         :marked="view.marked"
         :current="run.current"
         :next="run.next"
+        :held="run.held"
         :symbols="bubblesSettings.symbols"
         :aim-mode="chosenAimLine"
         :show-aim="keyboardAim"
@@ -565,6 +578,7 @@ onBeforeUnmount(() => {
         :danger="danger"
         @shoot="onShoot"
         @swap="onSwap"
+        @hold="onHold"
         @landed="onLanded"
         @tap="onTap"
         @multitouch="pause"

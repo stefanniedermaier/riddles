@@ -141,6 +141,7 @@ describe('Bubbles views', () => {
         marked: [],
         current: run.current,
         next: run.next,
+        held: null,
         symbols: true,
         aimMode: 'full' as const,
         showAim: false,
@@ -182,6 +183,12 @@ describe('Bubbles views', () => {
     expect(wrapper.find('.aim__beam').exists()).toBe(false)
     window.dispatchEvent(pointer('pointerup', 60, 50))
     expect(wrapper.emitted('shoot')).toHaveLength(1)
+
+    // The hold slot is a button.
+    const holdButton = wrapper.find('button[aria-label^="Hold slot empty"]')
+    expect(holdButton.exists()).toBe(true)
+    await holdButton.trigger('click')
+    expect(wrapper.emitted('hold')).toHaveLength(1)
     wrapper.unmount()
   })
 })

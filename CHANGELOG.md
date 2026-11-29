@@ -10,6 +10,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Bubbles controls:** aiming works like a slingshot – press, pull down to aim (the shot goes
   the opposite way), let go to shoot; push back up above the press point to cancel.
+- **Bubbles:** fewer specials – a nova mine every 12 hits in a row (was 8), a prism orb for 14
+  bubbles in one shot (was 10), fewer asteroids in Endless and in the levels.
+- **Bubbles:** the colour goal counts fallen bubbles too ("Bring down 5 green bubbles").
+
+### Added
+
+- **Bubbles hold slot:** put the current bubble aside on the left and take it back later (tap
+  the slot or press C); a held bubble stays through shots and is saved with the run.
+- **Bubbles reload animation:** after a shot the next orb slides from the pod into the chamber,
+  the chamber ring flashes and a new orb pops into the pod.
+- **Bubbles goal feedback:** a progress bar under the goal, and every step towards it flashes
+  the panel, makes the count jump and shows the gain ("+3"); reaching the goal flashes green.
 
 ## [0.15.0] – 2026-11-28
 

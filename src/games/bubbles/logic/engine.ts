@@ -41,8 +41,8 @@ export const CLEAR_BONUS = 1000
 /** Bonus per unused shot when a level is completed. */
 const SHOT_BONUS = 100
 /** Every this many hits in a row earn a bomb; this many bubbles removed by one shot a rainbow. */
-export const BOMB_COMBO = 8
-const RAINBOW_REMOVED = 10
+export const BOMB_COMBO = 12
+const RAINBOW_REMOVED = 14
 
 /** Rows at the start, and colours at the start and from `MORE_COLORS_AT` pushed rows on. */
 const START_ROWS: Record<Exclude<Variant, 'levels'>, number> = { endless: 6, time: 5 }
@@ -50,7 +50,7 @@ const START_COLORS = 5
 const MORE_COLORS_AT = 10
 /** Endless: stones appear in new rows from this many pushed rows on. */
 const STONES_AT = 8
-const STONE_CHANCE = 0.04
+const STONE_CHANCE = 0.025
 /** New rows: chance that a bubble takes the colour of a neighbour (clusters). */
 const CLUSTER = 0.45
 
@@ -68,7 +68,7 @@ export type Goal =
   | { type: 'clear' }
   /** Bring down all marked bubbles (popped or fallen). */
   | { type: 'free'; count: number }
-  /** Pop `count` bubbles of one colour. */
+  /** Bring down `count` bubbles of one colour (popped or fallen). */
   | { type: 'color'; color: number; count: number }
   | { type: 'score'; target: number }
 
@@ -96,10 +96,12 @@ export interface BubblesRun {
   marked: number[]
   current: Shot
   next: Shot
+  /** A bubble put aside for later (`null`: the hold slot is empty). */
+  held: Shot | null
   /** Number of colours new rows and shots use. */
   colors: number
   goal: Goal | null
-  /** Progress of the goal: marked bubbles brought down, or bubbles of the goal colour popped. */
+  /** Progress of the goal: marked bubbles or bubbles of the goal colour brought down. */
   progress: number
   /** Shots left in a level, -1 = no limit. */
   shotsLeft: number
@@ -345,6 +347,7 @@ export function newRun(variant: Variant, seed: number, options: RunOptions = {})
     marked: level ? [...level.marked] : [],
     current,
     next,
+    held: null,
     colors,
     goal: level?.goal ?? null,
     progress: 0,
@@ -365,6 +368,18 @@ export function newRun(variant: Variant, seed: number, options: RunOptions = {})
 export function swap(run: BubblesRun): BubblesRun {
   if (run.over) return run
   return { ...run, current: run.next, next: run.current }
+}
+
+/**
+ * Puts the current bubble aside, or takes the held one back: an empty slot takes the current
+ * bubble (the next one moves up and a new one comes in), a full slot swaps with it.
+ */
+export function hold(run: BubblesRun): BubblesRun {
+  if (run.over) return run
+  if (run.held !== null) return { ...run, current: run.held, held: run.current }
+  const rng = createRng(run.rngState)
+  const next = drawShot(rng, run.cells, run.colors)
+  return { ...run, held: run.current, current: run.next, next, rngState: rng.getState() }
 }
 
 /** Pushes a new row in at the top: everything moves one row down. */
@@ -462,7 +477,7 @@ export function shoot(run: BubblesRun, angle: number): ShotResult {
     marked = marked.filter((cell) => !gone.has(cell))
   } else if (run.goal?.type === 'color') {
     const color = run.goal.color
-    progress += placement.popped.filter((b) => b.value === color).length
+    progress += [...placement.popped, ...placement.fallen].filter((b) => b.value === color).length
   }
 
   let next: BubblesRun = {
@@ -576,6 +591,9 @@ export function parseRun(raw: unknown, variant: Variant): BubblesRun | undefined
   if (run.parity !== 0 && run.parity !== 1) return undefined
   if (!Array.isArray(run.marked) || !run.marked.every((cell) => isNonNegativeInt(cell) && cell < CELLS)) return undefined
   if (!isShot(run.current) || !isShot(run.next) || !isSpeed(run.speed)) return undefined
+  // Saves from before the hold slot have no `held`.
+  const held = run.held ?? null
+  if (held !== null && !isShot(held)) return undefined
   const goal = parseGoal(run.goal ?? null)
   if (goal === undefined) return undefined
   const counts = [run.level, run.colors, run.progress, run.shots, run.misses, run.combo, run.rows, run.clockMs, run.score, run.rngState]
@@ -593,6 +611,7 @@ export function parseRun(raw: unknown, variant: Variant): BubblesRun | undefined
     marked: [...run.marked],
     current: run.current,
     next: run.next,
+    held,
     colors: run.colors!,
     goal,
     progress: run.progress!,
