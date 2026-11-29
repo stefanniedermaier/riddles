@@ -60,6 +60,7 @@
   --game-tripeaks: #a15c07;
   --game-snake: #a21caf;
   --game-bubbles: #0369a1;
+  --game-caveflyer: #6b7a00;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -168,6 +169,7 @@
   --game-tripeaks: #fbbf24;
   --game-snake: #e48af0;
   --game-bubbles: #6cc5f5;
+  --game-caveflyer: #d4e157;
 
   --elevation-1: 0 1px 2px rgb(0 0 0 / 50%), 0 1px 3px 1px rgb(0 0 0 / 30%);
   --elevation-2: 0 1px 2px rgb(0 0 0 / 50%), 0 2px 6px 2px rgb(0 0 0 / 30%);

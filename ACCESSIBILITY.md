@@ -34,7 +34,7 @@ tested, the known limitations and how to report a barrier.
   always visible.
 - **Touch targets** are at least 44 × 44 px.
 - **No time pressure** except in modes that are about time (Shapes *Time*, Snake's
-  real-time speeds, Bubbles *Against the clock*); all puzzles can be paused and resumed
+  real-time speeds, Bubbles *Against the clock*, Cave Flyer); all puzzles can be paused and resumed
   later, also after closing the app.
 - **Snake** pauses by itself (app in the background, a dialog, a second finger) and only
   moves on after a tap or a key. Its *Calm* speed has no time pressure at all: the snake
@@ -44,6 +44,10 @@ tested, the known limitations and how to report a barrier.
   Every bubble shows a symbol as well as its colour (*Settings → Bubbles*). Keyboard: arrow
   keys aim, Space shoots, X swaps. Aiming at an angle is not practical with a screen reader;
   after every shot a summary says what popped and how many bubbles are left.
+- **Cave Flyer** is a reaction game by nature. It pauses by itself (app in the background,
+  a dialog, a second finger), only moves on after a touch or a key, and its *Calm* speed
+  scrolls at about two thirds of the normal speed through a wider grotto. Keyboard: Space or
+  ↑ to rise, P to pause. Walls and obstacles keep a bright outline everywhere; no flashing.
 - **Mines:** the long-press action can be switched off (*Settings → Mines*).
 
 ### Screen readers
@@ -80,6 +84,8 @@ Automated tools find only part of all barriers – reports from real use are ver
   step.
 - Bubbles needs aiming at an angle, which is not practical with a screen reader; the
   keyboard works (arrow keys in 2° or 0.5° steps), and every shot is summarised.
+- Cave Flyer cannot be played with a screen reader – the flight is a continuous reaction
+  game. Lobby, settings and the result (score, distance, glow drops) are accessible.
 - Drag and drop (cards, Blocks) has alternatives: tap to select and tap the target, or the
   keyboard.
 

@@ -97,6 +97,14 @@ const theme = computed(() => (CARD_GAMES.has(props.game) ? 'cards' : props.game)
     radial-gradient(circle, transparent 8px, var(--ink) 8.5px 10px, transparent 10.5px) 12px 20.8px / 24px 41.6px;
 }
 
+/* Cave Flyer: fireflies – small glowing dots with a soft halo, scattered. */
+.game-backdrop[data-theme-game='caveflyer']::after {
+  background:
+    radial-gradient(circle, var(--ink) 2px, transparent 2.5px) 0 0 / 46px 58px,
+    radial-gradient(circle, transparent 3px, var(--ink) 3.5px 4.5px, transparent 5px) 23px 29px / 46px 58px,
+    radial-gradient(circle, var(--ink) 1.5px, transparent 2px) 12px 40px / 46px 58px;
+}
+
 /* Water Sort: rising bubbles. */
 .game-backdrop[data-theme-game='watersort']::after {
   background:

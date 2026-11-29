@@ -1,12 +1,13 @@
-# 24 – Cave Flyer (working title)
+# 24 – Cave Flyer
 
-**Status:** proposal. Open questions at the end (theme, name, modes); nothing implemented yet.
+**Status:** decided (see *Decisions*), implemented in the first version below. Docs:
+[docs/games/caveflyer.md](../docs/games/caveflyer.md).
 
-The one-button cave-flying genre: a small craft flies through an endless, winding cave that
-scrolls from right to left. **Hold** to rise, **let go** to sink. The cave narrows, obstacles
-hang from the ceiling and grow from the floor; touching a wall ends the run. Name of the
-genre only – rules details, artwork, colours and sounds are original. Riddles' 19th game and
-its second continuous real-time game after Snake (Bubbles only has the ceiling clock).
+The one-button cave-flying genre: a firefly flies through an endless, winding grotto that
+scrolls from right to left. **Hold** to rise, **let go** to sink. The grotto narrows, roots
+hang from the ceiling, rocks grow from the floor and spider webs float in the way; touching
+anything ends the run. Name of the genre only – rules details, artwork, colours and sounds
+are original. Riddles' 19th game and its second continuous real-time game after Snake.
 
 ## 0. Feasibility
 
@@ -15,218 +16,169 @@ backend, fits the game API (`module.ts`) unchanged.
 
 | Building block                      | Reuse from                                         | New work                                     |
 | ----------------------------------- | -------------------------------------------------- | -------------------------------------------- |
-| Module, routes, lobby, result, i18n | every game (`standardRoutes`, `PuzzleLobby`, `ResultDialog`) | –                                  |
-| Statistics `score`, best per mode   | Snake, Bubbles                                     | –                                            |
-| Fixed-step loop, pause rules        | `snake/useSnakeLoop.ts`, `bubbles/useCeilingClock.ts`, `core/dialogs.ts`, `core/touchGuard.ts` | a loop with a fixed **physics** step (60 Hz) and interpolation |
-| Particles, reduced motion           | `core/particles.ts`, `core/theme.ts` (`motionEnabled`) | exhaust trail, crash burst               |
-| Seeded RNG, save slots, share links | `core/rng.ts`, `core/saveSlot.ts`, `core/share.ts`  | –                                            |
-| **Cave generator**                  | –                                                  | new: seeded, random access per segment        |
+| Module, routes, lobby, result, i18n | every game (`playProps`, `LobbyHero`, `ResultDialog`) | –                                         |
+| Statistics `score`, best speed      | Snake (`snake:records:v1`)                         | –                                            |
+| Fixed-step loop, pause rules        | `snake/useSnakeLoop.ts`, `core/dialogs.ts`, `core/touchGuard.ts` | a loop with a fixed **physics** step (60 Hz) and interpolation |
+| Particles, reduced motion           | `core/particles.ts`, `core/theme.ts` (`motionEnabled`) | crash and pick-up sparkles                |
+| Seeded hashing, save slots, share   | `core/rng.ts` (`hashSeed`), `core/storage.ts`, `core/share.ts` | –                                |
+| **Cave generator**                  | –                                                  | new: seeded, random access at any x           |
 | **Flight physics and collision**    | –                                                  | new: pure, deterministic                      |
-| **Canvas renderer**                 | particle canvas of Bubbles / Shapes                | new: scrolling cave, parallax, the craft      |
+| **Canvas renderer**                 | particle canvas of Bubbles / Shapes                | new: scrolling grotto, parallax, firefly      |
 
 **Risks**
 
-1. *Feel* – the genre lives from a precise, "floaty but fair" rise and fall. Mitigation:
-   physics constants in one table, a debug overlay in dev builds, tuning on a real phone
-   early (step 2 of *Order of work*). Collision is slightly forgiving (hitbox ≈ 80 % of the
-   drawn craft).
-2. *Fairness of the cave* – a generated cave must never be impossible. Mitigation: the gap
-   is never narrower than a minimum, and the change of the gap centre per segment is limited
-   by what the craft can climb or dive at the current speed (checked by a test that flies a
-   simple bot through thousands of segments).
-3. *Performance* – drawing every frame at 60 fps (Snake only steps 5–13 times a second).
-   Mitigation: **Canvas 2D** instead of SVG for the field, pre-rendered background layers
-   (offscreen canvas per parallax layer), no DOM changes per frame; HUD stays in the DOM and
-   only updates when the numbers change. Check on a low-end Android early.
-4. *Accessibility* – a reaction game cannot be made fully accessible; see §8 (calm speed,
-   assist, no flashing).
+1. *Feel* – the genre lives from a precise, "floaty but fair" rise and fall. Physics
+   constants live in one table (`logic/engine.ts`); the hitbox is smaller than the drawing.
+2. *Fairness* – a generated cave must never be impossible. The gap never falls below a
+   minimum, the centre line is smooth value noise whose slope stays climbable, obstacles always
+   leave a passage – and a bot flies thousands of metres at every speed in a test.
+3. *Performance* – drawing at 60 fps. **Canvas 2D** instead of SVG for the field, no DOM
+   changes per frame (the HUD only updates when its numbers change).
+4. *Accessibility* – a reaction game cannot be fully accessible; see §8.
 
 ## 1. Rules
 
-- The craft stays at a fixed x position (about a quarter from the left); the cave scrolls.
-- **Holding** (finger, mouse button, Space / ↑) accelerates upwards; **releasing** lets
-  gravity pull it down. Vertical speed is clamped both ways, so the craft never shoots off.
-- The run starts paused: the craft hovers in the middle of a wide, straight entry tunnel and
-  the cave starts moving with the first touch.
-- **Crash:** the craft touches the ceiling, the floor or an obstacle → the run ends (except
-  with a shield, see *Pick-ups*).
-- **Distance** (metres) is the main score; the cave speeds up slowly with distance.
+- The firefly stays at a fixed x position (a quarter from the left); the grotto scrolls.
+- **Holding** (finger, mouse button, Space / ↑) lifts the firefly; **letting go** lets it
+  sink. Vertical speed is clamped both ways.
+- The run starts paused: the firefly hovers in a wide, straight entry tunnel; the grotto
+  starts moving with the first touch (and again after every pause).
+- **Crash:** touching the ceiling, the floor, a root, a rock or a web ends the run.
+- **Score:** 1 point per metre flown plus 10 per **glow drop** collected. Drops hang in small
+  arcs along the safe line – simple collectables, no other pick-ups.
+- The grotto speeds up and narrows slowly with the distance.
 
 ### Cave
 
-- The cave is a chain of **segments** (fixed width, e.g. 1 craft length). Each segment has a
-  gap centre and a gap height; ceiling and floor are smooth curves through these points
-  (Catmull-Rom or cosine interpolation).
-- Difficulty grows with distance: the gap narrows (from ~55 % to ~28 % of the screen
-  height), the centre wanders more, obstacles get more frequent.
-- **Obstacles** (from ~150 m on): stalactites from the ceiling, stalagmites from the floor,
-  and later free-floating rocks in the middle of the gap. Never two in a row closer than the
-  craft can steer between.
-- **Random access:** segment *n* is computed from `hash(seed, n)` only, so the cave never has
-  to be stored and a saved run regenerates exactly the same cave.
+- Ceiling and floor follow a centre line and a gap height, both functions of x:
+  - centre: two octaves of seeded **value noise** (cosine interpolation between hashed lattice
+    points) – random access, so the cave never has to be stored;
+  - gap: from 64 % of the field height at the start to 34 % at 2 km (wider at the calm speed);
+  - a little roughness per wall, part of the collision as well.
+- **Obstacles** from 120 m on, one per slot (slot length shrinks with distance):
+  hanging roots (from the ceiling), rocks (from the floor), from 500 m floating spider webs.
+  Each leaves at least a passage of 2.6× the firefly's hitbox.
+- **Glow drops**: arcs of 3–5 drops in the slots between obstacles.
 
-### Pick-ups
+## 2. Mode and speeds
 
-| Pick-up  | Effect                                                     | From      |
-| -------- | ---------------------------------------------------------- | --------- |
-| Crystal  | +10 points (shown next to the distance), streaks give a multiplier | start |
-| Shield   | absorbs one crash: the craft bounces off and blinks for 1 s | ~300 m, rare |
-| Slow-mo  | 3 s at 60 % speed                                          | ~500 m, rare |
-
-Score = distance in metres + crystal points. Pick-ups always lie inside the safe corridor.
-
-## 2. Modes (statistics variants)
-
-| Variant     | Course                                    | Notes                                         |
-| ----------- | ----------------------------------------- | --------------------------------------------- |
-| `endless`   | endless, random seed                      | the standard; best distance and best score    |
-| `levels`    | fixed-length courses (500 m … 2 km) with 1–3 stars for crystals collected | checkpoints every 250 m: a crash restarts at the last checkpoint, three lives per level |
-| `daily`     | (optional) one seed per day, same cave for everyone | depends on plan 19 (*Shared puzzles*); share the distance as a challenge link |
-
-Statistics kind `score`, one best per mode. Speeds as in Bubbles' *Time* mode (setting and
-lobby): **Calm / Normal / Fast** – Calm halves the scroll speed and widens the gap, so the
-game is playable without fast reactions.
+One mode, `endless` (statistics kind `score`, best score per speed shown like Snake's).
+Speeds (setting and lobby): **Calm / Normal / Fast** – Calm scrolls at 65 % with a wider
+gap, Fast at 125 %. The speed of the best score is stored with it
+(`caveflyer:records:v1`).
 
 ## 3. Engine (`logic/`, pure and deterministic)
 
 ```ts
-interface Segment { centre: number; gap: number; obstacle: Obstacle | null; pickup: Pickup | null }
-segmentAt(seed, index, difficulty) → Segment        // random access, no state
-caveBounds(seed, x) → { top: number; bottom: number } // smooth curve at any x
+caveAt(seed, x, speed) → { top: number; bottom: number }     // world units, field height 10
+obstacleIn(seed, slot, speed) → Obstacle | null                // random access per slot
+dropsIn(seed, slot, speed) → Drop[]
 
-interface FlyerRun {               // storage key caveflyer:current:<variant>:v1
-  variant: Variant
-  speed: Speed                     // fixed at the start of a run
+interface FlyerRun {               // storage key caveflyer:current:endless:v1
+  variant: 'endless'
+  speed: Speed
   seed: number
-  x: number                        // distance flown (world units)
-  y: number; vy: number            // craft position and vertical speed
-  score: number; crystals: number; streak: number
-  shield: boolean; slowMs: number
-  level: number; checkpoint: number; lives: number  // levels only
-  taken: number[]                  // pick-ups collected in the current window
+  x: number                        // distance flown (world units = metres)
+  y: number; vy: number            // firefly position and vertical speed (y down)
+  drops: number                    // glow drops collected
+  taken: number[]                  // ids of drops collected near the firefly
+  score: number
   ticks: number
-  over: boolean; won: boolean
+  over: boolean
 }
 
-newRun(variant, seed, options) → FlyerRun
-step(run, holding: boolean) → { run, events: FlyerEvent[] }  // one fixed 1/60 s physics step
+newRun(seed, speed) → FlyerRun
+step(run, holding) → { run, collected: Drop[], crashed: boolean }   // one fixed 1/60 s step
 ```
 
-- `step` is the only rule function (thrust, gravity, scrolling, collision, pick-ups,
-  checkpoints). Fixed time step → the same inputs give the same flight on every device.
-- Collision: the craft is a circle (or two circles for a longer craft) against the cave
-  curves sampled at the craft's x range, and against obstacle shapes (triangles / circles).
-- A **bot** (`logic/bot.ts`, tests only) holds and releases to follow the gap centre; it
-  checks that the generator never builds an impossible passage at any speed.
+- `step` is the only rule function (lift, gravity, scrolling, collision, drops).
+- Collision: the firefly is a circle; walls are sampled across its width, roots and rocks are
+  triangles, webs circles.
+- A **bot** (`logic/bot.ts`, tests only) looks ahead and holds or lets go to follow the free
+  corridor; it checks that the generator never builds an impossible passage.
 
 ## 4. Loop (`useFlyerLoop.ts`)
 
 - One `requestAnimationFrame` loop; time accumulates and `step` runs at a fixed 60 Hz
-  (several steps per frame on slow frames, at most 250 ms of catch-up). The renderer
-  interpolates between the last two states, so 90/120 Hz screens stay smooth.
-- **Pauses automatically** on hidden page, blur, dialogs and a second finger (same rules
-  as Snake and Bubbles). Continuing shows "Ready – touch to fly"; the cave never moves
-  without the player.
-- Saved on every pause, every checkpoint and when leaving (not per frame).
+  (catch-up limited to 250 ms). The renderer interpolates between the last two states.
+- **Pauses automatically** on hidden page, blur, dialogs and a second finger (as Snake).
+  Continuing shows "Touch to fly"; the grotto never moves without the player.
+- Saved on every pause and when leaving (not per frame); a crash clears the save.
 
-## 5. Rendering
+## 5. Rendering – theme *Firefly grotto*
 
-- **Canvas 2D** for the field (see *Risks*), sized to the device pixel ratio; HUD (distance,
-  best, crystals, pause) in the DOM above it.
-- Layers: far backdrop and mid parallax layer pre-rendered once into offscreen canvases and
-  scrolled; the cave walls drawn as filled paths per frame; obstacles, pick-ups and the
-  craft on top; particles (exhaust trail, crystal sparkle, crash burst) via
-  `core/particles.ts`.
-- **Landscape and portrait:** the field keeps an aspect of about 16:10 in landscape; in
-  portrait it fills the width with a taller cave (more reaction time). Not locked to an
-  orientation.
-- Crash: a short burst and a screen shake (no flashing: at most 2 flashes, ≤ 3 per second –
-  WCAG 2.3.1); with reduced motion no shake, no parallax, a simple fade.
-- The look depends on the chosen theme (see *Themes*).
+- Canvas 2D, device pixel ratio up to 2. HUD (score, drops, best) as an overlay in the DOM.
+- **Portrait and landscape:** the field fills the free space with an aspect between 3:4 and
+  2:1; the world is always 10 units high, so landscape shows more of the way ahead.
+- Look: a cosy, dark green grotto. Back layer: dim silhouettes of roots and stalactites
+  (parallax 0.25); middle layer: tiny glowing mushrooms and spores (parallax 0.55). Walls of
+  dark earth with a bright moss rim, moss tufts and grass on the floor, small hanging roots on
+  the ceiling. Obstacles: tangled roots, mossy rocks, silvery spider webs.
+- The **firefly** is the main light: a warm amber glow around it (additive gradient), wings
+  that flutter, a short light trail. Glow drops pulse softly in pale cyan.
+- Readability first: walls and obstacles keep a clear bright rim everywhere, not only in the
+  firefly's light.
+- Crash: a burst of sparks and a short shake (no flashing – WCAG 2.3.1). Reduced motion: no
+  shake, no flutter, no pulse, no trail.
 
 ## 6. Input
 
 - **Touch / mouse:** press anywhere on the field = hold, release = let go. `touch-action:
-  none` on the field while flying. The pause button in the HUD is excluded.
+  none` on the field.
 - **Keyboard:** Space or ↑ hold to rise; P / Escape pause.
-- Multi-touch guard as in every game: a second finger pauses instead of counting as input.
+- Multi-touch guard: a second finger pauses instead of counting as input.
 
 ## 7. UI
 
-- **Lobby** (`/caveflyer/`): modes with best distance/score, speed picker, *Continue* when a
-  run is saved, level map for `levels`, short how-to.
-- **Play:** HUD (distance, crystals, best, pause), field, "Hold to rise, let go to sink" hint
-  until the first touch.
-- **Result:** distance, crystals, score, new best, *Fly again*, share link (as Snake).
+- **Lobby** (`/caveflyer/`): one mode with best score (and its speed), speed picker,
+  *Continue* when a run is saved, how-to.
+- **Play:** field with HUD overlay, "Hold to rise, let go to sink" until the first touch.
+- **Result:** score, distance, glow drops, best, *Fly again*, share link.
 
 ## 8. Accessibility
 
-- **Calm speed** (half speed, wider cave) and an **assist** setting: one free shield per run
-  and a larger safety margin – for players with motor impairments or slow reactions.
-- Can always be paused (WCAG 2.2.2); starts only on the player's touch.
-- Craft, walls, obstacles and pick-ups differ in brightness and shape, not only in colour.
-- Screen readers: the result and the lobby are fully accessible; `ACCESSIBILITY.md` states
-  honestly that the flight itself is not usable with a screen reader (as for Snake's
-  real-time modes).
+- The calm speed (65 %, wider gap) for players with slow reactions; the game can always be
+  paused (WCAG 2.2.2) and starts only on the player's touch.
+- Firefly, walls, obstacles and drops differ in brightness and shape, not only colour.
+- `ACCESSIBILITY.md` states honestly that the flight itself is not usable with a screen
+  reader; the lobby, the result and the settings are.
 
 ## 9. App integration
 
-- `src/games/caveflyer/` with `index.ts`, `routes.ts`, `module.ts`, `i18n.ts`, `i18n.de.ts`,
-  `settings.ts`, `options.ts`, `store.ts`, `Logo.vue`, `FlyerLobby.vue`, `FlyerPlay.vue`,
-  `FlyerField.vue` (canvas), `FlyerRules.vue`, `useFlyerLoop.ts`,
-  `logic/{cave,engine,bot,types}.ts`.
-- Register in `src/games/modules.ts`, both text catalogues, accent colour `--game-<slug>`
-  (light and dark), backdrop motif, logo, OG images, SEO texts ("13 more" → "14 more"…),
-  docs (`docs/games/<slug>.md`, README, CHANGELOG, `ACCESSIBILITY.md`), this plan in
-  `plan/README.md`.
+- `src/games/caveflyer/` – `index.ts`, `routes.ts`, `module.ts`, `i18n.ts`, `i18n.de.ts`,
+  `settings.ts`, `speeds.ts`, `store.ts`, `Logo.vue`, `FlyerLobby.vue`, `FlyerPlay.vue`,
+  `FlyerPlayRoute.vue`, `FlyerField.vue`, `FlyerRules.vue`, `FlyerSettings.vue`,
+  `useFlyerLoop.ts`, `render.ts`, `logic/{cave,engine,bot,types}.ts`.
+- Register in `src/games/modules.ts`, both text catalogues, accent colour `--game-caveflyer`
+  (light and dark), backdrop motif, logo, OG images, SEO texts ("14 more" → "15 more"),
+  docs, e2e page list, this plan in `plan/README.md`.
 - Lazy chunk; the start bundle only grows by descriptor, logo and texts.
 
 ## 10. Tests
 
-- **Cave:** same seed → same segments; random access equals sequential generation; gap never
-  below the minimum; centre change per segment within the climb/dive limit; obstacles leave
-  a passage; pick-ups inside the corridor.
-- **Engine:** thrust/gravity and clamping, collision with ceiling, floor and each obstacle
-  shape, shield bounce, slow-mo, crystal streaks, checkpoints and lives (levels), score.
-- **Bot:** flies 5 km at every speed without crashing (seeds 1 … 50) – the fairness check.
-- **Loop** (fake timers, stubbed `requestAnimationFrame`): fixed steps independent of the
-  frame rate, catch-up limit, pause rules, saves on pause.
-- **Components:** HUD, start hint, result dialog, keyboard control.
-- **E2E** (desktop and mobile, with axe): start, fly a few seconds with Space, pause,
-  reload and continue, crash, result dialog.
+- **Cave:** same seed → same cave; gap never below the minimum; obstacles leave a passage;
+  drops never inside an obstacle or a wall.
+- **Engine:** lift/gravity and clamping, crash on ceiling, floor and each obstacle kind,
+  collecting a drop once, score, same inputs → same run, `parseRun`.
+- **Bot:** flies 2 km at every speed without crashing (several seeds) – the fairness check.
+- **Loop** (stubbed `requestAnimationFrame`): fixed steps independent of the frame rate,
+  catch-up limit, pause.
+- **Components:** lobby, play view (start note, pause, keyboard), result.
+- **E2E:** the lobby and play page in the page list (with axe).
 
 ## 11. Order of work
 
 1. Cave generator and engine with tests, bot fairness test.
-2. Loop, input and a plain canvas renderer – **tune the feel on a real phone**.
-3. Theme artwork: craft, walls, parallax, pick-ups, particles; reduced motion.
-4. Lobby, play view, result, settings, texts; levels mode.
-5. Logo, backdrop, accent colour, OG images, SEO, docs, accessibility pass, e2e.
+2. Loop, input and the canvas renderer.
+3. Lobby, play view, result, settings, texts.
+4. Logo, backdrop, accent colour, OG images, SEO, docs, accessibility pass.
 
-## Themes (proposal – one to be chosen)
+## Decisions
 
-Bubbles already has a space / neon look, so a different mood keeps the games apart.
-
-| # | Theme | Craft | Cave and obstacles | Pick-ups | Mood / colours |
-| - | ----- | ----- | ------------------ | -------- | -------------- |
-| 1 | **Deep sea** | small submarine with a headlight cone and a bubble trail | rock walls with corals and kelp; jellyfish and anglerfish lights as obstacles | pearls; shield = air bubble | dark teal to black, bioluminescent cyan and magenta; "hold = buoyancy" fits the physics |
-| 2 | **Crystal cave** | mining drone with a lantern | violet rock, glowing crystal clusters as stalactites, dripping water | gems; shield = crystal shell | deep violet and ice blue, light comes from the crystals and the lantern |
-| 3 | **Lava mine** | steampunk ornithopter with flapping wings | basalt walls, glowing lava veins and a lava lake below, old mine beams | gold nuggets; shield = brass dome | black, orange and gold, heat shimmer; dramatic, warm |
-| 4 | **Firefly grotto** | a firefly whose glow is the only light | roots, mushrooms, moss, hanging vines; spider webs as obstacles | dew drops; shield = leaf | cosy, dark green and amber; calm, also good for the *Calm* speed |
-| 5 | **Paper cave** | origami paper plane | layered cut-paper walls with soft shadows (parallax depth), paper stalactites | paper stars | light, pastel; the only bright theme – works especially well in the light app theme |
-
-Recommendation: **1 (Deep sea)** – clearly different from Bubbles, the rise-and-sink
-physics reads naturally as buoyancy, bioluminescence gives strong contrast for readability,
-and the name can follow the theme (e.g. *Deep Dive*). Alternative: **5 (Paper cave)** for a
-light, friendly look that stands out among all 18 games.
-
-## Open questions
-
-1. **Theme** – one of the five above (or a mix, e.g. deep sea as the default with a second
-   theme unlocked later).
-2. **Name** – follows the theme (*Deep Dive*, *Crystal Run*, *Paper Flight*, …); "Cave
-   Flyer" as a neutral fallback. A look into TMview / DPMA before the release (not a legal
-   check).
-3. **Modes** – `endless` + `levels` from the start, `daily` later with plan 19?
-4. **Pick-ups** – all three, or crystals only for a purer game?
-5. **Orientation** – portrait-first like all games (taller cave), or also a landscape layout?
+1. **Theme:** firefly grotto (the five proposals were deep sea, crystal cave, lava mine,
+   firefly grotto and paper cave).
+2. **Name:** "Cave Flyer" in both languages, a neutral, descriptive name. A look into
+   TMview / DPMA before the release is still advised (not a legal check).
+3. **Modes:** only `endless` to begin with; levels or a daily cave may follow.
+4. **Pick-ups:** only simple collectables for points (glow drops), no shield or slow motion.
+5. **Orientation:** portrait and landscape.

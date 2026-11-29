@@ -6,6 +6,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cave Flyer** – the 19th game, a one-button cave flight: hold to rise, let go to sink and
+  guide a firefly through an endless, winding grotto; dodge hanging roots, mossy rocks and
+  spider webs and collect glow drops. Seeded, always passable caves (checked by a bot in the
+  tests), three speeds including a calm one, portrait and landscape, a canvas renderer with
+  parallax, moss, glowing mushrooms and the firefly's warm light. Plan 24.
+- **Bubbles hold slot:** put the current bubble aside on the left and take it back later (tap
+  the slot or press C); a held bubble stays through shots and is saved with the run.
+- **Bubbles reload animation:** after a shot the next orb slides from the pod into the chamber,
+  the chamber ring flashes and a new orb pops into the pod.
+- **Bubbles goal feedback:** a progress bar under the goal, and every step towards it flashes
+  the panel, makes the count jump and shows the gain ("+3"); reaching the goal flashes green.
+
 ### Changed
 
 - **Bubbles controls:** aiming works like a slingshot – press, pull down to aim (the shot goes
@@ -13,15 +27,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Bubbles:** fewer specials – a nova mine every 12 hits in a row (was 8), a prism orb for 14
   bubbles in one shot (was 10), fewer asteroids in Endless and in the levels.
 - **Bubbles:** the colour goal counts fallen bubbles too ("Bring down 5 green bubbles").
-
-### Added
-
-- **Bubbles hold slot:** put the current bubble aside on the left and take it back later (tap
-  the slot or press C); a held bubble stays through shots and is saved with the run.
-- **Bubbles reload animation:** after a shot the next orb slides from the pod into the chamber,
-  the chamber ring flashes and a new orb pops into the pod.
-- **Bubbles goal feedback:** a progress bar under the goal, and every step towards it flashes
-  the panel, makes the count jump and shows the gain ("+3"); reaching the goal flashes green.
 
 ## [0.15.0] – 2026-11-28
 
