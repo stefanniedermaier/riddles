@@ -30,6 +30,18 @@ let layer: ParticleLayer | null = null
 let observer: ResizeObserver | null = null
 let lastView: Omit<SceneView, 'width' | 'height'> | null = null
 
+/**
+ * Pixel density of the canvas: up to 2, lowered once to `LOW_DPR` when frames come too slowly
+ * on average (a slow phone) – the soft, painted look survives a lower resolution better than
+ * a stuttering flight. Measured between frames, as the canvas is rastered after `draw`.
+ */
+const LOW_DPR = 1.25
+const SLOW_FRAME_MS = 22
+let maxDpr = 2
+let frameMs = 16.7
+let frames = 0
+let lastFrame = 0
+
 function layout(): void {
   const el = wrap.value
   if (!el) return
@@ -43,7 +55,7 @@ function layout(): void {
   size.value = { width: Math.floor(width), height: Math.floor(height) }
   const c = canvas.value
   if (c) {
-    const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
+    const dpr = Math.min(maxDpr, globalThis.devicePixelRatio || 1)
     c.width = Math.max(1, Math.round(size.value.width * dpr))
     c.height = Math.max(1, Math.round(size.value.height * dpr))
     ctx = typeof c.getContext === 'function' ? c.getContext('2d') : null
@@ -59,6 +71,17 @@ function draw(view: Omit<SceneView, 'width' | 'height'>): void {
   lastView = view
   if (!ctx || size.value.width === 0) return
   drawScene(ctx, { ...view, width: size.value.width, height: size.value.height })
+  // Moving average of the time between frames; gaps (pauses, a hidden tab) do not count.
+  const now = performance.now()
+  const gap = now - lastFrame
+  lastFrame = now
+  if (gap > 0 && gap < 100) {
+    frameMs += (gap - frameMs) * 0.03
+    if (++frames > 120 && frameMs > SLOW_FRAME_MS && maxDpr > LOW_DPR) {
+      maxDpr = LOW_DPR
+      layout()
+    }
+  }
 }
 
 /** Screen position (CSS px in the field) of a world point, for particles. */
@@ -70,8 +93,10 @@ function toScreen(worldX: number, worldY: number, firefly: number): { x: number;
 /** Sparks where a drop was collected. */
 function sparkle(worldX: number, worldY: number, firefly: number): void {
   const at = toScreen(worldX, worldY, firefly)
-  layer?.spawn(
-    Array.from({ length: 7 }, () => ({
+  layer?.spawn([
+    { shape: 'ring' as const, x: at.x, y: at.y, size: 22, life: 0.45, color: 'rgba(160, 245, 255, 0.9)' },
+    { shape: 'star' as const, x: at.x, y: at.y, size: 7, life: 0.4, spin: 4, color: '#ffffff' },
+    ...Array.from({ length: 7 }, () => ({
       shape: 'spark' as const,
       x: at.x,
       y: at.y,
@@ -80,9 +105,9 @@ function sparkle(worldX: number, worldY: number, firefly: number): void {
       drag: 0.2,
       size: rand(1.5, 3),
       life: rand(0.35, 0.6),
-      color: Math.random() < 0.5 ? '#e6fffa' : '#7fffe0',
+      color: Math.random() < 0.5 ? '#effcff' : '#8ff3ff',
     })),
-  )
+  ])
 }
 
 /** A burst of light where the firefly crashed. */
@@ -102,7 +127,7 @@ function burst(worldX: number, worldY: number): void {
         drag: 0.25,
         size: rand(2, 4),
         life: rand(0.5, 0.9),
-        color: ['#ffe08a', '#eaff7c', '#ffb347', '#fff6d6'][Math.floor(Math.random() * 4)]!,
+        color: ['#e6f46a', '#fbffdc', '#8ff3ff', '#cfe9ff'][Math.floor(Math.random() * 4)]!,
       }
     }),
   )
@@ -172,6 +197,7 @@ defineExpose({ draw, sparkle, burst })
     >
       <canvas ref="canvas" class="flyer-field__canvas" />
       <canvas ref="sparks" class="flyer-field__sparks" aria-hidden="true" />
+      <div class="flyer-field__vignette" aria-hidden="true" />
       <slot />
     </div>
   </div>
@@ -190,13 +216,19 @@ defineExpose({ draw, sparkle, burst })
 .flyer-field {
   position: relative;
   overflow: hidden;
-  border: 2px solid #2f5a3a;
+  border: 2px solid #2b4a68;
   border-radius: var(--radius-md, 12px);
-  background: #06100c;
+  /* The grotto's night sky with distant glows: CSS, composited for free behind the canvas. */
+  background:
+    radial-gradient(ellipse 40% 45% at 18% 35%, rgb(120 200 240 / 16%), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 62% 60%, rgb(150 130 230 / 13%), transparent 70%),
+    radial-gradient(ellipse 30% 35% at 88% 30%, rgb(100 220 200 / 12%), transparent 70%),
+    linear-gradient(#16304a, #0e2034 55%, #0b1826);
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 50%),
-    0 0 22px rgb(127 211 106 / 18%),
-    0 10px 28px rgb(0 0 0 / 40%);
+    0 0 0 1px rgb(0 0 0 / 55%),
+    inset 0 0 0 1px rgb(170 225 255 / 12%),
+    0 0 24px rgb(120 190 235 / 22%),
+    0 12px 30px rgb(0 0 0 / 45%);
   cursor: pointer;
   touch-action: none;
 }
@@ -210,6 +242,13 @@ defineExpose({ draw, sparkle, burst })
 }
 
 .flyer-field__sparks {
+  pointer-events: none;
+}
+
+.flyer-field__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(2 6 12 / 55%));
   pointer-events: none;
 }
 </style>

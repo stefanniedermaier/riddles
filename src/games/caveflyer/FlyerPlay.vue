@@ -364,11 +364,20 @@ onBeforeUnmount(() => {
     <GameBackdrop game="caveflyer" />
     <FlyerField ref="field" @hold="onHold" @release="onRelease" @multitouch="pause">
       <div class="hud" aria-hidden="true">
-        <span class="hud__score tabular">{{ formatNumber(hud.score) }}</span>
-        <span class="hud__chip tabular">
-          <i class="hud__drop" />{{ formatNumber(hud.drops) }}
+        <span class="hud__panel hud__panel--score">
+          <small>{{ t('common.score') }}</small>
+          <strong class="tabular">{{ formatNumber(hud.score) }}</strong>
         </span>
-        <span class="hud__chip tabular">{{ t('caveflyer.play.best') }} {{ formatNumber(bestScore) }}</span>
+        <span class="hud__panel">
+          <small>{{ t('caveflyer.play.drops') }}</small>
+          <strong class="tabular">
+            <svg class="hud__drop" viewBox="-6 -10 12 16"><path d="M0 -9 C2 -5 5 -2 5 1 A5 5 0 0 1 -5 1 C-5 -2 -2 -5 0 -9 Z" /></svg>{{ formatNumber(hud.drops) }}
+          </strong>
+        </span>
+        <span class="hud__panel">
+          <small>{{ t('caveflyer.play.best') }}</small>
+          <strong class="tabular">{{ formatNumber(bestScore) }}</strong>
+        </span>
       </div>
       <p v-if="waiting && !crashing && result === null" class="field-note">
         <span>{{ hud.metres === 0 && hud.drops === 0 ? t('caveflyer.play.start') : t('caveflyer.play.resume') }}</span>
@@ -459,36 +468,61 @@ onBeforeUnmount(() => {
   left: var(--space-2);
   right: var(--space-2);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   pointer-events: none;
-  color: #f4ffe9;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+  color: #eef7ff;
 }
 
-.hud__score {
+/* Small plaques of dark glass with a pale rim, like the lit edges in the grotto. */
+.hud__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.2em;
+  padding: 3px 10px 4px;
+  border: 1px solid rgb(170 225 255 / 35%);
+  border-radius: 10px;
+  background: linear-gradient(rgb(18 38 60 / 78%), rgb(6 14 24 / 78%));
+  box-shadow:
+    inset 0 1px 0 rgb(200 235 255 / 18%),
+    0 2px 8px rgb(0 0 0 / 45%);
+}
+
+.hud__panel--score {
   margin-right: auto;
-  font-size: var(--text-xl);
-  font-weight: 800;
+  align-items: flex-start;
 }
 
-.hud__chip {
+.hud__panel small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8fc4e6;
+}
+
+.hud__panel strong {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgb(6 16 12 / 60%);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  gap: 5px;
+  font-size: var(--text-md);
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 0 10px rgb(143 243 255 / 35%);
+}
+
+.hud__panel--score strong {
+  font-size: var(--text-xl);
+  color: #f4ffd0;
+  text-shadow: 0 0 12px rgb(230 244 106 / 45%);
 }
 
 .hud__drop {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #e6fffa;
-  box-shadow: 0 0 6px 2px rgb(120 255 225 / 70%);
+  width: 10px;
+  height: 14px;
+  fill: #8ff3ff;
+  filter: drop-shadow(0 0 4px rgb(143 243 255 / 80%));
 }
 
 /* Start / paused note in the lower part of the field; touches go through to the field. */
@@ -505,9 +539,12 @@ onBeforeUnmount(() => {
 .field-note span {
   max-width: 20em;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm, 8px);
-  background: rgb(6 16 12 / 82%);
-  box-shadow: 0 0 16px rgb(255 205 110 / 25%);
+  border: 1px solid rgb(170 225 255 / 40%);
+  border-radius: 12px;
+  background: linear-gradient(rgb(18 38 60 / 88%), rgb(6 14 24 / 88%));
+  box-shadow:
+    inset 0 1px 0 rgb(200 235 255 / 18%),
+    0 0 18px rgb(230 244 106 / 22%);
   color: #fff6d6;
   font-weight: 700;
   text-align: center;

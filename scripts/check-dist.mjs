@@ -23,10 +23,10 @@ const BUDGET_KB = {
   /**
    * All JavaScript and CSS, including lazily loaded games (precached for offline use).
    * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17), and to
-   * 385 kB for Bubbles (plan 23, about 21 kB with its sci-fi scene), and to 395 kB for
-   * Cave Flyer (plan 24, about 10 kB with its canvas renderer).
+   * 385 kB for Bubbles (plan 23, about 21 kB with its sci-fi scene), and to 400 kB for
+   * Cave Flyer (plan 24, about 14 kB with its hand-inked canvas renderer).
    */
-  total: 395,
+  total: 400,
 }
 
 const dist = process.argv[2] ?? 'dist'

@@ -182,3 +182,13 @@ step(run, holding) → { run, collected: Drop[], crashed: boolean }   // one fix
 3. **Modes:** only `endless` to begin with; levels or a daily cave may follow.
 4. **Pick-ups:** only simple collectables for points (glow drops), no shield or slow motion.
 5. **Orientation:** portrait and landscape.
+
+## Notes on the implementation
+
+- **Look (revised):** instead of the first green grotto, a friendly, hand-inked look in deep
+  blues – misty parallax layers, light shafts, rim-lit ink walls, thorny brambles, crystal
+  stalagmites and a round firefly with big eyes and a yellow-green lantern (the accent colour).
+  Only the mood is inspired by atmospheric hand-drawn platformers; shapes and the character
+  are original.
+- **Performance:** sky and vignette are CSS, glows are cached sprites, grass and stones are
+  batched; the canvas lowers its pixel density once if frames come slowly.
