@@ -132,7 +132,7 @@ describe('Bubbles views', () => {
     wrapper.unmount()
   })
 
-  it('board: a drag aims and a release shoots; dragging below the shooter cancels', async () => {
+  it('board: pulling down aims away from the pull and a release shoots; pushing back up cancels', async () => {
     const run = newRun('endless', 3)
     const wrapper = mount(BubblesBoard, {
       props: {
@@ -141,6 +141,7 @@ describe('Bubbles views', () => {
         marked: [],
         current: run.current,
         next: run.next,
+        held: null,
         symbols: true,
         aimMode: 'full' as const,
         showAim: false,
@@ -158,20 +159,36 @@ describe('Bubbles views', () => {
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 90, height: 140, right: 90, bottom: 140, x: 0, y: 0, toJSON: () => ({}) })
     const pointer = (type: string, x: number, y: number) =>
       new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, bubbles: true })
-    wrapper.find('.bubbles-board').element.dispatchEvent(pointer('pointerdown', 20, 60))
+    // A press alone does not shoot.
+    wrapper.find('.bubbles-board').element.dispatchEvent(pointer('pointerdown', 40, 60))
+    window.dispatchEvent(pointer('pointerup', 40, 60))
+    expect(wrapper.emitted('shoot')).toBeUndefined()
+
+    // Pull down and to the right: the shot goes up and to the left.
+    wrapper.find('.bubbles-board').element.dispatchEvent(pointer('pointerdown', 40, 60))
+    window.dispatchEvent(pointer('pointermove', 50, 70))
     await flushPromises()
     expect(wrapper.find('.aim__beam').exists()).toBe(true)
     expect(wrapper.find('.aim__ghost').exists()).toBe(true)
-    window.dispatchEvent(pointer('pointerup', 20, 60))
+    window.dispatchEvent(pointer('pointerup', 50, 70))
     expect(wrapper.emitted('shoot')).toHaveLength(1)
     const angle = wrapper.emitted('shoot')![0]![0] as number
     expect(angle).toBeGreaterThan(90)
 
-    // Down, then back below the shooter: no shot.
+    // Down, then back up above the press point: no shot.
     wrapper.find('.bubbles-board').element.dispatchEvent(pointer('pointerdown', 60, 60))
-    window.dispatchEvent(pointer('pointermove', 60, 139))
-    window.dispatchEvent(pointer('pointerup', 60, 139))
+    window.dispatchEvent(pointer('pointermove', 60, 80))
+    window.dispatchEvent(pointer('pointermove', 60, 50))
+    await flushPromises()
+    expect(wrapper.find('.aim__beam').exists()).toBe(false)
+    window.dispatchEvent(pointer('pointerup', 60, 50))
     expect(wrapper.emitted('shoot')).toHaveLength(1)
+
+    // The hold slot is a button.
+    const holdButton = wrapper.find('button[aria-label^="Hold slot empty"]')
+    expect(holdButton.exists()).toBe(true)
+    await holdButton.trigger('click')
+    expect(wrapper.emitted('hold')).toHaveLength(1)
     wrapper.unmount()
   })
 })

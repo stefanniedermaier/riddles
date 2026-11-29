@@ -46,15 +46,15 @@ export const en = {
   goals: {
     clear: 'Clear the field',
     free: 'Bring down the marked bubbles',
-    color: 'Pop {count} {color} bubbles',
+    color: 'Bring down {count} {color} bubbles',
     score: 'Score {target} points',
   },
   lobby: {
     howToTitle: 'How to play',
     howTo:
-      'Drag on the field to aim and let go to shoot. The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
+      'Press on the field and pull down to aim – like a slingshot, the bubble flies the opposite way. Let go to shoot; push back up to cancel. The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
     howToModes:
-      'Tap the next bubble to swap it. In Endless a new row comes in after a few misses, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
+      'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
     howToSpecials:
       'Hit after hit earns a nova mine, a big drop a prism orb that takes the colour it touches most. Asteroids never pop – bring them down.',
     speed: 'Speed against the clock',
@@ -83,10 +83,13 @@ export const en = {
     current: 'Current bubble: {bubble}',
     next: 'Next bubble: {bubble} – tap to swap',
     swap: 'Swap bubbles',
+    holdLabel: 'HOLD',
+    holdEmpty: 'Hold slot empty – tap to put the current bubble aside for later',
+    held: 'Held bubble: {bubble} – tap to swap',
     aim: 'Aim: {angle}°',
     combo: 'Combo ×{n}',
-    hint: 'Drag to aim, let go to shoot',
-    keys: 'Arrow keys aim, Space shoots, X swaps',
+    hint: 'Pull down to aim, let go to shoot',
+    keys: 'Arrow keys aim, Space shoots, X swaps, C holds',
     resume: 'Paused – tap to continue',
     start: 'The clock starts with your first shot',
     summary: '{popped} popped, {fallen} fell. {left} bubbles left.',

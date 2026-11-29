@@ -48,15 +48,15 @@ export const de: Messages<typeof en> = {
   goals: {
     clear: 'Räume das Feld ab',
     free: 'Hol die markierten Kugeln herunter',
-    color: 'Lass {count} {color} Kugeln platzen',
+    color: 'Hol {count} {color} Kugeln herunter',
     score: 'Erreiche {target} Punkte',
   },
   lobby: {
     howToTitle: 'So wird gespielt',
     howTo:
-      'Zieh auf dem Feld, um zu zielen, und lass los, um zu schießen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
+      'Drück auf das Feld und zieh nach unten, um zu zielen – wie bei einer Schleuder fliegt die Kugel in die Gegenrichtung. Lass los, um zu schießen; zieh wieder nach oben, um abzubrechen. Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
     howToModes:
-      'Tippe auf die nächste Kugel, um zu tauschen. In Endlos kommt nach einigen Fehlschüssen eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
+      'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
       'Treffer in Folge bringen eine Nova-Mine, ein großer Absturz eine Prisma-Kugel, die die Farbe annimmt, die sie am meisten berührt. Asteroiden platzen nie – hol sie herunter.',
     speed: 'Tempo gegen die Uhr',
@@ -85,10 +85,13 @@ export const de: Messages<typeof en> = {
     current: 'Aktuelle Kugel: {bubble}',
     next: 'Nächste Kugel: {bubble} – tippen zum Tauschen',
     swap: 'Kugeln tauschen',
+    holdLabel: 'LAGER',
+    holdEmpty: 'Lager leer – tippen, um die aktuelle Kugel für später zurückzulegen',
+    held: 'Gelagerte Kugel: {bubble} – tippen zum Tauschen',
     aim: 'Ziel: {angle}°',
     combo: 'Kombo ×{n}',
-    hint: 'Ziehen zum Zielen, loslassen zum Schießen',
-    keys: 'Pfeiltasten zielen, Leertaste schießt, X tauscht',
+    hint: 'Nach unten ziehen zum Zielen, loslassen zum Schießen',
+    keys: 'Pfeiltasten zielen, Leertaste schießt, X tauscht, C lagert',
     resume: 'Pause – tippen zum Weiterspielen',
     start: 'Die Uhr startet mit dem ersten Schuss',
     summary: '{popped} geplatzt, {fallen} gefallen. Noch {left} Kugeln.',

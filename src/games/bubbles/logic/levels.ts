@@ -32,7 +32,7 @@ const MIN_SHOTS = 8
 
 export const colorsFor = (level: number): number => (level <= 4 ? 3 : level <= 12 ? 4 : level <= 30 ? 5 : 6)
 export const rowsFor = (level: number): number => 4 + Math.min(5, Math.floor(level / 5))
-export const stonesFor = (level: number): number => (level < 10 ? 0 : Math.min(6, Math.floor((level - 6) / 4)))
+export const stonesFor = (level: number): number => (level < 10 ? 0 : Math.min(4, Math.floor((level - 6) / 5)))
 export const goalFor = (level: number): GoalKind => GOAL_CYCLE[(level - 1) % GOAL_CYCLE.length]!
 
 /** Slack on top of the bot's shots: generous early on, tighter later. */
