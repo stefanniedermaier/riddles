@@ -263,10 +263,11 @@ async function shareResult(): Promise<void> {
     @close="emit('close')"
   >
     <div class="result" :class="[festive ? 'result--festive' : 'result--gloomy', { 'result--themed': theme }]">
+      <!-- The primary call-to-action colours (as "Play again"), square, flush in the corner. -->
       <AppButton
         v-if="share"
         class="result__share"
-        variant="ghost"
+        variant="primary"
         :icon="shareIcon"
         :label="t('share.result')"
         @click="shareResult"
@@ -445,16 +446,21 @@ async function shareResult(): Promise<void> {
 }
 
 /* Share: an icon button in the top right corner of the dialog. */
+/*
+ * Share: a square icon button in the primary call-to-action colours (the game's colour and
+ * the text colour on it, like "Play again"), flush in the top right corner of the panel.
+ * Positioned absolutely, so it never adds to the dialog's height.
+ */
 .result__share {
   position: absolute;
   z-index: 1;
-  /* Into the corner of the panel (it has padding all around); the tap area stays 44 px. */
   top: calc(-1 * var(--space-4));
   right: calc(-1 * var(--space-5));
-  padding: var(--space-3);
-  color: var(--color-accent);
+  width: 48px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0;
 }
-
 .result__value--highlight {
   color: var(--color-success);
 }
@@ -565,21 +571,6 @@ async function shareResult(): Promise<void> {
   z-index: 1;
   margin-top: 20px;
   margin-bottom: 30px;
-}
-
-/*
- * On the banner (any game colour, light skies and dark scenes alike) the share button sits on
- * a light disc with a dark icon and a thin dark ring: high contrast on every background.
- */
-.result--themed .result__share {
-  color: #1d2233;
-  background: radial-gradient(
-    circle,
-    rgb(255 255 255 / 95%) 0 16px,
-    rgb(20 24 40 / 30%) 16.5px 17.5px,
-    transparent 18px
-  );
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
 }
 
 /* Game over: the banner loses its colour, the cloud hangs in it. */
