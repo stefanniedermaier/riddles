@@ -263,19 +263,15 @@ async function shareResult(): Promise<void> {
     @close="emit('close')"
   >
     <div class="result" :class="[festive ? 'result--festive' : 'result--gloomy', { 'result--themed': theme }]">
-      <!-- Material 3 filled tonal icon button in the game's colour (48 px target, 40 px container). -->
-      <button
+      <!-- The primary call-to-action colours (as "Play again"), square, flush in the corner. -->
+      <AppButton
         v-if="share"
-        type="button"
         class="result__share"
-        :aria-label="t('share.result')"
-        :title="t('share.result')"
+        variant="primary"
+        :icon="shareIcon"
+        :label="t('share.result')"
         @click="shareResult"
-      >
-        <span class="result__share-container md-ripple-target">
-          <AppIcon :name="shareIcon" :size="24" />
-        </span>
-      </button>
+      />
       <div v-if="theme" class="result__band" aria-hidden="true">
         <span class="result__band-logo"><GameArt :game="gameId!" /></span>
         <span class="result__band-logo result__band-logo--small"><GameArt :game="gameId!" /></span>
@@ -451,61 +447,20 @@ async function shareResult(): Promise<void> {
 
 /* Share: an icon button in the top right corner of the dialog. */
 /*
- * Share: a Material 3 filled tonal icon button. The 48 px touch target is transparent; the
- * 40 px round container takes a light tone of the game's colour, the icon a dark one (the
- * other way round in the dark theme). Hover / press state layers and the ripple stay inside
- * the container (`md-ripple-target`, base.css) and use the icon colour.
+ * Share: a square icon button in the primary call-to-action colours (the game's colour and
+ * the text colour on it, like "Play again"), flush in the top right corner of the panel.
+ * Positioned absolutely, so it never adds to the dialog's height.
  */
 .result__share {
-  --share-tone: var(--result-game, var(--color-accent));
-
   position: absolute;
   z-index: 1;
-  /* Into the corner of the panel (it has padding all around). */
-  top: calc(-1 * var(--space-4) - 2px);
-  right: calc(-1 * var(--space-5) - 2px);
-  display: grid;
-  place-items: center;
+  top: calc(-1 * var(--space-4));
+  right: calc(-1 * var(--space-5));
   width: 48px;
+  min-height: 48px;
   height: 48px;
   padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
-
-.result__share:focus-visible {
-  outline: none;
-}
-
-.result__share-container {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--share-tone) 24%, #fff);
-  color: color-mix(in srgb, var(--share-tone) 55%, #000);
-  /* Lifted a little off the busy banner behind it. */
-  box-shadow: var(--elevation-1);
-}
-
-:root[data-theme='dark'] .result__share-container {
-  background: color-mix(in srgb, var(--share-tone) 38%, #17161d);
-  color: color-mix(in srgb, var(--share-tone) 25%, #fff);
-}
-
-/* Keyboard focus and press on the whole target show on the container. */
-.result__share:focus-visible .result__share-container {
-  outline: 3px solid var(--share-tone);
-  outline-offset: 2px;
-}
-
-.result__share:is(:focus-visible, :active) .result__share-container::after {
-  opacity: var(--state-pressed);
-}
-
 .result__value--highlight {
   color: var(--color-success);
 }
