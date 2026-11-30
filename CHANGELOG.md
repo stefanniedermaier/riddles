@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.2] – 2026-11-30
+
+Share the daily puzzle later and your personal records as an image; choose and sort the
+daily puzzles on the home screen.
+
 ### Added
 
 - **Share the daily puzzle later:** once today's puzzle is solved, its card in the game's menu
