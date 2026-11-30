@@ -52,16 +52,27 @@ Hazard details:
 - **Lava blob** (lava): a circle on a parabola from a pool in the floor, height and period
   seeded, the highest point always leaves `PASSAGE` below the ceiling; drawn with a short
   glowing trail. Timed by `flyerX` exactly like `spiderY`, so it stays deterministic.
-- **Falling icicle** (ice): hangs from the ceiling like a root. When the firefly comes within
-  a seeded trigger distance (about 1.5 s ahead at the current speed) it **wobbles** and drops
-  a few ice crumbs for 0.5 s, then falls straight down (accelerating), shatters on the floor
-  and leaves a short ice stub (a small rock). Its position is a pure function of the
-  firefly's x – like `spiderY` – so it stays deterministic and the bot can test it.
-  **Fair by construction:** the timing is chosen so that while the firefly passes the
-  icicle's x, its tip is still above a passage of at least `PASSAGE` near the floor – the
-  safe answer to a wobbling icicle is "go low". Some icicles do not fall (seeded) and then
-  count as roots. With reduced motion the warning is a still crack mark instead of the
-  wobble; the fall itself is gameplay and stays.
+- **Falling icicle** (ice): hangs from the ceiling like a root. Each icicle falls either
+  **early** or **late** (seeded, about half and half) – **never while the firefly passes**:
+  - **Early:** it wobbles and drops ice crumbs about 2 s before the firefly arrives, falls
+    (accelerating) and **sticks in the floor** as an ice spike at the latest 0.9 s before the
+    firefly reaches it. The way is **over it** – the spike leaves at least `PASSAGE` above.
+  - **Late:** it still hangs while the firefly passes and only wobbles and falls once the
+    firefly is past (at least 0.25 s after its hitbox has left the icicle's x) – it crashes
+    down behind the firefly. The way is **under it** – the hanging icicle leaves at least
+    `PASSAGE` below.
+  - The two answers differ: an icicle that wobbles ahead means "go over", a still hanging
+    one means "go under". In portrait the view ahead is short (about 1 s), so an early
+    icicle may already be falling or sticking in the floor when it scrolls in – the spike on
+    the floor is then the signal; landscape shows the whole fall.
+  - Its state (hanging, wobbling, falling, stuck) and position are a pure function of the
+    firefly's x – like `spiderY` – so it stays deterministic and the bot can test it. The
+    hitbox is the icicle's triangle wherever it is; while falling it is a moving triangle.
+  - The neighbour (slalom) rule treats an early icicle as a floor obstacle and a late one as
+    a ceiling obstacle.
+  - With reduced motion the early warning is a still crack mark at the ceiling instead of the
+    wobble, and late icicles do not visibly fall behind the firefly (they simply stay); the
+    early fall itself is gameplay and stays.
 - **Tree** (forest): a tall, narrow triangle from the ground; its rounded crown is part of the
   hitbox. Same passage rule as rocks.
 - **Branch** (forest): a twisted triangle reaching down from the canopy at the top edge.
@@ -152,7 +163,7 @@ windAt(seed, x)                   // + water curtains, spray, lava heat
   light sources that shine through the darkness (like the drops today); the forest is not
   brighter than the grotto, the moon only lights the sky.
 - **Reduced motion:** water curtains as still streaks, lava without bubbling, icicles warn
-  with a still crack mark instead of wobbling (the fall itself is gameplay and stays), owls do
+  with a still crack mark instead of wobbling (the early fall is gameplay and stays), owls do
   not turn or blink, no falling leaves, no parallax of the stars; the cross-fade stays (it is not motion).
 - No flashing (WCAG 2.3.1): lava glows steadily, blobs do not flash.
 
@@ -188,8 +199,10 @@ biomes in the same order. The generator version bump is required (golden test ov
   limited at cave mouths; no obstacle and no wind in a blend zone.
 - **New hazards:** pillar gap, lava blob highest point, trees and branches leave `PASSAGE`;
   collision for every new kind.
-- **Ice:** an icicle's position over the firefly's x (hanging, wobble, fall, stub); the
-  warning always starts before the fall; non-falling icicles keep their passage.
+- **Ice:** an icicle's state and position over the firefly's x; an early icicle sticks in the
+  floor ≥ 0.9 s before the firefly arrives and leaves `PASSAGE` above, a late one leaves
+  `PASSAGE` below and starts falling only ≥ 0.25 s after the firefly has passed – at every
+  speed; no icicle is ever moving at the firefly's x; both kinds occur.
 - **Forest:** soft sky clamps without crash; re-entry mouth reachable; the top band never
   stays free longer than 2 slots; owls and branches always leave `PASSAGE` below.
 - **Biome length:** `timeAt` agrees with summing the physics steps; every biome lasts 40 s
@@ -215,7 +228,7 @@ biomes in the same order. The generator version bump is required (golden test ov
 
 | Question | Decision |
 | --- | --- |
-| Biomes | Grotto, cavern, waterfalls, lava, night forest – plus an **ice cave with falling icicles**. |
+| Biomes | Grotto, cavern, waterfalls, lava, night forest – plus an **ice cave with falling icicles** that fall either early (fly over the spike) or late (fly under, it falls behind you). |
 | Order | **Random** per flight (seeded shuffle per round, never the same biome twice in a row). |
 | Forest sky | **Soft limit**; in return regular branches and owls at the top edge, so the top is never safe for long. |
 | Length | **40 seconds** per biome to start with (one constant, can be tuned). |
