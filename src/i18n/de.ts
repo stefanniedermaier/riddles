@@ -101,8 +101,10 @@ const de: Messages<typeof en> = {
     gameSettingsHint:
       'Wähle ein Spiel, um seine Optionen zu ändern. Du findest sie auch auf der Startseite jedes Spiels.',
     gamesHint:
-      'Zum Sortieren ziehen. Ausgeblendete Spiele behalten ihre Spielstände und Statistiken.',
+      'Zum Sortieren ziehen oder die Pfeile nutzen. Ausgeblendete Spiele behalten ihre Spielstände und Statistiken.',
     gameMove: '{game} verschieben (Pfeiltasten)',
+    gameMoveUp: '{game} nach oben',
+    gameMoveDown: '{game} nach unten',
     gameMoved: '{game} ist jetzt an Position {position}.',
     gameShow: '{game} anzeigen',
     hiddenGames: 'Ausgeblendete Spiele ({count})',

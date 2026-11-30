@@ -10,7 +10,8 @@ import SwitchControl from './SwitchControl.vue'
 
 /**
  * Settings list to enable/disable games and change their order by drag & drop
- * (pointer events on the handle – mouse and touch). Keyboard: arrow keys on the handle.
+ * (pointer events on the handle – mouse and touch), with the up/down buttons of each row
+ * (no dragging needed, WCAG 2.5.7) or with the arrow keys on the handle.
  *
  * Shown games are listed (and sorted) on top; hidden games move to a second list in a
  * collapsible section below – that keeps the list short. A hidden game keeps its place in
@@ -168,6 +169,20 @@ async function onHandleKey(event: KeyboardEvent, id: GameId): Promise<void> {
   listEl()?.querySelector<HTMLElement>(`[data-game="${id}"] .order__handle`)?.focus()
 }
 
+/** The up/down buttons: one step, announced; focus stays on a usable button of the row. */
+async function moveBy(id: GameId, delta: -1 | 1): Promise<void> {
+  const target = slotOf(id) + delta
+  if (target < 0 || target >= shownIds.value.length) return
+  moveToSlot(id, target)
+  announce(id)
+  await nextTick()
+  const row = listEl()?.querySelector<HTMLElement>(`[data-game="${id}"]`)
+  const atEdge = delta < 0 ? slotOf(id) === 0 : slotOf(id) === shownIds.value.length - 1
+  const keep = delta < 0 ? '.order__step--up' : '.order__step--down'
+  const other = delta < 0 ? '.order__step--down' : '.order__step--up'
+  row?.querySelector<HTMLElement>(atEdge ? other : keep)?.focus()
+}
+
 onBeforeUnmount(stopListening)
 
 function rowStyle(id: GameId): Record<string, string> | undefined {
@@ -199,6 +214,26 @@ function rowStyle(id: GameId): Record<string, string> | undefined {
         </button>
         <GameArt :game="game.id" class="order__art" />
         <span class="order__name">{{ t(`${game.id}.name`) }}</span>
+        <span class="order__steps">
+          <button
+            type="button"
+            class="order__step order__step--up"
+            :disabled="slotOf(game.id) === 0"
+            :aria-label="t('settings.gameMoveUp', { game: t(`${game.id}.name`) })"
+            @click="moveBy(game.id, -1)"
+          >
+            <AppIcon name="chevronUp" :size="20" />
+          </button>
+          <button
+            type="button"
+            class="order__step order__step--down"
+            :disabled="slotOf(game.id) === shownIds.length - 1"
+            :aria-label="t('settings.gameMoveDown', { game: t(`${game.id}.name`) })"
+            @click="moveBy(game.id, 1)"
+          >
+            <AppIcon name="chevronDown" :size="20" />
+          </button>
+        </span>
         <SwitchControl
           :model-value="isEnabled(game.id)"
           :disabled="isEnabled(game.id) && enabledCount <= 1"
@@ -219,6 +254,7 @@ function rowStyle(id: GameId): Record<string, string> | undefined {
           <span class="order__handle order__handle--none" aria-hidden="true" />
           <GameArt :game="game.id" class="order__art" />
           <span class="order__name">{{ t(`${game.id}.name`) }}</span>
+          <span class="order__steps order__steps--none" aria-hidden="true" />
           <SwitchControl
             :model-value="false"
             :aria-label="t('settings.gameShow', { game: t(`${game.id}.name`) })"
@@ -349,6 +385,46 @@ function rowStyle(id: GameId): Record<string, string> | undefined {
 .order__name {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order__steps {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Move up / down without dragging: 32 × 44 px targets (≥ 24 px, WCAG 2.5.8). */
+.order__steps--none {
+  width: 64px;
+}
+
+.order__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.order__step:disabled {
+  color: var(--color-text-muted);
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Narrow phones: the picture gives way to the name and the buttons. */
+@media (max-width: 359px) {
+  .order__row .order__art {
+    display: none;
+  }
 }
 </style>
