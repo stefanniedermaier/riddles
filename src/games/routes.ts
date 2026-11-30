@@ -64,6 +64,20 @@ export function standardRoutes(
   return routes
 }
 
+/**
+ * Router guard: `?new=` (and `?seed=` / `?daily=` with it) starts a new game and so replaces
+ * the saved one – it only counts when the app navigated there itself (lobby buttons, the
+ * daily, a challenge accepted in the lobby). Opened from outside – the first navigation of a
+ * page load, e.g. a link that the installed app captures – it leads to the game's lobby
+ * instead, which never discards a saved game. Returns the redirect, or `undefined` to go on.
+ */
+export function guardNewGameLink(to: RouteValues & Pick<RouteLocationNormalized, 'name'>, from: Pick<RouteLocationNormalized, 'matched'>): RouteLocationRaw | undefined {
+  // Only the start location (before the first navigation) has no matched records.
+  const initial = from.matched.length === 0
+  if (!initial || typeof to.name !== 'string' || !to.name.endsWith('-play') || to.query.new === undefined) return undefined
+  return { name: to.name.slice(0, -'-play'.length), replace: true }
+}
+
 /** The play route of a given puzzle (plan 19): `<id>-play?new=<variant>&seed=…`. */
 export const seededPlay =
   (id: string) =>
