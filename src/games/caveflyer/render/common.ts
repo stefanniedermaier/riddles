@@ -498,6 +498,14 @@ export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], top
     for (let i = 1; i < xs.length; i++) ctx.lineTo(xs[i]!, ys[i]!)
     ctx.stroke()
   }
+  // The hazards' outlines only inside the corridor: their bases hide in the walls (which cover
+  // them in the light), so stalactites end at the ceiling and stalagmites at the floor.
+  const corridor = new Path2D()
+  corridor.moveTo(xs[0]!, tops[0]!)
+  for (let i = 1; i < xs.length; i++) corridor.lineTo(xs[i]!, tops[i]!)
+  for (let i = xs.length - 1; i >= 0; i--) corridor.lineTo(xs[i]!, bottoms[i]!)
+  corridor.closePath()
+  ctx.clip(corridor)
   ctx.globalAlpha = 0.42
   ctx.lineWidth = Math.max(1, 0.045 * u)
   for (const hazard of f.hazards) ctx.stroke(hazard)
