@@ -117,7 +117,12 @@ const fmt = (status: GoalStatus, value: number) =>
                 :kind="status.goal.kind"
                 special="none"
               />
-              <ShapePiece v-else-if="status.goal.type === 'specials'" :kind="4" special="burst" />
+              <!-- Any special counts: a rocket, a rainbow ball and dynamite. -->
+              <span v-else-if="status.goal.type === 'specials'" class="goal__specials">
+                <span class="goal__special goal__special--rocket"><ShapePiece :kind="1" special="line-h" /></span>
+                <span class="goal__special goal__special--prism"><ShapePiece :kind="-1" special="prism" /></span>
+                <span class="goal__special goal__special--burst"><ShapePiece :kind="4" special="burst" /></span>
+              </span>
               <ShapePiece v-else-if="status.goal.type === 'items'" :kind="ITEM_KIND" special="none" />
               <ObstacleArt v-else-if="status.goal.type === 'targets'" :type="frost ? 'frost' : 'target'" />
               <ObstacleArt v-else-if="status.goal.type === 'crates'" type="crate" />
@@ -363,6 +368,35 @@ const fmt = (status: GoalStatus, value: number) =>
   height: 32px;
   color: var(--gold-deep);
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 18%));
+}
+
+.goal__specials {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.goal__special {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+}
+
+.goal__special--rocket {
+  top: -10%;
+  left: -18%;
+  transform: rotate(-12deg);
+}
+
+.goal__special--prism {
+  top: -10%;
+  right: -18%;
+}
+
+.goal__special--burst {
+  bottom: -14%;
+  left: 14%;
 }
 
 .goal__chain {
