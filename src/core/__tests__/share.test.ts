@@ -47,4 +47,37 @@ describe('challenge links', () => {
       kind: undefined,
     })
   })
+
+  it('carry the very same puzzle: seed, generator version, daily date and Cave Flyer extras (plan 19)', () => {
+    const url = challengeUrl({
+      game: 'caveflyer',
+      variant: 'endless',
+      result: '1,234',
+      kind: 'score',
+      seed: 0xffffffff,
+      version: 3,
+      daily: '2026-11-30',
+      distance: 812.4,
+      speed: 'fast',
+    })
+    expect(url).toBe(`${appUrl()}caveflyer/?challenge=endless&result=1%2C234&kind=score&seed=1z141z3&gv=3&daily=2026-11-30&d=812&speed=fast`)
+    const query = Object.fromEntries(new URL(url).searchParams)
+    expect(parseChallenge(query, ['endless', 'dark'])).toEqual({
+      variant: 'endless',
+      result: '1,234',
+      kind: 'score',
+      seed: 0xffffffff,
+      version: 3,
+      daily: '2026-11-30',
+      distance: 812,
+      speed: 'fast',
+    })
+  })
+
+  it('leave the seed out without a version, and drop broken extras', () => {
+    expect(challengeUrl({ game: 'links', variant: 'easy', seed: 42 })).toBe(`${appUrl()}links/?challenge=easy`)
+    const parsed = parseChallenge({ challenge: 'easy', seed: '16', gv: '1', daily: '2026-02-30', d: '-5', speed: 'Very fast' }, ['easy'])
+    expect(parsed).toEqual({ variant: 'easy', result: undefined, kind: undefined, seed: 42, version: 1 })
+    expect(parseChallenge({ challenge: 'easy', seed: 'zzzzzzzz', gv: '1' }, ['easy'])?.seed).toBeUndefined()
+  })
 })

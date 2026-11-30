@@ -15,7 +15,7 @@ import { diffCells, pushStep, revertStep } from '@/core/history'
 import { t } from '@/core/i18n'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
-import { DIFFICULTIES, saveSlot } from './index'
+import { descriptor, DIFFICULTIES, saveSlot } from './index'
 import { applyHint, getHint, type Hint } from './logic/hints'
 import type { LineRef } from './logic/lines'
 import {
@@ -53,9 +53,12 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty): Promise<NonogramSave> => {
-    const next = await nonogramPool.take(difficulty)
+  create: async (difficulty, seed): Promise<NonogramSave> => {
+    const next = await (seed === undefined ? nonogramPool.take(difficulty) : nonogramPool.make(difficulty, seed))
     return {
       puzzle: next,
       cells: new Array<CellMark>(next.width * next.height).fill(UNKNOWN),
@@ -412,7 +415,7 @@ session.init()
     :on-home="session.goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'nonogram', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="result && game ? { game: 'nonogram', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
     :subtitle="t('nonogram.result.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"

@@ -7,5 +7,5 @@ defineProps<PlayRouteProps>()
 </script>
 
 <template>
-  <CardGameView :game="solitaire" :new-game="newGame" />
+  <CardGameView :game="solitaire" :new-game="newGame" :seed="seed" :daily="daily" />
 </template>

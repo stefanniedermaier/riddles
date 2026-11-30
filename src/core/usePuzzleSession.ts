@@ -10,14 +10,18 @@
  *   (`markStarted` / `saveProgress`); saved again on leaving, when hidden and every 5 s;
  * - the stopwatch (pauses while the app is hidden);
  * - win → statistics, save cleared, result dialog after a short delay;
- * - Ctrl/⌘+Z → `onUndo`; timers started with `later` are cleared when leaving.
+ * - Ctrl/⌘+Z → `onUndo`; timers started with `later` are cleared when leaving;
+ * - shared puzzles and the daily (plan 19): `?new=<variant>&seed=<base 36>` starts that very
+ *   puzzle; a win of the daily puzzle is recorded for its day (`core/daily.ts`).
  */
 import { onBeforeUnmount, onMounted, ref, toRaw, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { GameId } from '@/games/types'
+import { recordDaily } from './daily'
 import { returnTo } from './navigation'
 import type { SaveSlot } from './saveSlot'
+import { decodeSeed, originOf } from './seeded'
 import { recordFinish, recordStart } from './stats'
 import { motionEnabled } from './theme'
 import { useStopwatch } from './timer'
@@ -40,8 +44,14 @@ export interface PuzzleSessionOptions<S extends { elapsedMs: number }, V extends
   newGame: () => string | undefined
   /** Statistics variant of a game (its difficulty). */
   variantOf: (save: S) => V
-  /** A fresh game for a variant; may wait for a worker. */
-  create: (variant: V) => S | Promise<S>
+  /** A fresh game for a variant – of the given seed if there is one; may wait for a worker. */
+  create: (variant: V, seed?: number) => S | Promise<S>
+  /** The view's `seed` prop (`?seed=`, with `?new=`): that very puzzle (plan 19). */
+  seed?: () => string | undefined
+  /** The seed of a game's puzzle (to recognise a shared or daily puzzle). */
+  seedOf?: (save: S) => number
+  /** Generator version of the game (stored with a daily result). */
+  version?: number
   /** Called whenever a game comes on screen – reset view state here. May change `status`. */
   onShow?: (save: S, reason: ShowReason) => void
   /** Ctrl/⌘+Z. */
@@ -122,7 +132,7 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     onShow?.(save, reason)
   }
 
-  async function startNew(variant: V): Promise<void> {
+  async function startNew(variant: V, seed?: number): Promise<void> {
     const token = ++startToken
     status.value = 'loading'
     result.value = null
@@ -132,7 +142,7 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     // the view never navigates after one (that could cancel a "back" tapped meanwhile).
     slot.clear()
     void router.replace(playRoute)
-    const next = await create(variant)
+    const next = await create(variant, seed)
     if (token !== startToken) return
     show(next, 'new')
   }
@@ -163,6 +173,8 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     markStarted()
     const timeMs = Math.round(stopwatch.elapsedMs.value)
     const { newBestTime } = recordFinish(gameId, variantOf(g), { timeMs })
+    const daily = options.seedOf ? originOf(gameId, options.seedOf(g))?.daily : undefined
+    if (daily) recordDaily(gameId, daily, { value: timeMs, kind: 'time', version: options.version ?? 1 })
     slot.clear()
     result.value = { timeMs, newBest: newBestTime }
     openResultSoon()
@@ -230,7 +242,7 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
       newGame,
       (value) => {
         if (value !== undefined && (variants as readonly string[]).includes(value)) {
-          void startNew(value as V)
+          void startNew(value as V, decodeSeed(options.seed?.()))
         }
       },
       { immediate: true },

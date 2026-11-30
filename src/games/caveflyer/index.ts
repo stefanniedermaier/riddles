@@ -21,6 +21,12 @@ export const descriptor: GameDescriptor = {
   id: 'caveflyer',
   variants: VARIANTS,
   statKind: 'score',
+  // The cave and the physics are the "generator": a shared grotto is the same while both are.
+  seeded: {
+    version: 1,
+    daily: 'endless',
+    play: (variant, query) => ({ name: 'caveflyer-play', params: { variant }, query: { new: '1', ...query } }),
+  },
   variantLabel: (variant) => t(`caveflyer.variants.${variant as Variant}`),
   hasSavedGame: () => VARIANTS.some((variant) => has(saveKey(variant))),
   migrate,

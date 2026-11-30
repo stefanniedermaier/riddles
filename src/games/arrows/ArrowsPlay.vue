@@ -15,7 +15,7 @@ import { usePuzzleSession } from '@/core/usePuzzleSession'
 import ArrowsBoard from './ArrowsBoard.vue'
 import type { Bump, LeavingArrow } from './boardTypes'
 import ArrowsRules from './ArrowsRules.vue'
-import { DIFFICULTIES, saveSlot } from './index'
+import { descriptor, DIFFICULTIES, saveSlot } from './index'
 import { arrowAt, hintArrow, tapArrow } from './logic/rules'
 import { LIVES, type ArrowsPuzzle, type ArrowsSave } from './logic/types'
 import { arrowsPool } from './pool'
@@ -40,8 +40,11 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty) => freshAttempt(await arrowsPool.take(difficulty)),
+  create: async (difficulty, seed) => freshAttempt(await (seed === undefined ? arrowsPool.take(difficulty) : arrowsPool.make(difficulty, seed))),
   onShow: () => {
     leaving.value = []
     bump.value = null
@@ -253,7 +256,7 @@ session.init()
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
     :icon="status === 'won' ? 'trophy' : 'restart'"
-    :share="status === 'won' && result && game ? { game: 'arrows', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="status === 'won' && result && game ? { game: 'arrows', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
   >
     <template #actions>
       <template v-if="status === 'won'">

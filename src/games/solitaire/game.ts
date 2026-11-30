@@ -9,6 +9,7 @@ import { createPuzzlePool } from '@/core/pool'
 import { randomSeed } from '@/core/rng'
 import { useGameSettings } from '@/core/settings'
 import { createWorkerClient } from '@/core/worker'
+import { descriptor } from './index'
 import {
   DECK,
   VARIANTS,
@@ -128,6 +129,8 @@ export const solitaire: CardGameDef<State, Move, Variant> = {
   pilesOf: (move) => (move.k === 'move' ? [move.from, move.to] : ['s']),
   deal: async (variant, solvable) =>
     solvable && variant !== 'draw1-1pass' ? (await pool.take(variant)).seed : randomSeed(),
+  version: descriptor.seeded?.version ?? 1,
+  dealFrom: async (variant, seed) => (await pool.make(variant, seed)).seed,
   warm: () => settings.value.solvable && pool.warm(VARIANTS.filter((v) => v !== 'draw1-1pass')),
   plan: async (variant, seed, moves) => {
     const result = (await request({ kind: 'plan', variant, seed, moves: [...moves] })) as { moves: Move[] | null }

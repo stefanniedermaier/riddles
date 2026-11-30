@@ -1,0 +1,148 @@
+/**
+ * The daily puzzle (plan 19): one puzzle per game and day, the same for everyone – no backend,
+ * the seed comes from the date.
+ *
+ * - The day is the **local** date of the device (`YYYY-MM-DD`): the daily changes at the
+ *   player's midnight, and the same date gives the same puzzle everywhere.
+ * - The seed: `hashSeed('daily', game, variant, date)`; each game has one daily variant
+ *   (`GameDescriptor.seeded.daily`).
+ * - Results (`daily:v1`): per game and day the result – a time counts once (the first finished
+ *   attempt), a score keeps the best of the day (Cave Flyer). Part of the backup like all data.
+ */
+import type { GameId } from '@/games/types'
+import { hashSeed } from './rng'
+import { load, save } from './storage'
+
+/** The local date as `YYYY-MM-DD`. */
+export function dateKey(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** Today's key; tests replace the clock with `setDailyClock`. */
+let clock: () => Date = () => new Date()
+
+export const today = (): string => dateKey(clock())
+
+/** For tests: a fixed clock (or back to the real one with no argument). */
+export function setDailyClock(now?: () => Date): void {
+  clock = now ?? (() => new Date())
+}
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/** Is `value` a real date key (`YYYY-MM-DD`)? */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const match = DATE_PATTERN.exec(value)
+  if (!match) return false
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  return dateKey(date) === value
+}
+
+/** The seed of a game's daily puzzle on `date`. */
+export const dailySeed = (game: GameId, variant: string, date: string): number => hashSeed('daily', game, variant, date)
+
+/** The day before / after a date key. */
+function shift(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
+  return dateKey(new Date(y, m - 1, d + days))
+}
+
+// ---------------------------------------------------------------------------
+// Results
+
+export interface DailyResult {
+  /** Time (ms) or score. */
+  value: number
+  kind: 'time' | 'score'
+  /** The generator version the puzzle was made with. */
+  version: number
+}
+
+type DailyBook = Partial<Record<GameId, Record<string, DailyResult>>>
+
+const KEY = 'daily:v1'
+
+function isResult(raw: unknown): raw is DailyResult {
+  const r = raw as Partial<DailyResult> | null
+  return (
+    typeof r === 'object' &&
+    r !== null &&
+    typeof r.value === 'number' &&
+    Number.isFinite(r.value) &&
+    r.value >= 0 &&
+    (r.kind === 'time' || r.kind === 'score') &&
+    Number.isInteger(r.version)
+  )
+}
+
+function read(): DailyBook {
+  return load<DailyBook>(KEY, {}, (raw) => {
+    if (typeof raw !== 'object' || raw === null) return undefined
+    const book: DailyBook = {}
+    for (const [game, days] of Object.entries(raw)) {
+      if (typeof days !== 'object' || days === null) continue
+      const valid = Object.entries(days as Record<string, unknown>).filter(
+        (entry): entry is [string, DailyResult] => isDateKey(entry[0]) && isResult(entry[1]),
+      )
+      if (valid.length) book[game as GameId] = Object.fromEntries(valid)
+    }
+    return book
+  })
+}
+
+/**
+ * Records a finished daily: a time counts only for the first finished attempt of the day, a
+ * score keeps the best of the day. Returns whether it changed the day's result.
+ */
+export function recordDaily(game: GameId, date: string, result: DailyResult): boolean {
+  if (!isDateKey(date)) return false
+  const book = read()
+  const days = { ...book[game] }
+  const before = days[date]
+  if (before && (result.kind === 'time' || before.value >= result.value)) return false
+  days[date] = result
+  save(KEY, { ...book, [game]: days })
+  return true
+}
+
+/** The result of a game's daily on `date`, if it was finished. */
+export function dailyResult(game: GameId, date: string = today()): DailyResult | undefined {
+  return read()[game]?.[date]
+}
+
+export interface DailySummary {
+  /** Days with a finished daily. */
+  days: number
+  /** Consecutive days up to today (or yesterday, if today's is still open). */
+  current: number
+  longest: number
+  /** The last results, newest first (at most 30). */
+  recent: { date: string; result: DailyResult }[]
+}
+
+/** Days played and streaks of a game's daily. */
+export function dailySummary(game: GameId, now: string = today()): DailySummary {
+  const days = read()[game] ?? {}
+  const dates = Object.keys(days).sort()
+  let longest = 0
+  let run = 0
+  let previous: string | null = null
+  for (const date of dates) {
+    run = previous !== null && shift(previous, 1) === date ? run + 1 : 1
+    longest = Math.max(longest, run)
+    previous = date
+  }
+  let current = 0
+  let day = days[now] ? now : shift(now, -1)
+  while (days[day]) {
+    current++
+    day = shift(day, -1)
+  }
+  const recent = dates
+    .slice(-30)
+    .reverse()
+    .map((date) => ({ date, result: days[date]! }))
+  return { days: dates.length, current, longest, recent }
+}

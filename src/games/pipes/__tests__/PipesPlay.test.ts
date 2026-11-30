@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { dailyResult, dailySeed } from '@/core/daily'
+import { encodeSeed, setOrigin } from '@/core/seeded'
 import { settings } from '@/core/settings'
 import { getVariantStats, resetStats } from '@/core/stats'
 import { load } from '@/core/storage'
@@ -9,6 +11,7 @@ import { playProps } from '@/games/routes'
 import PipesBoard from '../PipesBoard.vue'
 import PipesPlay from '../PipesPlay.vue'
 import { SAVE_KEY } from '../index'
+import { generatePuzzle } from '../logic/generator'
 import { isPipesSave } from '../logic/types'
 
 const Empty = { template: '<div />' }
@@ -26,9 +29,9 @@ function makeRouter() {
 
 const saved = () => load(SAVE_KEY, null, (raw) => (isPipesSave(raw) ? raw : undefined))
 
-async function start() {
+async function start(path = '/pipes/play?new=easy') {
   const router = makeRouter()
-  await router.push('/pipes/play?new=easy')
+  await router.push(path)
   const wrapper = mount(PipesPlay, { props: playProps(router.currentRoute.value), global: { plugins: [router] }, attachTo: document.body })
   await vi.waitFor(() => expect(wrapper.find('.pipes-board').exists()).toBe(true))
   await flushPromises()
@@ -91,6 +94,23 @@ describe('PipesPlay', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Solved!'))
     expect(saved()).toBeNull()
     expect(getVariantStats('pipes', 'easy')).toMatchObject({ started: 1, finished: 1 })
+    wrapper.unmount()
+  })
+
+  it('plays the very puzzle of a seed and records a solved daily for its day (plan 19)', async () => {
+    const seed = dailySeed('pipes', 'medium', '2026-11-30')
+    setOrigin('pipes', { seed, variant: 'medium', daily: '2026-11-30' })
+    const { wrapper, button } = await start(`/pipes/play?new=medium&seed=${encodeSeed(seed)}`)
+    const board = wrapper.findComponent(PipesBoard)
+    expect(board.props('turns')).toEqual(generatePuzzle('medium', seed).scramble)
+    for (let i = 0; i < 60 && !document.body.textContent?.includes('Solved!'); i++) {
+      if (!wrapper.find('.pipes-board--solved').exists()) await button('Hint').trigger('click')
+      await flushPromises()
+    }
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Solved!'))
+    expect(dailyResult('pipes', '2026-11-30')).toMatchObject({ kind: 'time', version: 1 })
+    // The result row shows the daily (a streak of one: a tick).
+    expect(document.body.textContent).toContain('Daily puzzle')
     wrapper.unmount()
   })
 

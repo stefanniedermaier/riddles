@@ -41,6 +41,15 @@ export const descriptor: GameDescriptor = {
   id: 'sudoku',
   variants: VARIANTS,
   statKind: 'time',
+  // A mini puzzle's variant is `mini-<difficulty>`: the play view takes `?mode=mini&new=<difficulty>`.
+  seeded: {
+    version: 1,
+    daily: 'medium',
+    play: (variant, query) =>
+      variant.startsWith('mini-')
+        ? { name: 'sudoku-play', query: { mode: 'mini', new: variant.slice(5), ...query } }
+        : { name: 'sudoku-play', query: { new: variant, ...query } },
+  },
   variantLabel: (variant) => {
     const mini = variant.startsWith('mini-')
     const difficulty = mini ? variant.slice(5) : variant

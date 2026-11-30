@@ -53,6 +53,7 @@ export const en = {
     resume: 'Paused – touch to fly on',
     hint: 'Hold the field, Space or ↑ to rise · P pauses',
     entered: 'Now: {biome}',
+    friend: 'To beat',
   },
   pause: {
     title: 'Paused',

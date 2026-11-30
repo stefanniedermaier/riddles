@@ -16,6 +16,8 @@ import { formatDuration, formatNumber } from '@/core/format'
 import { gameName, t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
 import { allowAnyOrientation } from '@/core/orientation'
+import { recordDaily } from '@/core/daily'
+import { decodeSeed, moveOrigin, originOf } from '@/core/seeded'
 import { recordFinish, recordStart } from '@/core/stats'
 import { load, remove, save } from '@/core/storage'
 import { motionEnabled } from '@/core/theme'
@@ -33,6 +35,10 @@ const props = defineProps<{
   game: CardGameDef<S, M, V>
   /** `?new=<variant>` (route prop of the game's play view): deal a new game. */
   newGame?: string
+  /** With `newGame`: this very deal (`?seed=`, a shared link or the daily, plan 19). */
+  seed?: string
+  /** With `seed`: the daily of this date – its seed first grows into a solvable deal. */
+  daily?: string
 }>()
 
 const router = useRouter()
@@ -198,12 +204,18 @@ function begin(g: Save, elapsed = 0): void {
   stopwatch.start()
 }
 
-async function startNew(variant: V): Promise<void> {
+async function startNew(variant: V, given?: number, daily = false): Promise<void> {
   const token = ++startToken
   status.value = 'loading'
   remove(saveKey.value)
   void router.replace({ name: `${props.game.id}-play` })
-  const seed = await props.game.deal(variant, settings.value.solvable)
+  let seed: number
+  if (given === undefined) seed = await props.game.deal(variant, settings.value.solvable)
+  else if (daily) {
+    // The daily's seed grows into the same solvable deal on every device.
+    seed = await props.game.dealFrom(variant, given)
+    moveOrigin(props.game.id, given, seed)
+  } else seed = given
   if (token !== startToken) return
   started = false
   begin({ seed, variant, moves: [], marks: [], undos: 0, hintsUsed: 0, elapsedMs: 0 })
@@ -440,6 +452,11 @@ function win(): void {
   const timeMs = Math.round(stopwatch.elapsedMs.value)
   const finalScore = score.value
   const best = recordFinish(props.game.id, g.variant, { timeMs, score: finalScore })
+  const day = originOf(props.game.id, g.seed)?.daily
+  if (day) {
+    const version = props.game.version
+    recordDaily(props.game.id, day, pointsMode.value ? { value: finalScore, kind: 'score', version } : { value: timeMs, kind: 'time', version })
+  }
   remove(saveKey.value)
   result.value = { timeMs, score: finalScore, newBest: pointsMode.value ? best.newBestScore : best.newBestTime }
   later(() => (showResult.value = true), motionEnabled.value ? 700 : 0)
@@ -504,7 +521,9 @@ const showRules = ref(false)
 watch(
   () => props.newGame,
   (value) => {
-    if (value !== undefined && props.game.rules.variants.includes(value as V)) void startNew(value as V)
+    if (value !== undefined && props.game.rules.variants.includes(value as V)) {
+      void startNew(value as V, decodeSeed(props.seed), props.daily !== undefined)
+    }
   },
   { immediate: true },
 )
@@ -645,6 +664,7 @@ if (props.newGame === undefined && !resume()) {
         ? {
             game: game.id,
             variant: String(run.variant),
+            seed: run.seed,
             result: pointsMode ? formatNumber(result.score) : formatDuration(result.timeMs),
             kind: pointsMode ? 'score' : 'time',
             newBest: result.newBest,

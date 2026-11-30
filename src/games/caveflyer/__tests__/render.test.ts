@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BIOME_TIME, BIOMES, biomeOf, BLEND_TIME, distanceAt, type Biome } from '../logic/biomes'
+import { BIOME_TIME, BIOMES, biomeOf, BLEND_TIME, distanceAt, stretchFrom, timeAt, type Biome } from '../logic/biomes'
 import { corridorAt } from '../logic/cave'
 import { CAVERN } from '../render/cavern'
 import type { Palette, SceneView } from '../render/common'
@@ -74,8 +74,9 @@ function view(x: number, extra: Partial<SceneView> = {}): SceneView {
 function placesOf(biome: Biome): { middle: number; blend: number | null } {
   for (let i = 0; i < 40; i++) {
     if (biomeOf(SEED, i, 'normal') !== biome) continue
-    const blend = i > 0 && biomeOf(SEED, i - 1, 'normal') !== biome ? distanceAt(i * BIOME_TIME + BLEND_TIME / 2, 'normal') : null
-    return { middle: distanceAt(i * BIOME_TIME + BIOME_TIME / 2, 'normal'), blend }
+    const start = timeAt(stretchFrom(i, 'normal'), 'normal')
+    const blend = i > 0 && biomeOf(SEED, i - 1, 'normal') !== biome ? distanceAt(start + BLEND_TIME / 2, 'normal') : null
+    return { middle: distanceAt(start + (i === 0 ? 4 : BIOME_TIME / 2), 'normal'), blend }
   }
   throw new Error(`no ${biome}`)
 }
@@ -84,7 +85,7 @@ describe('drawScene', () => {
   it('draws every biome and every blend, in all modes, without errors', () => {
     for (const biome of BIOMES) {
       const { middle, blend } = placesOf(biome)
-      for (const extra of [{}, { dark: true }, { motion: false }, { crashed: true, width: 390, height: 760 }]) {
+      for (const extra of [{}, { dark: true }, { motion: false }, { crashed: true, width: 390, height: 760 }, { marker: middle + 2 }]) {
         const { ctx, calls } = fakeContext()
         const result = drawScene(ctx, view(middle, extra))
         expect(result.b).toBe(biome)

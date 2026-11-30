@@ -6,10 +6,29 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-11-30
+
+Shared puzzles and a daily puzzle in every logic puzzle, card game and Cave Flyer; Cave Flyer
+biomes – cavern, waterfalls, ice cave, ember depths and night forest; Shapes levels on shaped
+boards with garden obstacles; a choice of controls in Bubbles; *What's new* after an update.
+
 ### Added
 
-- **Cave Flyer – biomes:** a flight now changes its surroundings every 40 seconds, in a
-  random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
+- **Shared puzzles:** after a win, sharing sends a link to **the very same puzzle** – in all
+  logic puzzles, the card games (the same deal) and Cave Flyer (the same grotto, flown at the
+  same speed). The friend's lobby shows the result to beat and a *Play this puzzle* button;
+  after solving it, the result dialog compares both results. A link made with an older version
+  of a game's generator offers a new puzzle of the same difficulty instead. In Cave Flyer the
+  friend's score is shown in the HUD and a flag marks where they crashed.
+- **Daily puzzle:** every one of these games has one puzzle per day, the same for everyone
+  (from the date, no server): a card in each lobby, a *Today's puzzles* row on the home screen
+  with the games still open, days played and streaks in the statistics, and *Share* sends
+  today's puzzle. A time counts for the first finished attempt of the day, Cave Flyer's daily
+  grotto keeps the best flight of the day.
+
+- **Cave Flyer – biomes:** a flight starts with a short stretch (10 seconds) in the grotto and
+  then goes straight into a random biome; after that the surroundings change every 40 seconds,
+  in a random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
   through), the **waterfalls** (water curtains push you down), the **ice cave** (icicles fall
   early – fly over them – or late, behind you – fly under them), the **ember depths** (lava
   blobs jump out of their pools, heat lifts you) and the **night forest** – out of the cave
@@ -59,6 +78,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the levels entry reads just "Level 12" instead of "Levels · Level 12".
 - **Snake, Bubbles, Cave Flyer:** the speed is chosen in the game settings only (gear button
   in the lobby's top bar, now also in Snake and Cave Flyer), no longer in the lobby.
+- **Result dialog:** the share button is a square in the corner in the primary call-to-action
+  colours, readable on every game's banner.
+- **Size budget** for all JavaScript and CSS: 435 kB gzip (Shapes boards, Cave Flyer biomes,
+  shared and daily puzzles).
 
 ### Security
 
@@ -69,6 +92,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   fails at once.
 
 ### Fixed
+
+- **Shapes on shaped boards:** growing and falling pieces are no longer cut off at the edge of
+  the board shape (the piece layer is masked instead of clipped), and the specials goal has its
+  own icon.
 
 - **Bubbles on narrow phones** (e.g. Galaxy S21 FE): the page could be scrolled in every
   direction. The particle layer reaches 40 px past the board and widened the page, so the

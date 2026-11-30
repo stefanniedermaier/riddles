@@ -120,6 +120,32 @@ Lobby ──"Hard"──▶ Play view ──pool.take('hard')──▶ cached pu
 - `pool.ts` stores one ready puzzle per difficulty in `localStorage`, so after the first
   game a new puzzle is usually available instantly – also offline.
 
+## Shared puzzles and the daily puzzle (plan 19)
+
+Games whose puzzle follows from a seed – the logic puzzles, the card games and Cave Flyer –
+declare `seeded` in their descriptor: the **generator version**, the variant of the daily
+puzzle and the play route of a given puzzle.
+
+- **Links:** after a win, the share button sends a challenge link into the lobby with the
+  puzzle's seed and the generator version (`?challenge=hard&result=4:12&kind=time&seed=k3j2&gv=1`,
+  plus `daily=<date>` for the daily, `d=<metres>&speed=<speed>` for Cave Flyer). The lobby
+  (`components/LobbyShared.vue`) offers *Play this puzzle*; a link of another generator version
+  offers a new puzzle of the same difficulty instead. Nothing starts by itself, and a running
+  game is only replaced after a confirm.
+- **Origin:** before the play view starts the puzzle (`?new=<variant>&seed=<base 36>`), the
+  lobby stores where it came from (`core/seeded.ts`, `shared:origin:v1`: the friend's result,
+  the daily's date, Cave Flyer's speed). It is matched by seed, so it is forgotten as soon as
+  another puzzle is played. The result dialog shows the friend's result to compare and the
+  daily streak.
+- **Daily:** `core/daily.ts` – the seed is `hashSeed('daily', game, variant, date)` with the
+  device's local date; results per game and day in `daily:v1` (a time counts once, a score
+  keeps the best of the day); streaks for the statistics view; the home screen lists the
+  games whose daily is still open. Card games grow the daily seed into a solvable deal with
+  their solver (`dealFrom`), deterministically, so everyone gets the same deal.
+- **Golden tests** (`games/__tests__/seeded.golden.test.ts`) hash the puzzles of fixed seeds
+  per game: a generator change fails them until the game's `seeded.version` is bumped (old
+  links then offer a new puzzle).
+
 ## State & persistence
 
 All keys are prefixed with `riddles:`. Versioned keys (`…:v1`) are ignored after an

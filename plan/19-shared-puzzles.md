@@ -1,6 +1,6 @@
 # 19 – Shared puzzles (seed links) – evaluation & plan
 
-**Status:** evaluated and decided, not started. Builds on the result sharing that shipped with this
+**Status:** done (see *Notes on the implementation* at the end). Builds on the result sharing that shipped with this
 plan's evaluation (win dialog → "Share result" → challenge link into the lobby).
 **Updated** for the games added since (Snake, Bubbles, Cave Flyer – plans 22–24) and for
 history routing with language prefixes (plan 21). Scope decided by the owner (see
@@ -181,3 +181,34 @@ the seed comes from the date.
 | Ghost runs (Cave Flyer) | Not wanted – too much. |
 | Daily puzzle | Part of this plan (see *Daily puzzle*). |
 | Version-mismatch link | Offer a new puzzle of the same difficulty; old generators are not kept. |
+
+## Notes on the implementation
+
+- **Links go into the lobby**, not straight into the play view: the existing challenge link
+  carries the puzzle (`?challenge=<variant>&result=…&kind=…&seed=<base 36>&gv=<version>`, plus
+  `daily=<date>` and for Cave Flyer `d=<metres>&speed=<speed>`). The lobby shows the friend's
+  result and *Play this puzzle* (`components/LobbyShared.vue`) – this keeps the rule that a link
+  never starts or replaces a game by itself; a running game is replaced only after the usual
+  confirm. The play view then gets `?new=<variant>&seed=…` (and `daily=` for card games).
+- **One share button:** the win dialog's existing *Share* sends the seed link whenever the game
+  has seeded puzzles (the friend can still choose any other puzzle in the lobby), so there is no
+  second *Challenge with this puzzle* action; for the daily it says "today's puzzle".
+- **Origin** (`core/seeded.ts`, `shared:origin:v1`): the lobby stores where the next puzzle
+  comes from (friend's result, daily date, Cave Flyer speed); it is matched by seed, so it
+  ends with the next other puzzle. No separate daily save slot: a daily uses the game's normal
+  slot (a running game is only replaced after the confirm), and the origin tells the session
+  that the win is the daily's.
+- **Generator versions** live in each game's descriptor (`seeded.version`, all 1 now); the
+  golden test hashes two seeds per game (card games: the solvable deal a seed grows into; Cave
+  Flyer: cave, obstacles, drops, wind and a flight). A version mismatch offers a new puzzle of
+  the same difficulty; a friend's daily of today made with an older version offers today's
+  daily of the current version.
+- **Card games:** a shared link carries the final deal; the own daily grows the daily seed
+  into a solvable deal with the solver (`CardGameDef.dealFrom`, the pool's generator).
+- **Cave Flyer:** *Fly again* after a shared or daily grotto flies the same grotto again (the
+  daily keeps the best flight of the day); the friend's score is a "To beat" panel in the HUD,
+  the crash point a dashed line with a flag.
+- **Daily variants** as proposed (Medium; Solitaire Draw 1, Spider 2 suits, FreeCell 4 cells,
+  TriPeaks Medium, Cave Flyer Endless at the normal speed). Home: a *Today's puzzles* row with
+  the games still open (or a "see you tomorrow"); statistics: days, streak, longest streak.
+- **Not done:** comparing more than the time (moves, mistakes) and QR codes stay follow-ups.

@@ -70,6 +70,13 @@ export interface CardGameDef<S, M, V extends string> {
   pilesOf(move: M): string[]
   /** A deal (seed) for a variant, checked by the solver when `solvable` is set. */
   deal(variant: V, solvable: boolean): Promise<number>
+  /**
+   * The solvable deal that grows from `seed` (the daily puzzle, plan 19): the solver tries
+   * deals derived from it, so everyone ends up with the same final deal.
+   */
+  dealFrom(variant: V, seed: number): Promise<number>
+  /** Generator version of the deals (the game descriptor's `seeded.version`). */
+  version: number
   /** Prefetch deals for the lobby (optional). */
   warm?(): void
   /** A solution from the current position (worker), or null. */

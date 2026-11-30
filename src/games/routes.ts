@@ -1,4 +1,4 @@
-import type { RouteComponent, RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
+import type { RouteComponent, RouteLocationNormalized, RouteLocationRaw, RouteRecordRaw } from 'vue-router'
 
 import { gameSlug } from './slugs'
 
@@ -11,17 +11,27 @@ type Lazy = () => Promise<RouteComponent | { default: RouteComponent }>
 export interface PlayRouteProps {
   /** `?new=<variant>`: start a new game of that variant (without it: resume). */
   newGame?: string
+  /** With `?new=`: `?seed=<base 36>` – this very puzzle (a shared link or the daily, plan 19). */
+  seed?: string
+  /** With `?seed=`: the daily puzzle of this date (card games turn its seed into a solvable deal). */
+  daily?: string
 }
 
 export const queryString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
 
 /**
- * Props of a play view: its path params (like `props: true`) plus `?new=` as `newGame`.
+ * Props of a play view: its path params (like `props: true`) plus `?new=` as `newGame` (and
+ * `?seed=` / `?daily=` with it).
  * Query values are not covered by `props: true`, hence a function. The views never read the
  * route themselves.
  */
 export function playProps(route: RouteValues): Record<string, unknown> & PlayRouteProps {
-  return { ...route.params, newGame: queryString(route.query.new) }
+  return {
+    ...route.params,
+    newGame: queryString(route.query.new),
+    seed: queryString(route.query.seed),
+    daily: queryString(route.query.daily),
+  }
 }
 
 /**
@@ -53,3 +63,8 @@ export function standardRoutes(
   }
   return routes
 }
+
+/** The play route of a given puzzle (plan 19): `<id>-play?new=<variant>&seed=…`. */
+export const seededPlay =
+  (id: string) =>
+  (variant: string, query: Record<string, string>): RouteLocationRaw => ({ name: `${id}-play`, query: { new: variant, ...query } })

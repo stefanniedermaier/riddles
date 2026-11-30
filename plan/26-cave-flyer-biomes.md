@@ -232,6 +232,7 @@ biomes in the same order. The generator version bump is required (golden test ov
 | Order | **Random** per flight (seeded shuffle per round, never the same biome twice in a row). |
 | Forest sky | **Soft limit**; in return regular branches and owls at the top edge, so the top is never safe for long. |
 | Length | **40 seconds** per biome to start with (one constant, can be tuned). |
+| Start (changed later) | A short flight of **10 seconds** in the grotto, then straight into a **random biome** – no unlock distances any more. |
 | Names | Firefly grotto, Great cavern, Waterfalls, Ice cave, Ember depths, Night forest / Glühwürmchengrotte, Große Halle, Wasserfälle, Eishöhle, Glutkammer, Nachtwald. |
 
 ## Notes on the implementation
@@ -264,3 +265,10 @@ biomes in the same order. The generator version bump is required (golden test ov
   `GENERATOR_VERSION` exists yet).
 - **Not done:** a performance check on a low-end Android (to do before the release); the lobby
   art still shows the grotto.
+- **Short start:** the flight starts with 10 s in the grotto (`ENTRY_TIME`) and goes straight
+  into a random biome; the unlock distances (cavern and waterfalls 300 m, ice and forest
+  600 m, lava 900 m) are gone, every biome can come first. (Changed before the biomes were
+  released, so world 2 simply changed; no flights with biomes were saved yet.)
+- **Ember depths smoothed:** swing 0.7 and roughness 0.9 (instead of 0.85 / 1.1), so no biome
+  brings the ceiling down faster than the grotto's own walls at top speed – a test checks the
+  whole cave, not only the mouths.

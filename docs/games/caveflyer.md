@@ -53,13 +53,12 @@ A second finger never counts as input: it pauses the flight.
 | Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
-| Ember depths (`lava`) | 6 % narrower, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
+| Ember depths (`lava`) | 6 % narrower, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
 | Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **trees**, **branches** and **owls** at the top | gusts | moonlit, stars, tree layers, canopy |
 
-- **Sequence:** the first stretch is always the grotto; then a seeded shuffle bag – every
-  unlocked biome once per round, never the same one twice in a row. Unlocked from: cavern and
-  waterfalls 300 m, ice cave and night forest 600 m, ember depths 900 m (before, the grotto
-  goes on).
+- **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
+  speed), then straight into a random biome; after it a seeded shuffle bag – every biome once
+  per round, never the same one twice in a row. All biomes can come up from the start.
 - **Length:** 40 s of flight per biome at every speed (`BIOME_TIME`). The scrolling speed only
   depends on x, so the time of flight up to x has a closed form (`timeAt`, `distanceAt`) and
   the biome at any x is found directly; the sequence is walked once per seed and cached.
@@ -81,6 +80,11 @@ A second finger never counts as input: it pauses the flight.
   have none and are continued as `1`, the grotto-only cave (a test pins it to the cave of
   before). Webs and spiders come up sooner in world 2 (150 m, 210 m), since the grotto is
   alone only for its first stretches.
+- **Shared grotto and daily grotto (plan 19):** a shared link carries the seed, the speed and
+  where the friend crashed; the grotto is flown at that speed (the speed setting stays), the
+  friend's score is a *To beat* panel in the HUD and a dashed line with a flag marks the crash.
+  *Fly again* flies the same grotto again. The daily grotto is *Endless* at the normal speed;
+  its best flight of the day counts.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 

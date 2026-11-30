@@ -14,7 +14,7 @@ import { t } from '@/core/i18n'
 import { motionEnabled } from '@/core/theme'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
-import { DIFFICULTIES, saveSlot } from './index'
+import { descriptor, DIFFICULTIES, saveSlot } from './index'
 import { puzzleInfo } from './logic/board'
 import { applyHint, getHint, type Hint } from './logic/hints'
 import {
@@ -57,8 +57,11 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty) => freshAttempt(await minesPool.take(difficulty)),
+  create: async (difficulty, seed) => freshAttempt(await (seed === undefined ? minesPool.take(difficulty) : minesPool.make(difficulty, seed))),
   onShow: (save, reason) => {
     hint.value = null
     showHit.value = false
@@ -489,7 +492,7 @@ session.init()
     :on-home="goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'mines', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="result && game ? { game: 'mines', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
     :subtitle="t('mines.result.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"

@@ -5,6 +5,7 @@ import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameArt from '@/components/GameArt.vue'
+import { dailySummary } from '@/core/daily'
 import { formatDate, formatDuration, formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { getActivity, getStats, resetStats, type VariantStats } from '@/core/stats'
@@ -94,7 +95,17 @@ const sections = computed(() =>
             value: totals.scoredRuns > 0 ? formatNumber(Math.round(totals.totalScore / totals.scoredRuns)) : '–',
           },
     ]
-    return { game, totals, kpis, rows: rowsFor(game, stats) }
+    // The daily puzzle (plan 19): days played and streaks.
+    const summary = game.seeded ? dailySummary(game.id) : null
+    const daily =
+      summary && summary.days > 0
+        ? [
+            { label: t('daily.days'), value: formatNumber(summary.days) },
+            { label: t('daily.current'), value: formatNumber(summary.current) },
+            { label: t('daily.longest'), value: formatNumber(summary.longest) },
+          ]
+        : null
+    return { game, totals, kpis, daily, rows: rowsFor(game, stats) }
   }),
 )
 
@@ -155,7 +166,7 @@ function confirmReset(): void {
       </template>
     </section>
 
-    <section v-for="{ game, totals, kpis, rows } in sections" :key="game.id" class="game">
+    <section v-for="{ game, totals, kpis, daily, rows } in sections" :key="game.id" class="game">
       <header class="game__header">
         <GameArt :game="game.id" class="game__art" />
         <div class="game__title">
@@ -200,6 +211,15 @@ function confirmReset(): void {
             </tbody>
           </table>
         </div>
+        <template v-if="daily">
+          <h3 class="daily-title">{{ t('daily.stats') }}</h3>
+          <dl class="kpis">
+            <div v-for="kpi in daily" :key="kpi.label" class="kpi">
+              <dt>{{ kpi.label }}</dt>
+              <dd class="tabular">{{ kpi.value }}</dd>
+            </div>
+          </dl>
+        </template>
         <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
           {{ t('stats.reset') }}
         </AppButton>
@@ -322,6 +342,12 @@ function confirmReset(): void {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.daily-title {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 800;
 }
 
 .kpi dt {

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
 
-import { gameName, gameTagline, t } from '@/core/i18n'
-import { parseChallenge, useCurrentRoute } from '@/core/share'
+import { gameName, gameTagline } from '@/core/i18n'
 import type { GameDescriptor, GameId } from '@/games/types'
 import GameBackdrop from './GameBackdrop.vue'
-import AppIcon from './AppIcon.vue'
 import GameArt from './GameArt.vue'
+import LobbyShared from './LobbyShared.vue'
 
 /**
  * Colourful header of a game's lobby: a banner in the game's colour with its illustration,
@@ -32,31 +31,15 @@ const CARD_GAMES = new Set<string>(['solitaire', 'spider', 'freecell', 'tripeaks
 const theme = computed(() => (CARD_GAMES.has(props.game) ? 'cards' : props.game))
 const color = computed(() => `var(--game-${props.game})`)
 
-/** A challenge from a shared result link (`?challenge=<variant>&result=…`). */
-const route = useCurrentRoute()
 /**
  * The registry is loaded lazily: it imports every game module, and those import this lobby
- * component – a static import would be circular.
+ * component – a static import would be circular. It brings the challenge of a shared link and
+ * the daily puzzle (`LobbyShared`).
  */
 const descriptor = shallowRef<GameDescriptor | null>(null)
 onMounted(async () => {
-  if (typeof route.value?.query.challenge !== 'string') return
   const { games } = await import('@/games/registry')
   descriptor.value = games.find((candidate) => candidate?.id === props.game) ?? null
-})
-const challenge = computed(() => {
-  const game = descriptor.value
-  const query = route.value?.query
-  if (!game || !query) return null
-  const parsed = parseChallenge(query, game.variants)
-  if (!parsed) return null
-  const params = { variant: game.variantLabel(parsed.variant), result: parsed.result ?? '' }
-  const text = !parsed.result
-    ? t('challenge.plain', params)
-    : parsed.kind === 'score' || !parsed.result.includes(':')
-      ? t('challenge.score', params)
-      : t('challenge.time', params)
-  return { text }
 })
 </script>
 
@@ -87,14 +70,7 @@ const challenge = computed(() => {
       <p class="hero__tagline">{{ gameTagline(game) }}</p>
     </div>
   </section>
-  <section v-if="challenge" class="challenge" :style="{ '--hero': color }" role="status">
-    <AppIcon name="trophy" :size="26" class="challenge__icon" />
-    <div>
-      <p class="challenge__title">{{ t('challenge.title') }}</p>
-      <p class="challenge__text">{{ challenge.text }}</p>
-      <p class="challenge__hint">{{ t('challenge.hint') }}</p>
-    </div>
-  </section>
+  <LobbyShared v-if="descriptor" :game="descriptor" />
 </template>
 
 <style scoped>
@@ -121,38 +97,6 @@ const challenge = computed(() => {
   /* Material: flat colour on elevation 2. */
   box-shadow: var(--elevation-2);
   color: var(--on-hero);
-}
-
-/* --- Challenge from a shared link ---------------------------------------------------- */
-
-.challenge {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-left: 6px solid var(--hero);
-  background: color-mix(in srgb, var(--hero) 12%, var(--color-surface));
-  box-shadow: var(--shadow-sm);
-}
-
-.challenge__icon {
-  flex: none;
-  color: var(--gold-deep);
-}
-
-.challenge__title {
-  font-weight: 900;
-}
-
-.challenge__text {
-  font-weight: 600;
-}
-
-.challenge__hint {
-  margin-top: 2px;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
 }
 
 /* Dark mode: the game colours are light there – darken the banner for white text. */
