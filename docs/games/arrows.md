@@ -32,6 +32,8 @@ after a win *New game*, *Arrows menu* and *Home*.
 Settings (*Settings → Game settings → Arrows*, or the settings button in the game's menu):
 **Show what blocks an arrow** (default on) – after a bump, the cells between the arrow and the
 blocking arrow light up briefly.
+**Colour by direction** (default off) – every direction gets its own colour, which makes the
+puzzle easier.
 
 ## Difficulties
 
