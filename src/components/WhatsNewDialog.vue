@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * Shows the release notes of the versions released since the player's last visit
+ * (`core/whatsNew`); closing it marks them as seen.
+ */
 import { computed } from 'vue'
 
 import { formatDate } from '@/core/format'
