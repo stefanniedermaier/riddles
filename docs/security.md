@@ -50,7 +50,7 @@ Relevant threats and mitigations:
 ### Known limitations and accepted risks
 
 - **Shared origin.** All GitHub Pages sites of the account are served from the same origin
-  `https://stefanniedermaier.github.io`, and `localStorage`, the service worker scope checks
+  `https://stefanniedermaier.github.io`, and `localStorage`
   and the CSP `'self'` work per origin. Script running on any other Pages site of the account
   could read or change Riddles' local data. Mitigation today: no other Pages site of the
   account loads third-party scripts, and the data held is non-sensitive game state. The
