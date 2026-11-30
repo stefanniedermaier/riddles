@@ -4,7 +4,7 @@ The one-button cave-flying genre: a firefly flies through an endless, winding gr
 scrolls from right to left – **hold** to rise, **let go** to sink, touch nothing. Only the
 genre is shared; rules details, artwork and colours are original. Riddles' second
 continuous real-time game after Snake. Plans: [24 – Cave Flyer](../../plan/24-cave-flyer.md),
-[25 – biomes](../../plan/25-cave-flyer-biomes.md).
+[26 – biomes](../../plan/26-cave-flyer-biomes.md).
 
 During one flight the surroundings change every 40 seconds: the **firefly grotto**, the
 **great cavern**, the **waterfalls**, the **ice cave**, the **ember depths** and the **night

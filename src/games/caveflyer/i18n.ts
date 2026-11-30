@@ -37,10 +37,9 @@ export const en = {
     howToBiomes:
       'On the way the flight changes its surroundings every 40 seconds: the great cavern is wide, with pillars to fly through. Water curtains push you down at the waterfalls. In the ice cave, an icicle that wobbles ahead falls before you get there – fly over it; one that hangs still falls behind you – fly under it. In the ember depths lava blobs jump out of their pools, and heat lifts you. In the night forest the sky is open – you cannot crash into it, but branches and owls wait at the top.',
     howToDark:
-      'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a few seconds.',
+      'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a moment – the brighter the firefly’s lantern glows, the longer the light lasts.',
     howToScore:
       'Every metre is a point, every glow drop ten more. The grotto gets narrower and faster the further you fly. The calm speed is slower and wider.',
-    speed: 'Speed',
     continue: 'Continue · {score} points · {speed}',
     best: 'Best {score} · {speed}',
     bestPlain: 'Best {score}',

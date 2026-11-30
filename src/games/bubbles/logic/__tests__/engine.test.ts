@@ -13,6 +13,7 @@ import {
   levelBonus,
   lowestRow,
   missLimit,
+  NEARLY_EMPTY,
   newRun,
   hold,
   parseRun,
@@ -181,12 +182,31 @@ describe('shoot', () => {
     expect(result.run.won).toBe(false)
   })
 
-  it('refills an empty field with a bonus (endless)', () => {
+  it('gives a bonus and exactly one new row for an empty field (endless)', () => {
     const cells = cellsWith([[at(0, 3), 0], [at(0, 4), 0]])
     const result = shoot(runWith({ cells, current: 0, next: 0 }), 90)
     expect(result.cleared).toBe(true)
+    expect(result.pushed).toBe(true)
     expect(result.run.score).toBe(30 + CLEAR_BONUS)
-    expect(lowestRow(result.run.cells)).toBeGreaterThan(0)
+    expect(lowestRow(result.run.cells)).toBe(0)
+    expect(result.run.misses).toBe(0)
+  })
+
+  it('pushes a new row when the field is almost empty (endless)', () => {
+    // Three bubbles pop, two others stay: fewer than NEARLY_EMPTY left.
+    const cells = cellsWith([[at(0, 3), 0], [at(0, 4), 0], [at(0, 0), 1], [at(0, 8), 2]])
+    const result = shoot(runWith({ cells, current: 0, next: 0 }), 90)
+    expect(result.cleared).toBe(false)
+    expect(result.pushed).toBe(true)
+    expect(result.run.cells.filter((value) => value !== EMPTY).length).toBeGreaterThanOrEqual(NEARLY_EMPTY)
+    expect(lowestRow(result.run.cells)).toBe(1)
+  })
+
+  it('pushes no row while enough bubbles are left (endless)', () => {
+    const cells = cellsWith([...ceiling(1), [at(1, 3), 0], [at(1, 4), 0]])
+    const result = shoot(runWith({ cells, current: 0, next: 0 }), 90)
+    expect(result.popped.length).toBeGreaterThan(0)
+    expect(result.pushed).toBe(false)
   })
 
   it('earns a bomb every few hits in a row and a rainbow for a big drop', () => {

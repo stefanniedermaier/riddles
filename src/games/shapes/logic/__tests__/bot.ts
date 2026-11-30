@@ -3,13 +3,13 @@ import { createRng } from '@/core/rng'
 import { listMoves } from '../board'
 import { getLevel, goalStatus } from '../levels'
 import { createRun, playMove, type ShapesRun } from '../modes'
-import { ITEM_KIND, SIZE } from '../types'
+import { ITEM_KIND } from '../types'
 
 /** Sum of the rows of all drop items (higher = closer to the bottom). */
 function itemDepth(run: ShapesRun): number {
   let depth = 0
   run.board.forEach((piece, cell) => {
-    if (piece?.kind === ITEM_KIND) depth += Math.floor(cell / SIZE)
+    if (piece?.kind === ITEM_KIND) depth += Math.floor(cell / run.geo.width)
   })
   return depth
 }
@@ -21,7 +21,7 @@ function progressValue(run: ShapesRun): number {
   const goals = goalStatus(def, run.score, level.progress, level.field)
   // Items: progress = rows travelled (a collected item counts as a full board height).
   const items = goals.some((g) => g.goal.type === 'items')
-    ? (itemDepth(run) + level.progress.items * SIZE) * 0.05
+    ? (itemDepth(run) + level.progress.items * run.geo.height) * 0.05
     : 0
   return goals.reduce((sum, g) => sum + g.current / g.target, 0) + items
 }
@@ -35,7 +35,7 @@ export function botPlayLevel(n: number, seed: number, greedyShare = 0.5, unlimit
   let run = createRun('levels', 0, n)
   if (unlimited) run = { ...run, level: { ...run.level!, movesLeft: 500 } }
   for (;;) {
-    const moves = listMoves(run.board, run.level!.field)
+    const moves = listMoves(run.board, run.level!.field, run.geo)
     let pick = moves[rng.int(moves.length)]!
     if (rng.next() < greedyShare) {
       let best = -Infinity

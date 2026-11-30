@@ -1,5 +1,5 @@
 /**
- * Biomes of Cave Flyer: themed stretches of one flight (plan 25).
+ * Biomes of Cave Flyer: themed stretches of one flight (plan 26).
  *
  * A flight passes through stretches of `BIOME_TIME` seconds each. The first is always the
  * firefly grotto; after it the biomes follow in a seeded, random order – every unlocked biome

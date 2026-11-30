@@ -209,9 +209,22 @@ jobs:
       - name: Install (lockfile only, no install scripts)
         run: npm ci --ignore-scripts
 
-      # Verifies npm registry signatures and Sigstore provenance attestations.
+      # Verifies npm registry signatures and Sigstore provenance attestations. The registry's
+      # attestation endpoint now and then answers with a broken response (e.g. "OK" instead of
+      # JSON for a fresh release): such fetch errors are retried twice. A signature or
+      # attestation that does not verify fails at once – it is never retried.
       - name: Verify registry signatures
-        run: npm audit signatures
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if npm audit signatures 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then exit 0; fi
+            if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download' "$RUNNER_TEMP/signatures.log"; then
+              exit 1
+            fi
+            echo "::warning::npm audit signatures: registry fetch error (attempt $attempt of 3)"
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       # Shipped code must be free of known vulnerabilities of any severity ≥ moderate.
       - name: Audit runtime dependencies
@@ -244,12 +257,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           languages: javascript-typescript, actions
           build-mode: none
           queries: security-extended
-      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           category: codeql
 

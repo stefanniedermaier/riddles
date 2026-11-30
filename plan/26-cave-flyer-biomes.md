@@ -1,4 +1,4 @@
-# 25 – Cave Flyer: themed stretches (biomes)
+# 26 – Cave Flyer: themed stretches (biomes)
 
 **Status:** done (see *Notes on the implementation* at the end). Extends [plan 24](24-cave-flyer.md). Docs to update:
 [docs/games/caveflyer.md](../docs/games/caveflyer.md).

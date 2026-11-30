@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ParticleLayer, rand, type ParticleInit } from '@/core/particles'
 import { pickRandom as pick } from '@/core/rng'
 import type { BoardEffect } from './animator'
-import { SIZE, type Field } from './logic/types'
+import { CLASSIC, type Field, type Geometry } from './logic/types'
 
 /**
  * Canvas particles for the board effects: juice drops and sparkles when pieces pop, spark
@@ -19,7 +19,11 @@ const props = defineProps<{
   field?: Field | null
   /** Only obstacles removed by a move burst (not when a new level replaces the field). */
   animating?: boolean
+  /** Board shape. */
+  geo?: Geometry
 }>()
+
+const width = () => props.geo?.width ?? CLASSIC.width
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 let layer: ParticleLayer | null = null
@@ -99,8 +103,9 @@ function particlesFor(effect: BoardEffect, x: number, y: number, cell: number): 
           color: pick(SPARK),
         })
       }
-      for (let i = 0; i < SIZE; i++) {
-        const offset = (i - (SIZE - 1) / 2) * cell
+      const span = horizontal ? width() : (props.geo?.height ?? CLASSIC.height)
+      for (let i = 0; i < span; i++) {
+        const offset = (i - (span - 1) / 2) * cell
         list.push({
           shape: 'star',
           x: horizontal ? x + offset + rand(-0.3, 0.3) * cell : x + rand(-0.2, 0.2) * cell,
@@ -164,11 +169,29 @@ function particlesFor(effect: BoardEffect, x: number, y: number, cell: number): 
       list.push({ shape: 'ring', x, y, size: 2.4 * cell, life: 0.6, color: '#ffffff' })
       break
     }
+    case 'hive': {
+      // A full beehive bursts: honey drops and a few bees' sparkles.
+      for (let i = 0; i < 26; i++) {
+        list.push({
+          shape: 'drop',
+          x,
+          y,
+          ...radial(2.5 * cell, 6.5 * cell),
+          gravity: 10 * cell,
+          drag: 0.25,
+          size: rand(0.07, 0.13) * cell,
+          life: rand(0.5, 0.85),
+          color: pick(['#ffb000', '#ffd84a', '#e98a00']),
+        })
+      }
+      list.push({ shape: 'ring', x, y, size: 2.2 * cell, life: 0.5, color: '#ffd84a' })
+      break
+    }
   }
   return list
 }
 
-type Obstacle = 'crate' | 'crate-hit' | 'chain' | 'target'
+type Obstacle = 'crate' | 'crate-hit' | 'chain' | 'target' | 'frost' | 'pot' | 'weed' | 'hive'
 
 function obstacleParticles(type: Obstacle, x: number, y: number, cell: number): ParticleInit[] {
   const list: ParticleInit[] = []
@@ -215,6 +238,23 @@ function obstacleParticles(type: Obstacle, x: number, y: number, cell: number): 
       scatter(8, 'confetti', ['#3cb850', '#7ee05a'], [1.5, 4], [0.14, 0.22], 6)
       scatter(4, 'star', ['#ffffff', '#ffd23f', '#ff9ad8'], [0.5, 1.5], [0.16, 0.24], -1)
       break
+    case 'frost':
+      scatter(14, 'confetti', ['#ffffff', '#d4f1ff', '#9fd8f5'], [2.5, 6], [0.1, 0.2], 10)
+      scatter(8, 'spark', ['#ffffff', '#bfeaff'], [3, 7], [0.04, 0.07], 3)
+      break
+    case 'pot':
+      scatter(14, 'confetti', ['#e0804a', '#b5562c', '#9a4220'], [2.5, 6], [0.16, 0.28], 12)
+      scatter(8, 'drop', ['#4a2a12', '#6b4220'], [1, 3], [0.05, 0.09], 6)
+      break
+    case 'weed':
+      scatter(12, 'confetti', ['#2e9a3a', '#6f8f2a', '#7ee05a'], [2, 5], [0.14, 0.24], 8)
+      scatter(6, 'star', ['#ffd21a', '#ffffff'], [0.5, 1.8], [0.12, 0.2], 2)
+      break
+    case 'hive':
+      scatter(18, 'drop', ['#ffb000', '#ffd84a', '#e9a000'], [2, 6], [0.08, 0.14], 10)
+      scatter(8, 'confetti', ['#e9b440', '#b9801c'], [2.5, 6], [0.16, 0.26], 12)
+      scatter(5, 'star', ['#fff3a8', '#ffffff'], [0.5, 1.5], [0.16, 0.24], -1)
+      break
   }
   return list
 }
@@ -230,7 +270,7 @@ function geometry(): { ox: number; oy: number; cell: number } | null {
   return {
     ox: boardRect.left - canvasRect.left,
     oy: boardRect.top - canvasRect.top,
-    cell: boardRect.width / SIZE,
+    cell: boardRect.width / width(),
   }
 }
 
@@ -239,14 +279,23 @@ function onFieldChange(next: Field | null | undefined, prev: Field | null | unde
   const g = geometry()
   if (!g) return
   const list: ParticleInit[] = []
-  for (let cell = 0; cell < SIZE * SIZE; cell++) {
-    const x = g.ox + ((cell % SIZE) + 0.5) * g.cell
-    const y = g.oy + (Math.floor(cell / SIZE) + 0.5) * g.cell
+  const w = width()
+  for (let cell = 0; cell < next.crates.length; cell++) {
+    const x = g.ox + ((cell % w) + 0.5) * g.cell
+    const y = g.oy + (Math.floor(cell / w) + 0.5) * g.cell
     const before = prev.crates[cell] ?? 0
     const after = next.crates[cell] ?? 0
+    const less = (layer: 'chains' | 'targets' | 'pots' | 'weeds' | 'hives') =>
+      (next[layer][cell] ?? 0) < (prev[layer][cell] ?? 0)
     if (after < before) list.push(...obstacleParticles(after === 0 ? 'crate' : 'crate-hit', x, y, g.cell))
-    if ((next.chains[cell] ?? 0) < (prev.chains[cell] ?? 0)) list.push(...obstacleParticles('chain', x, y, g.cell))
-    if ((next.targets[cell] ?? 0) < (prev.targets[cell] ?? 0)) list.push(...obstacleParticles('target', x, y, g.cell))
+    if (less('chains')) list.push(...obstacleParticles('chain', x, y, g.cell))
+    if (less('targets')) {
+      const frost = (prev.targets[cell] ?? 0) >= 2
+      list.push(...obstacleParticles(frost ? 'frost' : 'target', x, y, g.cell))
+    }
+    if (less('pots')) list.push(...obstacleParticles('pot', x, y, g.cell))
+    if (less('weeds')) list.push(...obstacleParticles('weed', x, y, g.cell))
+    if (less('hives')) list.push(...obstacleParticles((next.hives[cell] ?? 0) === 0 ? 'hive' : 'crate-hit', x, y, g.cell))
   }
   layer?.spawn(list)
 }
@@ -267,7 +316,7 @@ function spawnNew(effects: BoardEffect[]): void {
   const canvasRect = el.getBoundingClientRect()
   if (Math.abs(canvasRect.width * Math.min(2, devicePixelRatio || 1) - el.width) > 2) layer.resize()
   const boardRect = board.getBoundingClientRect()
-  const cell = boardRect.width / SIZE
+  const cell = boardRect.width / width()
   const ox = boardRect.left - canvasRect.left
   const oy = boardRect.top - canvasRect.top
   const list: ParticleInit[] = []

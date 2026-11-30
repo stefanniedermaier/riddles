@@ -8,7 +8,8 @@ import {
   goalsMet,
   type LevelGoal,
 } from '../levels'
-import { CELLS, SIZE, emptyField } from '../types'
+import { geometryProblems } from '../shapes'
+import { BELT, cellCount, emptyField, exitCells, isPlayable } from '../types'
 
 type CollectGoal = Extract<LevelGoal, { type: 'collect' }>
 type SpecialsGoal = Extract<LevelGoal, { type: 'specials' }>
@@ -49,30 +50,61 @@ describe('levels', () => {
         for (const goal of specials) check(goal.count <= 3, `L${n}: specials goal`)
       }
 
-      for (let cell = 0; cell < CELLS; cell++) {
-        const row = Math.floor(cell / SIZE)
-        const mirror = row * SIZE + (SIZE - 1 - (cell % SIZE))
-        const used = [layout.crates[cell]!, layout.chains[cell]!, layout.targets[cell]!].filter((v) => v > 0)
+      const { geo } = def
+      check(geometryProblems(geo).length === 0, `L${n}: geometry ${geometryProblems(geo).join(', ')}`)
+      check(def.shape === 'classic' || n >= 4, `L${n}: shaped board too early`)
+      const exits = new Set(exitCells(geo))
+      const layers = [
+        layout.crates,
+        layout.chains,
+        layout.targets,
+        layout.pots,
+        layout.weeds,
+        layout.hives,
+        layout.belts,
+      ]
+      for (const values of layers) check(values.length === cellCount(geo), `L${n}: layer length`)
+      for (let cell = 0; cell < cellCount(geo); cell++) {
+        const row = Math.floor(cell / geo.width)
+        const mirror = row * geo.width + (geo.width - 1 - (cell % geo.width))
+        const used = layers.map((values) => values[cell]!).filter((v) => v > 0)
         check(used.length <= 1, `L${n}: overlapping obstacles on ${cell}`)
-        check(
-          layout.crates[mirror] === layout.crates[cell] &&
-            layout.chains[mirror] === layout.chains[cell] &&
-            layout.targets[mirror] === layout.targets[cell],
-          `L${n}: layout not symmetric at ${cell}`,
-        )
-        // Fixed obstacles never block the bottom row (drop items must reach it).
-        check(
-          row < SIZE - 1 || (layout.crates[cell] === 0 && layout.chains[cell] === 0),
-          `L${n}: obstacle in the bottom row`,
-        )
+        check(used.length === 0 || isPlayable(geo, cell), `L${n}: obstacle on a void cell ${cell}`)
+        for (const values of [layout.crates, layout.chains, layout.targets, layout.weeds, layout.hives]) {
+          check(values[mirror] === values[cell], `L${n}: layout not symmetric at ${cell}`)
+        }
+        check((layout.pots[mirror]! > 0) === (layout.pots[cell]! > 0), `L${n}: pots not symmetric`)
+        check(layout.pots[cell]! <= def.kinds, `L${n}: pot kind`)
+        // Nothing fixed blocks an exit cell (drop items must be collected there).
+        const fixed =
+          layout.crates[cell]! + layout.chains[cell]! + layout.pots[cell]! + layout.weeds[cell]! + layout.hives[cell]!
+        check(!exits.has(cell) || fixed === 0, `L${n}: obstacle on an exit cell`)
+        check(!exits.has(cell) || layout.belts[cell] === 0, `L${n}: belt on an exit cell`)
         check(layout.crates[cell]! <= 2, `L${n}: crate hit points`)
+        check(layout.targets[cell]! <= 2, `L${n}: target layers`)
+        check(layout.hives[cell]! <= 5, `L${n}: hive fill`)
       }
+      // Belts form closed loops: every belt cell is entered by exactly one other belt cell.
+      const entered = new Map<number, number>()
+      layout.belts.forEach((dir, cell) => {
+        if (dir === 0) return
+        const to =
+          dir === BELT.up ? cell - geo.width : dir === BELT.down ? cell + geo.width : dir === BELT.right ? cell + 1 : cell - 1
+        check(layout.belts[to]! > 0, `L${n}: belt leads off the loop at ${cell}`)
+        entered.set(to, (entered.get(to) ?? 0) + 1)
+      })
+      for (const [cell, times] of entered) check(times === 1, `L${n}: belt cell ${cell} entered ${times}×`)
+      check(def.features.includes('belts') === layout.belts.some((v) => v > 0), `L${n}: belts feature`)
 
       // Goals match the layout.
+      const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
       const expected: Record<string, number> = {
-        targets: count(layout.targets),
+        targets: sum(layout.targets),
         crates: count(layout.crates),
         chains: count(layout.chains),
+        pots: count(layout.pots),
+        weeds: count(layout.weeds),
+        hives: count(layout.hives),
         items: layout.items,
       }
       for (const goal of def.goals) {
@@ -80,9 +112,12 @@ describe('levels', () => {
           check(goal.count === expected[goal.type], `L${n}: ${goal.type} goal count`)
         }
       }
+      for (const [type, value] of Object.entries(expected)) {
+        check(value === 0 || def.goals.some((goal) => goal.type === type), `L${n}: ${type} without goal`)
+      }
       check(def.features.includes('items') === layout.items > 0, `L${n}: items feature`)
       for (const cell of layout.itemStart) {
-        check(Math.floor(cell / SIZE) === 2, `L${n}: item start row`)
+        check(isPlayable(geo, cell), `L${n}: item start on a void`)
         check(layout.crates[cell]! + layout.chains[cell]! === 0, `L${n}: item start blocked`)
       }
     }
@@ -91,8 +126,14 @@ describe('levels', () => {
 
   it('introduces each obstacle type on its own level', () => {
     for (const [feature, level] of Object.entries(FEATURE_START)) {
-      expect(getLevel(level).features).toEqual([feature])
+      const def = getLevel(level)
+      expect(def.features).toEqual(feature === 'belts' ? ['targets', 'belts'] : [feature])
+      // Only one thing is new: introductions play on the classic board.
+      expect(def.shape).toBe('classic')
     }
+    expect(getLevel(4).shape).not.toBe('classic')
+    const shaped = Array.from({ length: 60 }, (_, i) => getLevel(i + 4)).filter((d) => d.shape !== 'classic')
+    expect(shaped.length).toBeGreaterThan(18)
     expect(getLevel(1).features).toEqual([])
     expect(getLevel(2).features).toEqual([])
     // No obstacle type appears before its introduction.

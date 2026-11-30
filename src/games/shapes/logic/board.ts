@@ -1,14 +1,14 @@
 import { findMatches, matchesAt } from './match'
 import {
-  CELLS,
+  CLASSIC,
   ITEM_KIND,
-  SIZE,
-  cellAt,
-  colOf,
-  rowOf,
+  cellCount,
+  isBlocked,
+  isPlayable,
   type Board,
   type EngineContext,
   type Field,
+  type Geometry,
   type Move,
   type Piece,
 } from './types'
@@ -23,17 +23,21 @@ export function newPiece(ctx: EngineContext): Piece {
 }
 
 /** Kinds that would complete a run of three at `cell` given the cells left of and above it. */
-function blockedKinds(kindAt: (cell: number) => number | undefined, cell: number): Set<number> {
+function blockedKinds(
+  kindAt: (cell: number) => number | undefined,
+  cell: number,
+  geo: Geometry,
+): Set<number> {
   const blocked = new Set<number>()
-  const row = rowOf(cell)
-  const col = colOf(cell)
+  const row = Math.floor(cell / geo.width)
+  const col = cell % geo.width
   if (col >= 2) {
     const k1 = kindAt(cell - 1)
     if (k1 !== undefined && k1 >= 0 && k1 === kindAt(cell - 2)) blocked.add(k1)
   }
   if (row >= 2) {
-    const k1 = kindAt(cell - SIZE)
-    if (k1 !== undefined && k1 >= 0 && k1 === kindAt(cell - 2 * SIZE)) blocked.add(k1)
+    const k1 = kindAt(cell - geo.width)
+    if (k1 !== undefined && k1 >= 0 && k1 === kindAt(cell - 2 * geo.width)) blocked.add(k1)
   }
   return blocked
 }
@@ -50,22 +54,24 @@ export function newItem(ctx: EngineContext): Piece {
 }
 
 /**
- * A full board without any match that has at least one valid move.
- * With a field, crate cells stay empty and `itemCells` start with a drop item.
+ * A board without any match that has at least one valid move: every playable cell holds a
+ * piece, except cells blocked by an obstacle of the field. `itemCells` start with a drop item.
  */
 export function createBoard(ctx: EngineContext, field?: Field, itemCells: number[] = []): Board {
+  const { geo } = ctx
+  const cells = cellCount(geo)
   for (;;) {
-    const board: Board = new Array<Piece | null>(CELLS).fill(null)
-    for (let cell = 0; cell < CELLS; cell++) {
-      if (field && field.crates[cell]! > 0) continue
+    const board: Board = new Array<Piece | null>(cells).fill(null)
+    for (let cell = 0; cell < cells; cell++) {
+      if (!isPlayable(geo, cell) || isBlocked(field, cell)) continue
       if (itemCells.includes(cell)) {
         board[cell] = newItem(ctx)
         continue
       }
-      const kind = pickKind(ctx, blockedKinds((c) => board[c]?.kind, cell))
+      const kind = pickKind(ctx, blockedKinds((c) => board[c]?.kind, cell, geo))
       board[cell] = { id: ctx.nextId++, kind, special: 'none' }
     }
-    if (findAnyMove(board, field)) return board
+    if (findAnyMove(board, field, geo)) return board
   }
 }
 
@@ -76,7 +82,13 @@ function swapInPlace(board: Board, a: number, b: number): void {
 }
 
 /** Whether swapping the two (adjacent) cells is a legal move. */
-export function isValidSwap(board: Board, a: number, b: number, field?: Field): boolean {
+export function isValidSwap(
+  board: Board,
+  a: number,
+  b: number,
+  field?: Field,
+  geo: Geometry = CLASSIC,
+): boolean {
   const p = board[a]
   const q = board[b]
   if (!p || !q) return false
@@ -85,52 +97,58 @@ export function isValidSwap(board: Board, a: number, b: number, field?: Field): 
   if (p.special !== 'none' && q.special !== 'none') return true
   if (p.kind === q.kind) return false
   swapInPlace(board, a, b)
-  const valid = matchesAt(board, a) || matchesAt(board, b)
+  const valid = matchesAt(board, a, geo) || matchesAt(board, b, geo)
   swapInPlace(board, a, b)
   return valid
 }
 
+/** Candidate swaps (right and down neighbour of every cell) in reading order. */
+function* candidateSwaps(geo: Geometry): Generator<Move> {
+  const cells = cellCount(geo)
+  for (let cell = 0; cell < cells; cell++) {
+    if (!isPlayable(geo, cell)) continue
+    const col = cell % geo.width
+    if (col < geo.width - 1 && isPlayable(geo, cell + 1)) yield { a: cell, b: cell + 1 }
+    if (cell + geo.width < cells && isPlayable(geo, cell + geo.width)) {
+      yield { a: cell, b: cell + geo.width }
+    }
+  }
+}
+
 /** All legal moves (each pair once, `a` < `b`), in reading order. */
-export function listMoves(board: Board, field?: Field): Move[] {
+export function listMoves(board: Board, field?: Field, geo: Geometry = CLASSIC): Move[] {
   const moves: Move[] = []
-  for (let cell = 0; cell < CELLS; cell++) {
-    if (colOf(cell) < SIZE - 1 && isValidSwap(board, cell, cell + 1, field)) {
-      moves.push({ a: cell, b: cell + 1 })
-    }
-    if (rowOf(cell) < SIZE - 1 && isValidSwap(board, cell, cell + SIZE, field)) {
-      moves.push({ a: cell, b: cell + SIZE })
-    }
+  for (const move of candidateSwaps(geo)) {
+    if (isValidSwap(board, move.a, move.b, field, geo)) moves.push(move)
   }
   return moves
 }
 
 /** The first legal move in reading order, or `null` on a dead board. */
-export function findAnyMove(board: Board, field?: Field): Move | null {
-  for (let cell = 0; cell < CELLS; cell++) {
-    if (colOf(cell) < SIZE - 1 && isValidSwap(board, cell, cell + 1, field)) {
-      return { a: cell, b: cell + 1 }
-    }
-    if (rowOf(cell) < SIZE - 1 && isValidSwap(board, cell, cell + SIZE, field)) {
-      return { a: cell, b: cell + SIZE }
-    }
+export function findAnyMove(board: Board, field?: Field, geo: Geometry = CLASSIC): Move | null {
+  for (const move of candidateSwaps(geo)) {
+    if (isValidSwap(board, move.a, move.b, field, geo)) return move
   }
   return null
 }
 
 /**
  * Rearranges the movable pieces of a stable board (in place) so that there is no match and
- * at least one move. Piece ids and specials are kept; crates, chained pieces and drop items
- * stay where they are. If random permutations fail, kinds of regular pieces are re-rolled;
- * as a very last resort (boards blocked by obstacles) chains are released.
+ * at least one move. Piece ids and specials are kept; obstacles, chained pieces and drop
+ * items stay where they are. If random permutations fail, kinds of regular pieces are
+ * re-rolled; as a very last resort (boards blocked by obstacles) chains are released and
+ * weeds removed.
  */
 export function shuffleBoard(board: Board, ctx: EngineContext, field?: Field): void {
+  const { geo } = ctx
   const movable = (cell: number) => {
     const piece = board[cell]
     return piece != null && piece.kind !== ITEM_KIND && !(field && field.chains[cell]! > 0)
   }
-  const isOk = () => findMatches(board).length === 0 && findAnyMove(board, field) !== null
+  const isOk = () => findMatches(board, geo).length === 0 && findAnyMove(board, field, geo) !== null
 
-  const cells = Array.from({ length: CELLS }, (_, cell) => cell).filter(movable)
+  const all = Array.from({ length: cellCount(geo) }, (_, cell) => cell)
+  const cells = all.filter(movable)
   const pieces = cells.map((cell) => board[cell]!)
   for (let attempt = 0; attempt < 200; attempt++) {
     ctx.rng.shuffle(pieces)
@@ -139,34 +157,56 @@ export function shuffleBoard(board: Board, ctx: EngineContext, field?: Field): v
   }
   for (let attempt = 0; ; attempt++) {
     if (attempt === 100 && field) field.chains.fill(0)
-    for (let cell = 0; cell < CELLS; cell++) {
+    if (attempt >= 150 && attempt % 10 === 0 && field) {
+      // Weeds took over: one of them withers and its cell gets a piece again.
+      const weed = field.weeds.findIndex((value) => value > 0)
+      if (weed >= 0) {
+        field.weeds[weed] = 0
+        board[weed] = newPiece(ctx)
+      }
+    }
+    for (const cell of all) {
       const piece = board[cell]
       if (!piece || !movable(cell) || piece.special !== 'none') continue
-      const kind = pickKind(ctx, blockedKinds((c) => (c < cell ? board[c]?.kind : undefined), cell))
+      const kind = pickKind(
+        ctx,
+        blockedKinds((c) => (c < cell ? board[c]?.kind : undefined), cell, geo),
+      )
       board[cell] = { ...piece, kind }
     }
     if (isOk()) return
   }
 }
 
-/** All cells of the given row. */
-export function rowCells(row: number): number[] {
-  return Array.from({ length: SIZE }, (_, col) => cellAt(row, col))
-}
-
-/** All cells of the given column. */
-export function colCells(col: number): number[] {
-  return Array.from({ length: SIZE }, (_, row) => cellAt(row, col))
-}
-
-/** Cells of the (2·radius + 1)² square around `cell`, clipped to the board. */
-export function areaCells(cell: number, radius: number): number[] {
+/** Playable cells of the given row. */
+export function rowCells(row: number, geo: Geometry = CLASSIC): number[] {
   const cells: number[] = []
-  const row = rowOf(cell)
-  const col = colOf(cell)
-  for (let r = Math.max(0, row - radius); r <= Math.min(SIZE - 1, row + radius); r++) {
-    for (let c = Math.max(0, col - radius); c <= Math.min(SIZE - 1, col + radius); c++) {
-      cells.push(cellAt(r, c))
+  for (let col = 0; col < geo.width; col++) {
+    const cell = row * geo.width + col
+    if (isPlayable(geo, cell)) cells.push(cell)
+  }
+  return cells
+}
+
+/** Playable cells of the given column. */
+export function colCells(col: number, geo: Geometry = CLASSIC): number[] {
+  const cells: number[] = []
+  for (let row = 0; row < geo.height; row++) {
+    const cell = row * geo.width + col
+    if (isPlayable(geo, cell)) cells.push(cell)
+  }
+  return cells
+}
+
+/** Playable cells of the (2·radius + 1)² square around `cell`, clipped to the board. */
+export function areaCells(cell: number, radius: number, geo: Geometry = CLASSIC): number[] {
+  const cells: number[] = []
+  const row = Math.floor(cell / geo.width)
+  const col = cell % geo.width
+  for (let r = Math.max(0, row - radius); r <= Math.min(geo.height - 1, row + radius); r++) {
+    for (let c = Math.max(0, col - radius); c <= Math.min(geo.width - 1, col + radius); c++) {
+      const target = r * geo.width + c
+      if (isPlayable(geo, target)) cells.push(target)
     }
   }
   return cells

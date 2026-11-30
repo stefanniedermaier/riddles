@@ -2,8 +2,8 @@
  * Persistence of Shapes runs and level progress.
  *
  * - `shapes:current:<mode>:v1` – the running Zen / Time game (see `ShapesRun`)
- * - `shapes:current:levels:v2` – the running level (with obstacles)
- * - `shapes:progress:v2`       – the level to play next (levels are played in order)
+ * - `shapes:current:levels:v3` – the running level (shaped board, obstacles)
+ * - `shapes:progress:v3`       – the level to play next (levels are played in order)
  *
  * Data of older versions is migrated at start-up (`migrate` in `index.ts`).
  */

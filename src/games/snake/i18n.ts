@@ -28,7 +28,6 @@ export const en = {
       'Swipe on the board, use the direction buttons or the arrow keys to turn the snake. Every fruit makes it longer. Do not bite yourself – and in Classic and Maze, do not hit the wall.',
     howToCalm:
       'In the calm speed the snake only moves when you give a direction: one step per tap or key, no hurry. Faster speeds give more points per fruit.',
-    speed: 'Speed',
     continue: 'Continue · {score} points · {speed}',
     best: 'Best {score} · {speed}',
     bestPlain: 'Best {score}',

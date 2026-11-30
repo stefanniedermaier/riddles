@@ -39,10 +39,9 @@ export const de: Messages<typeof en> = {
     howToBiomes:
       'Unterwegs wechselt die Umgebung alle 40 Sekunden: Die Große Halle ist weit, mit Säulen zum Durchfliegen. An den Wasserfällen drücken dich Wasservorhänge nach unten. In der Eishöhle fällt ein Eiszapfen, der vorne wackelt, bevor du ankommst – flieg drüber; einer, der still hängt, fällt hinter dir – flieg drunter. In der Glutkammer springen Lavablasen aus ihren Becken, und Hitze hebt dich an. Im Nachtwald ist der Himmel offen – dort stürzt du nicht ab, aber oben warten Äste und Eulen.',
     howToDark:
-      'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es ein paar Sekunden weiter leuchten.',
+      'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es kurz weiter leuchten – je heller der Hinterleib des Glühwürmchens strahlt, desto länger hält das Licht.',
     howToScore:
       'Jeder Meter ist ein Punkt, jeder Leuchttropfen zehn weitere. Je weiter du fliegst, desto enger und schneller wird die Grotte. Das ruhige Tempo ist langsamer und breiter.',
-    speed: 'Tempo',
     continue: 'Weiterfliegen · {score} Punkte · {speed}',
     best: 'Bestwert {score} · {speed}',
     bestPlain: 'Bestwert {score}',

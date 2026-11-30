@@ -113,10 +113,11 @@ describe('runs', () => {
   })
 
   it('wins obstacle levels with a casual player', () => {
-    // Introduction levels of every obstacle type are won by the tuning bot in most games.
+    // Introduction levels of every obstacle type (and the conveyor belt) are won by the tuning
+    // bot in most games.
     // Drop items (level 9) move only through matches, which the half-random bot finds less
     // often, so it wins that level a little less often.
-    const minWins: Record<number, number> = { 3: 6, 5: 6, 7: 6, 9: 5 }
+    const minWins: Record<number, number> = { 3: 6, 5: 6, 7: 6, 9: 5, 11: 8, 14: 8, 17: 8, 20: 8, 24: 8 }
     for (const [level, min] of Object.entries(minWins)) {
       let wins = 0
       for (let game = 0; game < 12; game++) if (botPlayLevel(Number(level), 500 + game).won) wins++
@@ -142,5 +143,22 @@ describe('runs', () => {
     const broken = { ...json, board: json.board.map((p, i) => (i === crateCell ? json.board[0] : p)) }
     expect(parseRun(broken, 'levels')).toBeUndefined()
     expect(parseRun({ ...json, level: { ...json.level!, field: undefined } }, 'levels')).toBeUndefined()
+
+    // Shaped levels: void cells stay empty; the geometry must be valid.
+    const shapedLevel = Array.from({ length: 40 }, (_, i) => i + 4).find((n) => getLevel(n).geo.mask.includes(0))!
+    const shaped = createRun('levels', 1, shapedLevel)
+    const shapedJson = JSON.parse(JSON.stringify(shaped)) as typeof shaped
+    expect(parseRun(shapedJson, 'levels')).toEqual(shaped)
+    const voidCell = shaped.geo.mask.indexOf(0)
+    const onVoid = { ...shapedJson, board: shapedJson.board.map((p, i) => (i === voidCell ? shapedJson.board.find(Boolean)! : p)) }
+    expect(parseRun(onVoid, 'levels')).toBeUndefined()
+    expect(parseRun({ ...shapedJson, geo: { ...shapedJson.geo, width: 3 } }, 'levels')).toBeUndefined()
+    expect(parseRun({ ...shapedJson, geo: undefined }, 'levels')).toBeUndefined()
+
+    // Zen / Time saves from before shaped boards have no geometry: they are classic.
+    const zen = createRun('zen', 3)
+    const oldZen = JSON.parse(JSON.stringify(zen)) as Partial<typeof zen>
+    delete oldZen.geo
+    expect(parseRun(oldZen, 'zen')).toEqual(zen)
   })
 })

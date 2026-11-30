@@ -64,7 +64,7 @@ describe('Bubbles views', () => {
     document.body.innerHTML = ''
     settings.value.locale = 'en'
     settings.value.motion = 'reduced'
-    bubblesSettings.value = { aimLine: 'target', symbols: true, speed: 'normal' }
+    bubblesSettings.value = { aimLine: 'target', controls: 'below', symbols: true, speed: 'normal' }
     levelProgress.value = { level: 1 }
     bestTimeSpeed.value = { speed: null }
     resetStats()
@@ -86,7 +86,12 @@ describe('Bubbles views', () => {
     const { wrapper } = await mountAt('/bubbles')
     const text = wrapper.text()
     expect(text).toContain('Continue · 40 points')
-    expect(text).toContain('Levels · Level 4')
+    expect(text).toContain('Level 4')
+    expect(text).not.toContain('Levels · Level')
+    // The running endless game has its own Continue button.
+    const resume = wrapper.find('button.continue')
+    expect(resume.exists()).toBe(true)
+    expect(resume.text()).toContain('Endless · 40 points')
     expect(text).toContain('Best 900')
     expect(text).not.toContain('stars')
     expect(text).toContain('Best 1,200 · Fast')
@@ -192,6 +197,62 @@ describe('Bubbles views', () => {
     expect(holdButton.exists()).toBe(true)
     await holdButton.trigger('click')
     expect(wrapper.emitted('hold')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('board, pointing above: a tap above the turret shoots towards it; down at the turret cancels', async () => {
+    const run = newRun('endless', 3)
+    const wrapper = mount(BubblesBoard, {
+      props: {
+        cells: run.cells,
+        parity: run.parity,
+        marked: [],
+        current: run.current,
+        next: run.next,
+        held: null,
+        symbols: true,
+        aimMode: 'full' as const,
+        controls: 'above' as const,
+        showAim: false,
+        locked: false,
+        flight: null,
+        ghosts: [],
+        pushKey: 0,
+        danger: false,
+        angle: 90,
+        'onUpdate:angle': (angle: number) => wrapper.setProps({ angle }),
+      },
+      attachTo: document.body,
+    })
+    const svg = wrapper.find('svg').element
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 90, height: 140, right: 90, bottom: 140, x: 0, y: 0, toJSON: () => ({}) })
+    const pointer = (type: string, x: number, y: number) =>
+      new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, bubbles: true })
+    const board = wrapper.find('.bubbles-board').element
+
+    // A tap up and to the left shoots up and to the left – no drag needed.
+    board.dispatchEvent(pointer('pointerdown', 20, 40))
+    await flushPromises()
+    expect(wrapper.find('.aim__beam').exists()).toBe(true)
+    window.dispatchEvent(pointer('pointerup', 20, 40))
+    expect(wrapper.emitted('shoot')).toHaveLength(1)
+    expect(wrapper.emitted('shoot')![0]![0] as number).toBeGreaterThan(90)
+
+    // Moving the finger aims there: up and to the right.
+    board.dispatchEvent(pointer('pointerdown', 20, 40))
+    window.dispatchEvent(pointer('pointermove', 75, 50))
+    await flushPromises()
+    window.dispatchEvent(pointer('pointerup', 75, 50))
+    expect(wrapper.emitted('shoot')).toHaveLength(2)
+    expect(wrapper.emitted('shoot')![1]![0] as number).toBeLessThan(90)
+
+    // Down to the turret: no shot.
+    board.dispatchEvent(pointer('pointerdown', 40, 60))
+    window.dispatchEvent(pointer('pointermove', 40, 135))
+    await flushPromises()
+    expect(wrapper.find('.aim__beam').exists()).toBe(false)
+    window.dispatchEvent(pointer('pointerup', 40, 135))
+    expect(wrapper.emitted('shoot')).toHaveLength(2)
     wrapper.unmount()
   })
 })

@@ -4,6 +4,7 @@ import { useId } from 'vue'
 import { t } from '@/core/i18n'
 import BubbleArt from './BubbleArt.vue'
 import BubbleDefs from './BubbleDefs.vue'
+import { chosenControls } from './options'
 import { BOMB, RAINBOW, STONE } from './logic/types'
 
 /** How to play Bubbles (lobby expander and in-game rules dialog), with a legend of the specials. */
@@ -18,7 +19,7 @@ const LEGEND = [
 </script>
 
 <template>
-  <p class="rules-text">{{ t('bubbles.lobby.howTo') }}</p>
+  <p class="rules-text">{{ t(`bubbles.lobby.howToAim.${chosenControls}`) }} {{ t('bubbles.lobby.howTo') }}</p>
   <p class="rules-text">{{ t('bubbles.lobby.howToModes') }}</p>
   <p class="rules-text">{{ t('bubbles.lobby.howToSpecials') }}</p>
   <ul class="legend">

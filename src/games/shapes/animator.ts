@@ -14,7 +14,7 @@
 import { ref, shallowRef, type Ref } from 'vue'
 
 import type { Phase } from './logic/resolve'
-import { cloneField, colOf, rowOf, type Board, type Field, type Special } from './logic/types'
+import { CLASSIC, cloneField, type Board, type Field, type Geometry, type Special } from './logic/types'
 
 export interface DisplayPiece {
   id: number
@@ -49,10 +49,11 @@ export interface DisplayPiece {
  * - `line-h` / `line-v`: rocket beam along a row or column
  * - `burst`: bomb shockwave
  * - `prism`: rainbow flash
+ * - `hive`: a full beehive bursts (a bomb wave in honey colours)
  */
 export interface BoardEffect {
   id: number
-  type: 'pop' | 'line-h' | 'line-v' | 'burst' | 'prism'
+  type: 'pop' | 'line-h' | 'line-v' | 'burst' | 'prism' | 'hive'
   row: number
   col: number
   kind: number
@@ -63,12 +64,16 @@ const CLEAR_MS = 260
 const FALL_BASE_MS = 110
 const FALL_ROW_MS = 55
 const SHUFFLE_MS = 380
+/** Conveyor belts: every piece on them slides one cell. */
+const CONVEY_MS = 300
+/** Weeds spreading: the piece wilts, then the weeds appear. */
+const GROW_MS = 380
 /** Length of the grow-in animation of pieces appearing below an obstacle (CSS: piece-appear). */
 const APPEAR_MS = 300
 /** Lifetime of a board effect. */
 const EFFECT_MS = 650
 /** Pauses between the steps with reduced motion (no movement, but the order stays visible). */
-const STILL_MS = { swap: 260, clear: 320, gap: 160, fall: 260, shuffle: 450 } as const
+const STILL_MS = { swap: 260, clear: 320, gap: 160, fall: 260, shuffle: 450, convey: 300, grow: 380 } as const
 /** At most this many juice splashes per clear (big combos would flood the DOM). */
 const MAX_POPS = 24
 
@@ -105,6 +110,10 @@ export function useBoardAnimator(motion: Ref<boolean>) {
   const animating = ref(false)
   let effectId = 1
   let landId = 1
+  /** Shape of the board shown (set by `show`). */
+  let geo: Geometry = CLASSIC
+  const rowOf = (cell: number) => Math.floor(cell / geo.width)
+  const colOf = (cell: number) => cell % geo.width
 
   function display(board: Board, durationFor: (id: number) => number = () => 0): DisplayPiece[] {
     const list: DisplayPiece[] = []
@@ -131,7 +140,8 @@ export function useBoardAnimator(motion: Ref<boolean>) {
   }
 
   /** Shows a board (and the obstacles of a level) immediately, without animation. */
-  function show(board: Board, levelField?: Field): void {
+  function show(board: Board, levelField?: Field, shape: Geometry = CLASSIC): void {
+    geo = shape
     pieces.value = display(board)
     field.value = levelField ? cloneField(levelField) : null
   }
@@ -192,6 +202,9 @@ export function useBoardAnimator(motion: Ref<boolean>) {
         for (const cell of phase.cells.slice(0, MAX_POPS)) {
           const piece = pieceAt(cell)
           if (piece) pops.push({ type: 'pop', row: rowOf(cell), col: colOf(cell), kind: piece.kind })
+        }
+        for (const cell of phase.bursts) {
+          fired.push({ type: 'hive', row: rowOf(cell), col: colOf(cell), kind: -2 })
         }
         if (moving) addEffects([...fired, ...pops])
         pieces.value = pieces.value.map((p) =>
@@ -261,6 +274,20 @@ export function useBoardAnimator(motion: Ref<boolean>) {
           return { ...p, ease: 'fall' as const, land: landId++, landDelayMs: duration, appear: false }
         })
         await wait(Math.max(0, ...durations.values()))
+        return
+      }
+      case 'convey': {
+        const durations = new Map(phase.moves.map((move) => [move.id, moving ? CONVEY_MS : 0]))
+        pieces.value = display(phase.board, (id) => durations.get(id) ?? 0)
+        await wait(moving ? CONVEY_MS : STILL_MS.convey)
+        return
+      }
+      case 'grow': {
+        // The piece wilts away while the weeds take its cell.
+        pieces.value = pieces.value.map((p) => (p.id === phase.id ? { ...p, clearing: true } : p))
+        field.value = phase.field
+        await wait(moving ? GROW_MS : STILL_MS.grow)
+        pieces.value = display(phase.board)
         return
       }
       case 'shuffle': {

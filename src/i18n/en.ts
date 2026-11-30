@@ -152,6 +152,11 @@ const en = {
     offline: 'No connection – try again when you are online.',
     checkFailed: 'Could not check for updates.',
   },
+  whatsNew: {
+    title: 'What’s new',
+    ok: 'Let’s play',
+    show: 'What’s new',
+  },
   share: {
     button: 'Share Riddles',
     text: 'Puzzle games that work offline – Sudoku, Crowns, Links and more.',

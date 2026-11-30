@@ -1,12 +1,13 @@
 import { areaCells, colCells, rowCells } from './board'
 import {
-  CELLS,
+  CLASSIC,
   ITEM_KIND,
-  SIZE,
   colOf,
+  playableCells,
   rowOf,
   type Board,
   type EngineContext,
+  type Geometry,
   type Piece,
   type Special,
 } from './types'
@@ -30,19 +31,29 @@ function mostCommonKind(board: Board): number | null {
 
 function cellsOfKind(board: Board, kind: number): number[] {
   const cells: number[] = []
-  for (let cell = 0; cell < CELLS; cell++) if (board[cell]?.kind === kind) cells.push(cell)
+  board.forEach((piece, cell) => {
+    if (piece?.kind === kind) cells.push(cell)
+  })
   return cells
 }
 
-/** Cells hit when the special at `cell` is triggered (by a match or another special). */
-export function effectCells(board: Board, cell: number, piece: Piece): number[] {
+/**
+ * Cells hit when the special at `cell` is triggered (by a match or another special). Lines
+ * reach every playable cell of their row / column, also beyond void cells.
+ */
+export function effectCells(
+  board: Board,
+  cell: number,
+  piece: Piece,
+  geo: Geometry = CLASSIC,
+): number[] {
   switch (piece.special) {
     case 'line-h':
-      return rowCells(rowOf(cell))
+      return rowCells(rowOf(cell, geo), geo)
     case 'line-v':
-      return colCells(colOf(cell))
+      return colCells(colOf(cell, geo), geo)
     case 'burst':
-      return areaCells(cell, 1)
+      return areaCells(cell, 1, geo)
     case 'prism': {
       const kind = mostCommonKind(board)
       return kind === null ? [] : cellsOfKind(board, kind)
@@ -74,6 +85,7 @@ export function comboFor(
   target: number,
   ctx: EngineContext,
 ): ComboSeeds | null {
+  const { geo } = ctx
   const moved = board[target]
   const other = board[source]
   if (!moved || !other) return null
@@ -81,7 +93,7 @@ export function comboFor(
   const so = other.special
 
   if (sm === 'prism' && so === 'prism') {
-    return { cells: Array.from({ length: CELLS }, (_, i) => i), consumed: [moved.id, other.id] }
+    return { cells: playableCells(geo), consumed: [moved.id, other.id] }
   }
 
   if (sm === 'prism' || so === 'prism') {
@@ -110,18 +122,21 @@ export function comboFor(
   if (sm !== 'none' && so !== 'none') {
     const consumed = [moved.id, other.id]
     if (isLine(sm) && isLine(so)) {
-      return { cells: union(rowCells(rowOf(target)), colCells(colOf(target))), consumed }
+      return {
+        cells: union(rowCells(rowOf(target, geo), geo), colCells(colOf(target, geo), geo)),
+        consumed,
+      }
     }
     if (sm === 'burst' && so === 'burst') {
-      return { cells: areaCells(target, 2), consumed }
+      return { cells: areaCells(target, 2, geo), consumed }
     }
     // Burst + line: three rows and three columns.
     const cells: number[] = []
     for (let d = -1; d <= 1; d++) {
-      const row = rowOf(target) + d
-      const col = colOf(target) + d
-      if (row >= 0 && row < SIZE) cells.push(...rowCells(row))
-      if (col >= 0 && col < SIZE) cells.push(...colCells(col))
+      const row = rowOf(target, geo) + d
+      const col = colOf(target, geo) + d
+      if (row >= 0 && row < geo.height) cells.push(...rowCells(row, geo))
+      if (col >= 0 && col < geo.width) cells.push(...colCells(col, geo))
     }
     return { cells: union(cells), consumed }
   }

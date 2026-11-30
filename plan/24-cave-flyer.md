@@ -199,5 +199,5 @@ step(run, holding) → { run, collected: Drop[], crashed: boolean }   // one fix
 - **Dark flight (v0.17.0):** a second mode, `dark` – the same grotto, but only the firefly's
   light (wider for 4 s after a glow drop) shows it; walls and hazards keep a faint outline,
   light sources shine through. Daily cave, levels and the zen flight remain ideas.
-- **Biomes:** see [plan 25](25-cave-flyer-biomes.md) – cavern, waterfalls, ice cave, ember
+- **Biomes:** see [plan 26](26-cave-flyer-biomes.md) – cavern, waterfalls, ice cave, ember
   depths and night forest within one flight.

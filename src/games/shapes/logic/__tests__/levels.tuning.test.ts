@@ -26,11 +26,13 @@ describe.skipIf(!process.env.SHAPES_TUNING)('level tuning', () => {
       const units =
         def.features[0] === 'crates'
           ? def.layout.crates.reduce((s, hp) => s + hp, 0)
-          : 'count' in goal
-            ? goal.count
-            : 1
+          : def.features[0] === 'hives'
+            ? def.layout.hives.reduce((s, hp) => s + hp, 0)
+            : 'count' in goal
+              ? goal.count
+              : 1
       const median = used[Math.floor(used.length / 2)]!
-      lines.push(`L${n} ${def.features[0]} units ${units} median ${median} per unit ${(median / units).toFixed(2)} p75 ${used[Math.floor(used.length * 0.75)]}`)
+      lines.push(`L${n} ${def.features[0]} ${def.shape} units ${units} median ${median} per unit ${(median / units).toFixed(2)} p75 ${used[Math.floor(used.length * 0.75)]}`)
     }
     writeFileSync(process.env.SHAPES_OUT ?? 'shapes-tuning.txt', lines.join('\n') + '\n')
     expect(lines.length).toBeGreaterThan(0)
