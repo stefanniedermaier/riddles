@@ -6,7 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.18.0] – 2026-11-30
+## [0.18.1] – 2026-11-30
+
+The first release of the 0.18 changes: the tag `v0.18.0` was set on a commit before the
+version bump, so its release check failed and v0.18.0 was never published.
 
 Shared puzzles and a daily puzzle in every logic puzzle, card game and Cave Flyer; Cave Flyer
 biomes – cavern, waterfalls, ice cave, ember depths and night forest; Shapes levels on shaped
@@ -67,7 +70,7 @@ boards with garden obstacles; a choice of controls in Bubbles; *What's new* afte
 - **Shapes levels start again at level 1:** the levels were rebuilt for the new board shapes
   and obstacles, so the level progress and a running level of an older version are reset
   (`shapes:progress:v3`, `shapes:current:levels:v3`). Zen and Time games and all statistics
-  are kept. The *What's new* notes of the next release should mention this.
+  are kept; the *What's new* notes mention it.
 
 - **Bubbles Endless:** a new row also comes in when the field is almost empty (fewer than
   five bubbles left), and clearing the field brings in a single new row instead of six.

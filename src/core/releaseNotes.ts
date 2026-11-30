@@ -20,7 +20,7 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
-    version: '0.18.0',
+    version: '0.18.1',
     date: '2026-11-30',
     en: [
       'Daily puzzle: one puzzle a day in every logic puzzle, card game and Cave Flyer – the same for everyone, with streaks.',
