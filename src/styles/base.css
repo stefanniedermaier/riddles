@@ -72,6 +72,14 @@ body {
   color: var(--color-accent);
 }
 
+.prerender address {
+  font-style: normal;
+}
+
+.prerender__legal {
+  margin-top: var(--space-6);
+}
+
 #app {
   min-height: 100dvh;
   display: flex;
