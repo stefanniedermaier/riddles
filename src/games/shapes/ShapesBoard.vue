@@ -280,6 +280,28 @@ const outline = computed(() => {
 /** Clip path id (unique per board instance). */
 const clipId = `shapes-clip-${Math.random().toString(36).slice(2, 9)}`
 
+/** How far (in cells) growing pieces may reach beyond their cell before they are cut off. */
+const CLIP_MARGIN = 0.2
+
+/**
+ * Where pieces are visible: every playable cell plus a margin, so pieces popping, landing or
+ * wiggling at the edge of the shape are not cut off. Upwards the margin only reaches into a
+ * playable cell: new pieces queue above a column's first cell and fall in from there, and
+ * pieces falling through a void stay hidden in it.
+ */
+const clipRects = computed(() =>
+  tiles.value.map(({ cell, x, y }) => {
+    const top = playable(y - 1, x) ? CLIP_MARGIN : 0
+    return {
+      cell,
+      x: (x - CLIP_MARGIN) / width.value,
+      y: (y - top) / height.value,
+      width: (1 + 2 * CLIP_MARGIN) / width.value,
+      height: (1 + top + CLIP_MARGIN) / height.value,
+    }
+  }),
+)
+
 function isSelected(piece: DisplayPiece): boolean {
   return props.selected !== null && cellAt(piece.row, piece.col) === props.selected
 }
@@ -305,12 +327,12 @@ function isSelected(piece: DisplayPiece): boolean {
       <defs>
         <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
           <rect
-            v-for="tile in tiles"
-            :key="tile.cell"
-            :x="tile.x / width"
-            :y="tile.y / height"
-            :width="1 / width + 0.0005"
-            :height="1 / height + 0.0005"
+            v-for="rect in clipRects"
+            :key="rect.cell"
+            :x="rect.x"
+            :y="rect.y"
+            :width="rect.width"
+            :height="rect.height"
           />
         </clipPath>
       </defs>
@@ -345,7 +367,7 @@ function isSelected(piece: DisplayPiece): boolean {
       </div>
     </TransitionGroup>
 
-    <div class="pieces" :style="shaped && !collapse ? { clipPath: `url(#${clipId})` } : undefined">
+    <div class="pieces" :style="collapse ? undefined : { clipPath: `url(#${clipId})` }">
       <div
         v-for="piece in pieces"
         :key="piece.id"
@@ -409,16 +431,17 @@ function isSelected(piece: DisplayPiece): boolean {
       </div>
     </TransitionGroup>
 
-    <div
-      v-for="effect in beamEffects"
-      :key="`fx${effect.id}`"
-      class="fx"
-      :class="`fx--${effect.type}`"
-      :style="effectStyle(effect)"
-      aria-hidden="true"
-    >
-      <span v-if="effect.type === 'line-h' || effect.type === 'line-v'" class="fx__beam" />
-      <span v-else class="fx__wave" />
+    <div class="fx-layer" aria-hidden="true">
+      <div
+        v-for="effect in beamEffects"
+        :key="`fx${effect.id}`"
+        class="fx"
+        :class="`fx--${effect.type}`"
+        :style="effectStyle(effect)"
+      >
+        <span v-if="effect.type === 'line-h' || effect.type === 'line-v'" class="fx__beam" />
+        <span v-else class="fx__wave" />
+      </div>
     </div>
   </div>
 </template>
@@ -445,7 +468,8 @@ function isSelected(piece: DisplayPiece): boolean {
 
   position: relative;
   width: 100%;
-  overflow: hidden;
+  /* Pieces are clipped by their own clip path (with a margin), effects by `.fx-layer`. */
+  overflow: visible;
   border-radius: 16px;
   /* Sunk into the frame. */
   box-shadow:
@@ -472,6 +496,20 @@ function isSelected(piece: DisplayPiece): boolean {
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+
+.board:not(.board--shaped) .tiles {
+  clip-path: inset(0 round 16px);
+}
+
+/* Beams and waves stay inside the board. */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
 }
 
@@ -813,6 +851,11 @@ function isSelected(piece: DisplayPiece): boolean {
 }
 
 /* Lost: every piece hops, then falls out of the board (bottom rows first). */
+/* Lost: the board cuts the tumbling pieces off at its edge. */
+.board--collapse {
+  overflow: hidden;
+}
+
 .board--collapse .piece__inner {
   animation: collapse-fall 0.8s cubic-bezier(0.5, 0, 0.9, 0.5) var(--delay) forwards;
 }
