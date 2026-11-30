@@ -25,9 +25,11 @@ const BUDGET_KB = {
    * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17), and to
    * 385 kB for Bubbles (plan 23, about 21 kB with its sci-fi scene), and to 400 kB for
    * Cave Flyer (plan 24, about 14 kB with its hand-inked canvas renderer), and to 410 kB for
-   * result dialogs and share images in each game's look (about 5 kB).
+   * result dialogs and share images in each game's look (about 5 kB), and to 418 kB for
+   * Shapes' shaped boards and garden obstacles (plan 25, about 8 kB: templates, five
+   * obstacle artworks, engine and animations).
    */
-  total: 410,
+  total: 418,
 }
 
 const dist = process.argv[2] ?? 'dist'

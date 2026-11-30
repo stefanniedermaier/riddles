@@ -4,25 +4,33 @@ import { computed, ref } from 'vue'
 import { t } from '@/core/i18n'
 import { createTouchGuard } from '@/core/touchGuard'
 import type { BoardEffect, DisplayPiece } from './animator'
-import { CELLS, SIZE, areAdjacent, cellAt, type Field } from './logic/types'
+import { CLASSIC, areAdjacent, exitCells, isPlayable, type Field, type Geometry } from './logic/types'
 import ObstacleArt from './ObstacleArt.vue'
+import PotArt from './PotArt.vue'
 import ShapePiece from './ShapePiece.vue'
 
-const props = defineProps<{
-  pieces: DisplayPiece[]
-  /** Short visual effects (juice splashes, rocket beams, bomb waves). */
-  effects: BoardEffect[]
-  /** Selected cell (tap-tap input). */
-  selected: number | null
-  /** Two cells of a suggested move. */
-  hint: [number, number] | null
-  /** Ignore input (animations running, paused, finished). */
-  locked: boolean
-  /** Game lost: the pieces tumble off the board. */
-  collapse?: boolean
-  /** Level obstacles (crates, target tiles, chains). */
-  field?: Field | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    pieces: DisplayPiece[]
+    /** Short visual effects (juice splashes, rocket beams, bomb waves). */
+    effects: BoardEffect[]
+    /** Selected cell (tap-tap input). */
+    selected: number | null
+    /** Two cells of a suggested move. */
+    hint: [number, number] | null
+    /** Ignore input (animations running, paused, finished). */
+    locked: boolean
+    /** Game lost: the pieces tumble off the board. */
+    collapse?: boolean
+    /** Level obstacles (crates, target tiles, chains, …). */
+    field?: Field | null
+    /** Board shape (size and void cells). */
+    geo?: Geometry
+    /** Mark the exit cells (levels with drop items). */
+    showExits?: boolean
+  }>(),
+  { geo: () => CLASSIC, field: null, collapse: false, showExits: false },
+)
 
 const emit = defineEmits<{
   swap: [from: number, to: number]
@@ -32,6 +40,9 @@ const emit = defineEmits<{
 }>()
 
 const boardEl = ref<HTMLElement | null>(null)
+const width = computed(() => props.geo.width)
+const height = computed(() => props.geo.height)
+const shaped = computed(() => props.geo.mask.includes(0))
 
 interface Gesture {
   pointerId: number
@@ -44,13 +55,16 @@ let gesture: Gesture | null = null
 /** A second finger (pinch to zoom) cancels the swipe: its movement is no move. */
 const touches = createTouchGuard()
 
+const cellAt = (row: number, col: number) => row * width.value + col
+const playable = (row: number, col: number) =>
+  row >= 0 && row < height.value && col >= 0 && col < width.value && isPlayable(props.geo, cellAt(row, col))
+
 function cellFromPoint(x: number, y: number): number | null {
   const rect = boardEl.value?.getBoundingClientRect()
   if (!rect || rect.width === 0) return null
-  const col = Math.floor(((x - rect.left) / rect.width) * SIZE)
-  const row = Math.floor(((y - rect.top) / rect.height) * SIZE)
-  if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return null
-  return cellAt(row, col)
+  const col = Math.floor(((x - rect.left) / rect.width) * width.value)
+  const row = Math.floor(((y - rect.top) / rect.height) * height.value)
+  return playable(row, col) ? cellAt(row, col) : null
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -69,22 +83,22 @@ function onPointerDown(event: PointerEvent): void {
 function onPointerMove(event: PointerEvent): void {
   if (!gesture || touches.multi || gesture.pointerId !== event.pointerId || props.locked) return
   const rect = boardEl.value?.getBoundingClientRect()
-  const threshold = Math.max(12, ((rect?.width ?? 320) / SIZE) * 0.35)
+  const threshold = Math.max(12, ((rect?.width ?? 320) / width.value) * 0.35)
   const dx = event.clientX - gesture.x
   const dy = event.clientY - gesture.y
   if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return
 
   const from = gesture.cell
   gesture = null
-  const row = Math.floor(from / SIZE)
-  const col = from % SIZE
+  const row = Math.floor(from / width.value)
+  const col = from % width.value
   let to: number | null = null
   if (Math.abs(dx) > Math.abs(dy)) {
-    if (dx > 0 && col < SIZE - 1) to = from + 1
-    if (dx < 0 && col > 0) to = from - 1
+    if (dx > 0 && playable(row, col + 1)) to = from + 1
+    if (dx < 0 && playable(row, col - 1)) to = from - 1
   } else {
-    if (dy > 0 && row < SIZE - 1) to = from + SIZE
-    if (dy < 0 && row > 0) to = from - SIZE
+    if (dy > 0 && playable(row + 1, col)) to = from + width.value
+    if (dy < 0 && playable(row - 1, col)) to = from - width.value
   }
   emit('select', null)
   if (to !== null) emit('swap', from, to)
@@ -101,9 +115,10 @@ function onPointerUp(event: PointerEvent): void {
 
 /** A tap (or Enter on the keyboard cursor): select, deselect, or swap with the selected neighbour. */
 function tap(cell: number): void {
+  if (!isPlayable(props.geo, cell)) return
   if (props.selected === null) emit('select', cell)
   else if (props.selected === cell) emit('select', null)
-  else if (areAdjacent(props.selected, cell)) {
+  else if (areAdjacent(props.selected, cell, props.geo)) {
     const from = props.selected
     emit('select', null)
     emit('swap', from, cell)
@@ -117,15 +132,32 @@ function onPointerCancel(event: PointerEvent): void {
 
 // --- Keyboard: a cursor; Enter/Space taps the cell under it --------------------------
 
-const cursor = ref(cellAt(SIZE / 2 - 1, SIZE / 2 - 1))
+/** Start cell of the cursor: the playable cell closest to the middle. */
+function centreCell(): number {
+  const midRow = height.value / 2 - 1
+  const midCol = width.value / 2 - 1
+  let best = 0
+  let bestDistance = Infinity
+  props.geo.mask.forEach((on, cell) => {
+    if (on !== 1) return
+    const d = Math.abs(Math.floor(cell / width.value) - midRow) + Math.abs((cell % width.value) - midCol)
+    if (d < bestDistance) {
+      best = cell
+      bestDistance = d
+    }
+  })
+  return best
+}
+
+const cursor = ref(centreCell())
 /** Read out after each cursor move (the pieces themselves are decorative). */
 const cursorText = ref('')
 
 const SPECIAL_KEY = { 'line-h': 'lineH', 'line-v': 'lineV', burst: 'burst', prism: 'prism' } as const
 
 function cellText(cell: number): string {
-  const row = Math.floor(cell / SIZE)
-  const col = cell % SIZE
+  const row = Math.floor(cell / width.value)
+  const col = cell % width.value
   const piece = props.pieces.find((p) => p.row === row && p.col === col && !p.clearing)
   let text = t('shapes.board.empty')
   if (piece) {
@@ -136,20 +168,21 @@ function cellText(cell: number): string {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  let row = Math.floor(cursor.value / SIZE)
-  let col = cursor.value % SIZE
+  const row = Math.floor(cursor.value / width.value)
+  const col = cursor.value % width.value
+  let step: [number, number] | null = null
   switch (event.key) {
     case 'ArrowUp':
-      row = Math.max(0, row - 1)
+      step = [-1, 0]
       break
     case 'ArrowDown':
-      row = Math.min(SIZE - 1, row + 1)
+      step = [1, 0]
       break
     case 'ArrowLeft':
-      col = Math.max(0, col - 1)
+      step = [0, -1]
       break
     case 'ArrowRight':
-      col = Math.min(SIZE - 1, col + 1)
+      step = [0, 1]
       break
     case ' ':
     case 'Enter':
@@ -168,7 +201,13 @@ function onKeydown(event: KeyboardEvent): void {
   }
   event.preventDefault()
   emit('interact')
-  cursor.value = cellAt(row, col)
+  // Void cells are skipped; at the edge the cursor stays.
+  let [r, c] = [row + step[0], col + step[1]]
+  while (r >= 0 && r < height.value && c >= 0 && c < width.value && !playable(r, c)) {
+    r += step[0]
+    c += step[1]
+  }
+  if (playable(r, c)) cursor.value = cellAt(r, c)
   cursorText.value = cellText(cursor.value)
 }
 
@@ -186,25 +225,60 @@ const beamEffects = computed(() => props.effects.filter((effect) => effect.type 
 
 function effectStyle(effect: BoardEffect) {
   return {
-    left: `${((effect.col + 0.5) / SIZE) * 100}%`,
-    top: `${((effect.row + 0.5) / SIZE) * 100}%`,
+    left: `${((effect.col + 0.5) / width.value) * 100}%`,
+    top: `${((effect.row + 0.5) / height.value) * 100}%`,
     '--fx-color': `var(--fx-${effect.kind < 0 ? 'item' : effect.kind})`,
   }
 }
 
-const cellsWith = (values: number[] | undefined) =>
-  values ? Array.from({ length: CELLS }, (_, cell) => cell).filter((cell) => values[cell]! > 0) : []
+const cellsWith = (values: number[] | undefined) => {
+  const cells: number[] = []
+  values?.forEach((value, cell) => {
+    if (value > 0) cells.push(cell)
+  })
+  return cells
+}
 
 const targetCells = computed(() => cellsWith(props.field?.targets))
 const crateCells = computed(() => cellsWith(props.field?.crates))
 const chainCells = computed(() => cellsWith(props.field?.chains))
+const potCells = computed(() => cellsWith(props.field?.pots))
+const weedCells = computed(() => cellsWith(props.field?.weeds))
+const hiveCells = computed(() => cellsWith(props.field?.hives))
+const beltCells = computed(() => cellsWith(props.field?.belts))
+const exits = computed(() => (props.showExits ? exitCells(props.geo).filter((cell) => cell >= 0) : []))
 
 function cellStyle(cell: number) {
   return {
-    left: `${(cell % SIZE) * 12.5}%`,
-    top: `${Math.floor(cell / SIZE) * 12.5}%`,
+    left: `${((cell % width.value) / width.value) * 100}%`,
+    top: `${(Math.floor(cell / width.value) / height.value) * 100}%`,
   }
 }
+
+/** Checkered tiles of the playable cells (void cells show the wooden frame). */
+const tiles = computed(() =>
+  props.geo.mask.flatMap((on, cell) => {
+    if (on !== 1) return []
+    const row = Math.floor(cell / width.value)
+    const col = cell % width.value
+    return [{ cell, x: col, y: row, dark: (row + col) % 2 === 1 }]
+  }),
+)
+
+/** Outline of the playable area: edges between a playable cell and a void / the outside. */
+const outline = computed(() => {
+  const parts: string[] = []
+  for (const { x, y } of tiles.value) {
+    if (!playable(y - 1, x)) parts.push(`M${x} ${y}h1`)
+    if (!playable(y + 1, x)) parts.push(`M${x} ${y + 1}h1`)
+    if (!playable(y, x - 1)) parts.push(`M${x} ${y}v1`)
+    if (!playable(y, x + 1)) parts.push(`M${x + 1} ${y}v1`)
+  }
+  return parts.join('')
+})
+
+/** Clip path id (unique per board instance). */
+const clipId = `shapes-clip-${Math.random().toString(36).slice(2, 9)}`
 
 function isSelected(piece: DisplayPiece): boolean {
   return props.selected !== null && cellAt(piece.row, piece.col) === props.selected
@@ -215,9 +289,10 @@ function isSelected(piece: DisplayPiece): boolean {
   <div
     ref="boardEl"
     class="board no-select"
-    :class="{ 'board--collapse': collapse }"
+    :class="{ 'board--collapse': collapse, 'board--shaped': shaped }"
+    :style="{ '--w': width, '--h': height, aspectRatio: `${width} / ${height}` }"
     role="application"
-    :aria-label="t('shapes.board.label')"
+    :aria-label="t('shapes.board.label', { width, height })"
     tabindex="0"
     @keydown="onKeydown"
     @pointerdown="onPointerDown"
@@ -226,40 +301,80 @@ function isSelected(piece: DisplayPiece): boolean {
     @pointercancel="onPointerCancel"
     @lostpointercapture="onPointerCancel"
   >
+    <svg class="tiles" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
+          <rect
+            v-for="tile in tiles"
+            :key="tile.cell"
+            :x="tile.x / width"
+            :y="tile.y / height"
+            :width="1 / width + 0.0005"
+            :height="1 / height + 0.0005"
+          />
+        </clipPath>
+      </defs>
+      <rect
+        v-for="tile in tiles"
+        :key="tile.cell"
+        :x="tile.x"
+        :y="tile.y"
+        width="1.01"
+        height="1.01"
+        :class="tile.dark ? 'tile tile--b' : 'tile tile--a'"
+      />
+      <path v-if="shaped" :d="outline" class="tiles__outline" />
+    </svg>
+
+    <div v-for="cell in exits" :key="`e${cell}`" class="cell-layer cell-layer--exit" :style="cellStyle(cell)">
+      <ObstacleArt type="basket" />
+    </div>
+
+    <div v-for="cell in beltCells" :key="`b${cell}`" class="cell-layer cell-layer--belt" :style="cellStyle(cell)">
+      <ObstacleArt type="belt" :dir="field?.belts[cell]" />
+    </div>
+
     <TransitionGroup name="obstacle">
-      <div v-for="cell in targetCells" :key="`t${cell}`" class="cell-layer cell-layer--target" :style="cellStyle(cell)">
-        <ObstacleArt type="target" />
+      <div
+        v-for="cell in targetCells"
+        :key="`t${cell}-${field?.targets[cell]}`"
+        class="cell-layer cell-layer--target"
+        :style="cellStyle(cell)"
+      >
+        <ObstacleArt :type="(field?.targets[cell] ?? 0) >= 2 ? 'frost' : 'target'" />
       </div>
     </TransitionGroup>
 
-    <div
-      v-for="piece in pieces"
-      :key="piece.id"
-      class="piece"
-      :class="{
-        'piece--clearing': piece.clearing,
-        'piece--firing': piece.firing,
-        'piece--selected': isSelected(piece),
-        'piece--hint': hintIds.has(piece.id),
-        'piece--fall': piece.ease === 'fall',
-      }"
-      :style="{
-        transform: `translate3d(${piece.col * 100}%, ${piece.row * 100}%, 0)`,
-        transitionDuration: `${piece.durationMs}ms`,
-        '--drop': SIZE - piece.row,
-        '--delay': `${(SIZE - 1 - piece.row) * 45 + ((piece.col * 37) % 80)}ms`,
-        '--spin': `${((piece.id * 47) % 90) - 45}deg`,
-      }"
-    >
-      <div class="piece__inner">
-        <!-- Re-created on every fall (key), which restarts the landing squash. -->
-        <div
-          :key="piece.land"
-          class="piece__land"
-          :class="{ 'piece__land--go': piece.land > 0 && !piece.appear, 'piece__land--appear': piece.appear }"
-          :style="{ animationDelay: `${piece.landDelayMs}ms` }"
-        >
-          <ShapePiece :kind="piece.kind" :special="piece.special" />
+    <div class="pieces" :style="shaped && !collapse ? { clipPath: `url(#${clipId})` } : undefined">
+      <div
+        v-for="piece in pieces"
+        :key="piece.id"
+        class="piece"
+        :class="{
+          'piece--clearing': piece.clearing,
+          'piece--firing': piece.firing,
+          'piece--selected': isSelected(piece),
+          'piece--hint': hintIds.has(piece.id),
+          'piece--fall': piece.ease === 'fall',
+        }"
+        :style="{
+          transform: `translate3d(${piece.col * 100}%, ${piece.row * 100}%, 0)`,
+          transitionDuration: `${piece.durationMs}ms`,
+          '--drop': height - piece.row,
+          '--delay': `${(height - 1 - piece.row) * 45 + ((piece.col * 37) % 80)}ms`,
+          '--spin': `${((piece.id * 47) % 90) - 45}deg`,
+        }"
+      >
+        <div class="piece__inner">
+          <!-- Re-created on every fall (key), which restarts the landing squash. -->
+          <div
+            :key="piece.land"
+            class="piece__land"
+            :class="{ 'piece__land--go': piece.land > 0 && !piece.appear, 'piece__land--appear': piece.appear }"
+            :style="{ animationDelay: `${piece.landDelayMs}ms` }"
+          >
+            <ShapePiece :kind="piece.kind" :special="piece.special" />
+          </div>
         </div>
       </div>
     </div>
@@ -273,6 +388,15 @@ function isSelected(piece: DisplayPiece): boolean {
         :style="cellStyle(cell)"
       >
         <ObstacleArt type="crate" :hp="field?.crates[cell]" />
+      </div>
+      <div v-for="cell in potCells" :key="`p${cell}`" class="cell-layer cell-layer--crate" :style="cellStyle(cell)">
+        <PotArt :kind="(field?.pots[cell] ?? 1) - 1" />
+      </div>
+      <div v-for="cell in weedCells" :key="`w${cell}`" class="cell-layer cell-layer--weed" :style="cellStyle(cell)">
+        <ObstacleArt type="weed" />
+      </div>
+      <div v-for="cell in hiveCells" :key="`h${cell}`" class="cell-layer cell-layer--crate" :style="cellStyle(cell)">
+        <ObstacleArt type="hive" :hp="field?.hives[cell]" />
       </div>
     </TransitionGroup>
 
@@ -313,12 +437,16 @@ function isSelected(piece: DisplayPiece): boolean {
   --fx-5: #9b40f2;
   --fx-item: #c9853d;
 
+  /* Width and height in cells (set from the geometry). */
+  --w: 8;
+  --h: 8;
+  /* One cell as a share of the board width (percentage padding refers to the width). */
+  --cell: calc(100% / var(--w));
+
   position: relative;
   width: 100%;
-  aspect-ratio: 1;
   overflow: hidden;
   border-radius: 16px;
-  background: repeating-conic-gradient(var(--board-a) 0 25%, var(--board-b) 0 50%) 0 0 / 25% 25%;
   /* Sunk into the frame. */
   box-shadow:
     inset 0 4px 10px rgb(60 30 0 / 30%),
@@ -333,13 +461,48 @@ function isSelected(piece: DisplayPiece): boolean {
   --board-b: rgb(40 46 70 / 92%);
 }
 
+/* Shaped boards: void cells show the wooden frame, the playable area gets its own outline. */
+.board--shaped {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.tiles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tile--a {
+  fill: var(--board-a);
+}
+
+.tile--b {
+  fill: var(--board-b);
+}
+
+.tiles__outline {
+  fill: none;
+  stroke: rgb(90 53 21 / 55%);
+  stroke-width: 0.06;
+  stroke-linecap: square;
+}
+
+.pieces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* Keyboard cursor, shown while the board has keyboard focus. */
 .cursor {
   position: absolute;
   z-index: 5;
   display: none;
-  width: 12.5%;
-  height: 12.5%;
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
   outline: 3px dashed var(--color-text);
   outline-offset: -4px;
   pointer-events: none;
@@ -351,23 +514,30 @@ function isSelected(piece: DisplayPiece): boolean {
 
 .cell-layer {
   position: absolute;
-  width: 12.5%;
-  height: 12.5%;
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
   pointer-events: none;
 }
 
-.cell-layer--target {
-  padding: calc(12.5% * 0.02);
+.cell-layer--target,
+.cell-layer--belt {
+  padding: calc(var(--cell) * 0.02);
 }
 
-.cell-layer--crate {
+.cell-layer--exit {
+  padding: calc(var(--cell) * 0.02);
+  opacity: 0.9;
+}
+
+.cell-layer--crate,
+.cell-layer--weed {
   z-index: 1;
-  padding: calc(12.5% * 0.03);
+  padding: calc(var(--cell) * 0.03);
 }
 
 .cell-layer--chain {
   z-index: 2;
-  padding: calc(12.5% * 0.04);
+  padding: calc(var(--cell) * 0.04);
 }
 
 .obstacle-leave-active {
@@ -385,10 +555,10 @@ function isSelected(piece: DisplayPiece): boolean {
   position: absolute;
   top: 0;
   left: 0;
-  width: 12.5%;
-  height: 12.5%;
-  /* Percentage padding refers to the board width: 12.5% × 0.07 = 7% of one cell. */
-  padding: calc(12.5% * 0.07);
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
+  /* Percentage padding refers to the board width: 7% of one cell. */
+  padding: calc(var(--cell) * 0.07);
   transition-property: transform;
   /* Slight overshoot: pieces land with a small bounce. */
   transition-timing-function: cubic-bezier(0.3, 0.9, 0.35, 1.12);
@@ -449,8 +619,8 @@ function isSelected(piece: DisplayPiece): boolean {
 .fx {
   position: absolute;
   z-index: 3;
-  width: 12.5%;
-  height: 12.5%;
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
@@ -472,21 +642,26 @@ function isSelected(piece: DisplayPiece): boolean {
 }
 
 .fx--line-h .fx__beam {
-  width: 800%;
+  width: calc(var(--w) * 100%);
   height: 34%;
   animation: fx-beam-h 0.5s var(--ease-out) forwards;
 }
 
 .fx--line-v .fx__beam {
   width: 34%;
-  height: 800%;
+  height: calc(var(--h) * 100%);
   background: linear-gradient(180deg, transparent, #fff 20%, #fff8c4 50%, #fff 80%, transparent);
   animation: fx-beam-v 0.5s var(--ease-out) forwards;
 }
 
 .fx--burst,
-.fx--prism {
+.fx--prism,
+.fx--hive {
   z-index: 4;
+}
+
+.fx--hive .fx__wave {
+  background: radial-gradient(circle, rgb(255 248 200 / 95%) 0 20%, rgb(255 190 30 / 85%) 42%, rgb(230 140 0 / 0%) 70%);
 }
 
 .fx__wave {

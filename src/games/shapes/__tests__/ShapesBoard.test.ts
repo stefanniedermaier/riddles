@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import type { DisplayPiece } from '../animator'
+import { SHAPE_TEMPLATES, templateGeometry } from '../logic/shapes'
 import { SIZE } from '../logic/types'
 import ShapesBoard from '../ShapesBoard.vue'
 
@@ -84,5 +85,49 @@ describe('ShapesBoard touch', () => {
     await pointer('pointerdown', 3, 75, 75, true) // cell 9
     await pointer('pointermove', 3, 75, 110)
     expect(wrapper.emitted('swap')).toEqual([[9, 17]])
+  })
+})
+
+describe('ShapesBoard on a shaped board', () => {
+  // Ring: 8 × 8 with a 4 × 4 hole in rows 2–5, columns 2–5.
+  const ring = templateGeometry(SHAPE_TEMPLATES.find((t) => t.id === 'ring')!)
+  const ringPieces = pieces.filter((p) => ring.mask[p.row * 8 + p.col] === 1)
+
+  function setup() {
+    const wrapper = mount(ShapesBoard, {
+      props: { pieces: ringPieces, effects: [], selected: null, hint: null, locked: false, geo: ring },
+    })
+    const board = wrapper.find('.board')
+    ;(board.element as HTMLElement).getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0 }) as DOMRect
+    const pointer = (type: string, x: number, y: number) =>
+      board.trigger(type, { pointerId: 1, clientX: x, clientY: y, isPrimary: true })
+    return { wrapper, board, pointer }
+  }
+
+  it('draws only the playable cells and names the size', () => {
+    const { wrapper, board } = setup()
+    expect(wrapper.findAll('.tile')).toHaveLength(48)
+    expect(board.attributes('aria-label')).toContain('8 by 8 cells')
+  })
+
+  it('ignores taps on void cells and never swipes into one', async () => {
+    const { wrapper, pointer } = setup()
+    await pointer('pointerdown', 175, 175) // cell 27: void
+    await pointer('pointerup', 175, 175)
+    expect(wrapper.emitted('select')).toBeUndefined()
+    await pointer('pointerdown', 75, 125) // cell 17 (row 2, col 1)
+    await pointer('pointermove', 110, 125) // towards the void at (2,2)
+    expect(wrapper.emitted('swap')).toBeUndefined()
+  })
+
+  it('the keyboard cursor jumps over the hole', async () => {
+    const { wrapper, board } = setup()
+    // The cursor starts on the playable cell closest to the middle: row 2, column 4.
+    await board.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.find('[aria-live]').text()).toMatch(/^Row 2, column 5:/)
+    // Down from row 2 skips the four void rows of the hole.
+    await board.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.find('[aria-live]').text()).toMatch(/^Row 7, column 5:/)
   })
 })

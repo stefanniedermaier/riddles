@@ -2,6 +2,7 @@
 import { t } from '@/core/i18n'
 import { ITEM_KIND } from './logic/types'
 import ObstacleArt from './ObstacleArt.vue'
+import PotArt from './PotArt.vue'
 import ShapePiece from './ShapePiece.vue'
 
 /**
@@ -59,6 +60,32 @@ import ShapePiece from './ShapePiece.vue'
       <li class="rules__item">
         <span class="rules__tile"><ShapePiece :kind="ITEM_KIND" special="none" /></span>
         <span>{{ t('shapes.rules.item') }}</span>
+      </li>
+      <li class="rules__item">
+        <span class="rules__tile rules__tile--stack">
+          <ObstacleArt type="frost" />
+          <ShapePiece :kind="4" special="none" />
+        </span>
+        <span>{{ t('shapes.rules.frost') }}</span>
+      </li>
+      <li class="rules__item">
+        <span class="rules__tile"><PotArt :kind="0" /></span>
+        <span>{{ t('shapes.rules.pot') }}</span>
+      </li>
+      <li class="rules__item">
+        <span class="rules__tile"><ObstacleArt type="weed" /></span>
+        <span>{{ t('shapes.rules.weed') }}</span>
+      </li>
+      <li class="rules__item">
+        <span class="rules__tile"><ObstacleArt type="hive" :hp="3" /></span>
+        <span>{{ t('shapes.rules.hive') }}</span>
+      </li>
+      <li class="rules__item">
+        <span class="rules__tile rules__tile--stack">
+          <ObstacleArt type="belt" :dir="2" />
+          <ShapePiece :kind="5" special="none" />
+        </span>
+        <span>{{ t('shapes.rules.belt') }}</span>
       </li>
     </ul>
     <p class="rules__text muted">{{ t('shapes.lobby.howToLevels') }}</p>

@@ -1,4 +1,4 @@
-import { SIZE, cellAt, isMatchable, type Board, type Special } from './types'
+import { CLASSIC, isMatchable, type Board, type Geometry, type Special } from './types'
 
 interface Run {
   cells: number[]
@@ -18,35 +18,37 @@ export interface MatchGroup {
   orientation: 'h' | 'v'
 }
 
-/** All horizontal and vertical runs of ≥ 3 equal kinds. */
-function findRuns(board: Board): Run[] {
+/** All horizontal and vertical runs of ≥ 3 equal kinds (void cells are `null` and break runs). */
+function findRuns(board: Board, geo: Geometry): Run[] {
   const runs: Run[] = []
-  for (let row = 0; row < SIZE; row++) {
+  const { width, height } = geo
+  const cellAt = (row: number, col: number) => row * width + col
+  for (let row = 0; row < height; row++) {
     let col = 0
-    while (col < SIZE) {
+    while (col < width) {
       const piece = board[cellAt(row, col)]
       if (!isMatchable(piece)) {
         col++
         continue
       }
       let end = col + 1
-      while (end < SIZE && board[cellAt(row, end)]?.kind === piece.kind) end++
+      while (end < width && board[cellAt(row, end)]?.kind === piece.kind) end++
       if (end - col >= 3) {
         runs.push({ dir: 'h', cells: range(col, end).map((c) => cellAt(row, c)) })
       }
       col = end
     }
   }
-  for (let col = 0; col < SIZE; col++) {
+  for (let col = 0; col < width; col++) {
     let row = 0
-    while (row < SIZE) {
+    while (row < height) {
       const piece = board[cellAt(row, col)]
       if (!isMatchable(piece)) {
         row++
         continue
       }
       let end = row + 1
-      while (end < SIZE && board[cellAt(end, col)]?.kind === piece.kind) end++
+      while (end < height && board[cellAt(end, col)]?.kind === piece.kind) end++
       if (end - row >= 3) {
         runs.push({ dir: 'v', cells: range(row, end).map((r) => cellAt(r, col)) })
       }
@@ -57,8 +59,8 @@ function findRuns(board: Board): Run[] {
 }
 
 /** Groups runs that share cells (L / T shapes) and classifies them. */
-export function findMatches(board: Board): MatchGroup[] {
-  const runs = findRuns(board)
+export function findMatches(board: Board, geo: Geometry = CLASSIC): MatchGroup[] {
+  const runs = findRuns(board, geo)
   if (runs.length === 0) return []
 
   const parent = runs.map((_, i) => i)
@@ -124,13 +126,14 @@ export function specialForGroup(group: MatchGroup): Special {
 }
 
 /** `true` if the piece at `cell` is part of a horizontal or vertical run of ≥ 3. */
-export function matchesAt(board: Board, cell: number): boolean {
+export function matchesAt(board: Board, cell: number, geo: Geometry = CLASSIC): boolean {
   const piece = board[cell]
   if (!isMatchable(piece)) return false
-  const row = Math.floor(cell / SIZE)
-  const col = cell % SIZE
+  const { width, height } = geo
+  const row = Math.floor(cell / width)
+  const col = cell % width
   const same = (r: number, c: number) =>
-    r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[cellAt(r, c)]?.kind === piece.kind
+    r >= 0 && r < height && c >= 0 && c < width && board[r * width + c]?.kind === piece.kind
 
   let h = 1
   for (let c = col - 1; same(row, c); c--) h++

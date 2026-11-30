@@ -32,6 +32,7 @@ all data on the device. Every level is generated on the fly.
 | 22 | [Snake](22-snake.md)                         | First real-time game: game loop, three modes, speeds and a calm step-by-step mode |
 | 23 | [Bubbles](23-bubbles.md)                     | Bubble shooter: hex grid, analytic aim and bounces, Endless / Levels (bot-checked) / Time |
 | 24 | [Cave Flyer](24-cave-flyer.md)               | One-button flight through a firefly grotto: seeded fair cave, canvas, portrait and landscape |
+| 25 | [Shapes: shaped boards](25-shapes-boards.md) | Variable board sizes with void cells, Frost bed, Flower pot, Weeds, Beehive, Conveyor belt |
 
 ## Decisions (from the kick-off wizard)
 

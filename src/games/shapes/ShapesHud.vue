@@ -8,6 +8,7 @@ import type { GoalStatus } from './logic/levels'
 import { TIME_LIMIT_MS } from './logic/modes'
 import { ITEM_KIND, type Mode } from './logic/types'
 import ObstacleArt from './ObstacleArt.vue'
+import PotArt from './PotArt.vue'
 import ShapePiece from './ShapePiece.vue'
 
 const props = defineProps<{
@@ -23,6 +24,10 @@ const props = defineProps<{
   goals?: GoalStatus[]
   /** Changes whenever flying points arrive (restarts the bump animation). */
   scoreBump?: number
+  /** Kind shown on the flower pot goal (the first pot of the level). */
+  potKind?: number
+  /** The level has frost beds (the target goal shows one). */
+  frost?: boolean
 }>()
 
 const seconds = computed(() => Math.ceil((props.remainingMs ?? 0) / 1000))
@@ -114,8 +119,11 @@ const fmt = (status: GoalStatus, value: number) =>
               />
               <ShapePiece v-else-if="status.goal.type === 'specials'" :kind="4" special="burst" />
               <ShapePiece v-else-if="status.goal.type === 'items'" :kind="ITEM_KIND" special="none" />
-              <ObstacleArt v-else-if="status.goal.type === 'targets'" type="target" />
+              <ObstacleArt v-else-if="status.goal.type === 'targets'" :type="frost ? 'frost' : 'target'" />
               <ObstacleArt v-else-if="status.goal.type === 'crates'" type="crate" />
+              <PotArt v-else-if="status.goal.type === 'pots'" :kind="potKind ?? 0" />
+              <ObstacleArt v-else-if="status.goal.type === 'weeds'" type="weed" />
+              <ObstacleArt v-else-if="status.goal.type === 'hives'" type="hive" :hp="0" />
               <span v-else class="goal__chain">
                 <ShapePiece :kind="3" special="none" />
                 <ObstacleArt type="chain" />

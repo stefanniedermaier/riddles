@@ -47,20 +47,22 @@ describe('runMigrations', () => {
     expect(ran).toEqual(['a', 'c'])
   })
 
-  it('migrates old Shapes progress once and drops old level runs', () => {
+  it('resets old Shapes level progress once (levels were rebuilt) and keeps the rest', () => {
     save('shapes:progress:v1', { unlocked: 7 })
+    save('shapes:progress:v2', { level: 9 })
     save('shapes:current:levels:v1', { any: 'thing' })
+    save('shapes:current:levels:v2', { any: 'thing' })
+    save('shapes:current:zen:v1', { keep: true })
     const migrate = getGame('shapes').migrate!
     migrate()
-    expect(load('shapes:progress:v2', null)).toEqual({ level: 7 })
-    expect(load('shapes:progress:v1', null)).toBeNull()
-    expect(load('shapes:current:levels:v1', null)).toBeNull()
+    for (const key of ['shapes:progress:v1', 'shapes:progress:v2', 'shapes:current:levels:v1', 'shapes:current:levels:v2']) {
+      expect(load(key, null)).toBeNull()
+    }
+    expect(load('shapes:current:zen:v1', null)).toEqual({ keep: true })
 
-    // Idempotent: newer progress is never overwritten.
-    save('shapes:progress:v2', { level: 9 })
-    save('shapes:progress:v1', { unlocked: 2 })
+    // Idempotent: the new progress is never touched.
+    save('shapes:progress:v3', { level: 4 })
     migrate()
-    expect(load('shapes:progress:v2', null)).toEqual({ level: 9 })
-    expect(load('shapes:progress:v1', null)).toBeNull()
+    expect(load('shapes:progress:v3', null)).toEqual({ level: 4 })
   })
 })
