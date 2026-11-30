@@ -115,6 +115,7 @@ const de: Messages<typeof en> = {
     import: 'Sicherung importieren',
     importConfirm: 'Alle aktuellen Daten durch die Sicherung vom {date} ersetzen?',
     importFailed: 'Diese Datei ist keine gültige Riddles-Sicherung.',
+    importNoSpace: 'Die Sicherung passt nicht in den Speicher des Browsers. Deine bisherigen Daten bleiben unverändert.',
     reset: 'Alle Daten löschen',
     resetConfirm:
       'Alle gespeicherten Spiele, Statistiken und Einstellungen löschen? Das kann nicht rückgängig gemacht werden.',

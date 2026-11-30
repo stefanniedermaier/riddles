@@ -111,6 +111,7 @@ const en = {
     import: 'Import backup',
     importConfirm: 'Replace all current data with the backup from {date}?',
     importFailed: 'This file is not a valid Riddles backup.',
+    importNoSpace: 'The backup does not fit into the browser storage. Your current data is unchanged.',
     reset: 'Delete all data',
     resetConfirm: 'Delete all saved games, statistics and settings? This cannot be undone.',
     about: 'About',
