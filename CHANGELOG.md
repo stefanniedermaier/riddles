@@ -6,7 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.18.2] – 2026-11-30
+## [0.18.3] – 2026-11-30
+
+The release of the 0.18.2 changes: the release workflow of `v0.18.2` failed at the registry
+signature check (see *Fixed*), so v0.18.2 was never published.
 
 Share the daily puzzle later and your personal records as an image; choose and sort the
 daily puzzles on the home screen.
@@ -27,6 +30,12 @@ daily puzzles on the home screen.
 
 - *Today's puzzles* on the home screen lists the games with the longest current daily streak
   first and shows the streak on each entry.
+
+### Fixed
+
+- **Release workflow:** the registry signature check (`npm audit signatures`) retried a broken
+  registry response from npm's local cache, so every retry failed the same way; each attempt
+  now uses a fresh cache and asks the registry again.
 
 ## [0.18.1] – 2026-11-30
 

@@ -20,7 +20,7 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
-    version: '0.18.2',
+    version: '0.18.3',
     date: '2026-11-30',
     en: [
       'Share today’s puzzle later: once it is solved, its card in the game’s menu has a share button.',
