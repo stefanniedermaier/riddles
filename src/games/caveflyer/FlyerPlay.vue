@@ -257,7 +257,15 @@ function finish(run: FlyerRun): void {
   const newBest = recordRun(run)
   // The daily grotto: the best flight of the day counts.
   const day = originOfSeed(run.seed)?.daily
-  if (day) recordDaily('caveflyer', day, { value: run.score, kind: 'score', version: descriptor.seeded?.version ?? 1 })
+  if (day) {
+    recordDaily('caveflyer', day, {
+      value: run.score,
+      kind: 'score',
+      version: descriptor.seeded?.version ?? 1,
+      seed: run.seed,
+      distance: distanceOf(run),
+    })
+  }
   const show = () => {
     crashing.value = false
     shaking.value = false

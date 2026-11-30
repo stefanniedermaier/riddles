@@ -455,7 +455,9 @@ function win(): void {
   const day = originOf(props.game.id, g.seed)?.daily
   if (day) {
     const version = props.game.version
-    recordDaily(props.game.id, day, pointsMode.value ? { value: finalScore, kind: 'score', version } : { value: timeMs, kind: 'time', version })
+    // The final deal goes along: it is what a later share of the daily sends.
+    const seed = g.seed
+    recordDaily(props.game.id, day, pointsMode.value ? { value: finalScore, kind: 'score', version, seed } : { value: timeMs, kind: 'time', version, seed })
   }
   remove(saveKey.value)
   result.value = { timeMs, score: finalScore, newBest: pointsMode.value ? best.newBestScore : best.newBestTime }

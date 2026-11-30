@@ -139,9 +139,17 @@ puzzle and the play route of a given puzzle.
   daily streak.
 - **Daily:** `core/daily.ts` – the seed is `hashSeed('daily', game, variant, date)` with the
   device's local date; results per game and day in `daily:v1` (a time counts once, a score
-  keeps the best of the day); streaks for the statistics view; the home screen lists the
-  games whose daily is still open. Card games grow the daily seed into a solvable deal with
+  keeps the best of the day, both with the puzzle's seed – for card games the final deal – so
+  the lobby's daily card can still share it later); streaks for the statistics view; the home
+  screen lists the games whose daily is still open, the longest current streak first, without
+  the games switched off in *Settings → Daily puzzles* (`daily:home:v1`). Card games grow the daily seed into a solvable deal with
   their solver (`dealFrom`), deterministically, so everyone gets the same deal.
+- **Sharing** (`core/useResultShare.ts`): text, challenge link and result image, used by the
+  result dialog and the lobby's daily card. **Personal records** (`core/records.ts`: best time /
+  high score per variant from the statistics) are shared as an image in the game's look – the
+  result card with one row per variant (`renderResultCard({ records })`) – with "Can you beat
+  them?" and a link to the game (`core/useRecordsShare.ts`, `components/ShareRecordsButton.vue`):
+  from the trophy button in each lobby's app bar and per game in the statistics view.
 - **Golden tests** (`games/__tests__/seeded.golden.test.ts`) hash the puzzles of fixed seeds
   per game: a generator change fails them until the game's `seeded.version` is bumped (old
   links then offer a new puzzle).

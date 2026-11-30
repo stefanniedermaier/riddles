@@ -50,8 +50,11 @@ The share button on the home screen hands the app link to the device's share she
 it to the clipboard). After a win, *Share result* does the same with a challenge link that
 contains only the game, the difficulty and the time or points (no name, no device data) – for
 games with shared puzzles also the puzzle's seed and the generator version (and, for the daily
-puzzle, its date), so the friend can play the very same puzzle. The app does not learn whether
-or with whom it was shared.
+puzzle, its date), so the friend can play the very same puzzle; the lobby's daily card can
+share the solved daily the same way later. *Share personal records* (lobby and statistics)
+hands over an image of the game's best times or high scores per difficulty and a link to the
+game. The app
+does not learn whether or with whom it was shared.
 
 The **daily puzzle** is derived from the date on the device; no server is asked and nothing is
 sent. Daily results stay on the device like all other statistics (`daily:v1`).

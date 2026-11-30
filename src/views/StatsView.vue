@@ -5,6 +5,7 @@ import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameArt from '@/components/GameArt.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import { dailySummary } from '@/core/daily'
 import { formatDate, formatDuration, formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
@@ -220,9 +221,12 @@ function confirmReset(): void {
             </div>
           </dl>
         </template>
-        <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
-          {{ t('stats.reset') }}
-        </AppButton>
+        <div class="stats__actions">
+          <ShareRecordsButton :game="game.id" look="text" />
+          <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
+            {{ t('stats.reset') }}
+          </AppButton>
+        </div>
       </div>
     </section>
   </main>
@@ -328,6 +332,12 @@ function confirmReset(): void {
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
+}
+
+.stats__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
 }
 
 .kpis {

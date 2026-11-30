@@ -7,6 +7,7 @@ import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GameArt from '@/components/GameArt.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import DailyHomeList from '@/components/DailyHomeList.vue'
 import GameOrderList from '@/components/GameOrderList.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useDragScroll } from '@/core/dragScroll'
@@ -59,6 +60,9 @@ const motionOptions = computed(() => [
   { value: 'full', label: t('settings.motionFull') },
   { value: 'reduced', label: t('settings.motionReduced') },
 ])
+
+/** Shown games with a daily puzzle (Settings → Daily puzzles). */
+const hasDailies = computed(() => visibleGames.value.some((game) => game.seeded))
 
 // --- Game settings: pick a game, then change its options -------------------
 
@@ -213,6 +217,13 @@ function resetAll(): void {
     <section class="card">
       <GameOrderList />
     </section>
+
+    <template v-if="hasDailies">
+      <h2 class="section-title">{{ t('settings.dailyHome') }}</h2>
+      <section class="card">
+        <DailyHomeList />
+      </section>
+    </template>
 
     <template v-if="configurableGames.length">
       <h2 class="section-title">{{ t('settings.gameSettings') }}</h2>

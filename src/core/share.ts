@@ -5,9 +5,10 @@
  * copies the text and link to the clipboard.
  */
 import { gameSlug } from '@/games/slugs'
-import type { GameId } from '@/games/types'
+import type { GameDescriptor, GameId } from '@/games/types'
 import { computed, getCurrentInstance } from 'vue'
-import { isDateKey } from './daily'
+import { dailyResult, dailySeed, isDateKey } from './daily'
+import { formatDuration, formatNumber } from './format'
 import { locale } from './i18n'
 import { decodeSeed, encodeSeed } from './seeded'
 import { LOCALE_PREFIX } from './site'
@@ -54,6 +55,9 @@ export async function shareLink(url: string, title: string, text: string): Promi
     return 'failed'
   }
 }
+
+/** The lobby of a game, in the current language. */
+export const gameUrl = (game: GameId): string => localizedUrl(`${gameSlug(game)}/`)
 
 export async function shareApp(title: string, text: string): Promise<ShareOutcome> {
   const url = appUrl()
@@ -121,7 +125,30 @@ export function challengeUrl(share: ResultShare): string {
     if (share.distance !== undefined) query.set('d', String(Math.max(0, Math.round(share.distance))))
     if (share.speed) query.set('speed', share.speed)
   }
-  return `${localizedUrl(`${gameSlug(share.game)}/`)}?${query.toString()}`
+  return `${gameUrl(share.game)}?${query.toString()}`
+}
+
+/**
+ * A finished daily as a share (the lobby's daily card, after the result dialog is gone): the
+ * puzzle with the seed it was played with – or, for results of older versions, the daily seed
+ * itself – and the version it was made with, so a friend gets the very same puzzle.
+ */
+export function dailyShare(game: GameDescriptor, date: string): ResultShare | undefined {
+  const seeded = game.seeded
+  const done = seeded ? dailyResult(game.id, date) : undefined
+  if (!seeded || !done) return undefined
+  return {
+    game: game.id,
+    variant: seeded.daily,
+    result: done.kind === 'time' ? formatDuration(done.value) : formatNumber(done.value),
+    kind: done.kind,
+    seed: done.seed ?? dailySeed(game.id, seeded.daily, date),
+    version: done.version,
+    daily: date,
+    // The daily grotto is flown at the normal speed.
+    ...(game.id === 'caveflyer' ? { speed: 'normal' } : {}),
+    ...(done.distance !== undefined ? { distance: done.distance } : {}),
+  }
 }
 
 /** A result from a link is shown in the lobby: only short times / numbers are accepted. */

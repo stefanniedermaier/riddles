@@ -29,9 +29,10 @@ const BUDGET_KB = {
    * Shapes' shaped boards and garden obstacles (plan 25, about 8 kB: templates, five
    * obstacle artworks, engine and animations), to 428 kB for the Cave Flyer biomes
    * (plan 26, about 10 kB: five more worlds to draw), and to 435 kB for shared puzzles and the
-   * daily puzzle (plan 19, about 6 kB: links, lobby card, daily results, home row, texts).
+   * daily puzzle (plan 19, about 6 kB: links, lobby card, daily results, home row, texts), and to
+   * 440 kB for sharing the daily later and the personal records as an image (about 1 kB).
    */
-  total: 435,
+  total: 440,
 }
 
 const dist = process.argv[2] ?? 'dist'

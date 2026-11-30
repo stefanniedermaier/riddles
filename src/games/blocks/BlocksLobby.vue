@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import ContinueButton from '@/components/ContinueButton.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
@@ -51,7 +52,11 @@ function select(): void {
 </script>
 
 <template>
-  <AppBar :title="t('blocks.name')" back-to="/" />
+  <AppBar :title="t('blocks.name')" back-to="/">
+    <template #actions>
+      <ShareRecordsButton game="blocks" />
+    </template>
+  </AppBar>
   <main class="page lobby" style="--lobby-accent: var(--game-blocks)" :class="{ 'lobby--played': hasPlayed }">
     <LobbyHero game="blocks" />
     <RulesCard class="intro" :title="t('blocks.lobby.howToTitle')" accent="var(--game-blocks)">

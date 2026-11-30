@@ -20,6 +20,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.18.2',
+    date: '2026-11-30',
+    en: [
+      'Share today’s puzzle later: once it is solved, its card in the game’s menu has a share button.',
+      'Share your personal records as an image in the game’s look – with the trophy in each game’s menu or in the statistics.',
+      'Today’s puzzles on the home screen: your longest streaks come first, and in the settings you choose which games appear there.',
+    ],
+    de: [
+      'Das heutige Rätsel auch später teilen: Ist es gelöst, hat seine Karte im Menü des Spiels einen Teilen-Button.',
+      'Teile deine persönlichen Rekorde als Bild im Look des Spiels – mit dem Pokal im Menü des Spiels oder in der Statistik.',
+      'Heutige Rätsel auf der Startseite: Deine längsten Serien stehen vorne, und in den Einstellungen wählst du, welche Spiele dort erscheinen.',
+    ],
+  },
+  {
     version: '0.18.1',
     date: '2026-11-30',
     en: [

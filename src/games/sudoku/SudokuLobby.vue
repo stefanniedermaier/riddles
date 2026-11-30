@@ -6,6 +6,7 @@ import AppBar from '@/components/AppBar.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import ContinueButton from '@/components/ContinueButton.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RulesCard from '@/components/RulesCard.vue'
@@ -107,6 +108,7 @@ watch(mode, (current) => poolOf(current).warm(difficultiesOf(current)), { immedi
 <template>
   <AppBar :title="t('sudoku.name')" back-to="/">
     <template #actions>
+      <ShareRecordsButton game="sudoku" />
       <GameSettingsButton game="sudoku" />
     </template>
   </AppBar>

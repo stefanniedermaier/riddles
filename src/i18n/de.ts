@@ -106,6 +106,9 @@ const de: Messages<typeof en> = {
     gameMoved: '{game} ist jetzt an Position {position}.',
     gameShow: '{game} anzeigen',
     hiddenGames: 'Ausgeblendete Spiele ({count})',
+    dailyHome: 'Tagesrätsel',
+    dailyHomeHint: 'Welche Spiele auf der Startseite unter „Heutige Rätsel“ erscheinen. Im Menü des Spiels bleibt das Tagesrätsel immer erreichbar.',
+    dailyShow: 'Tagesrätsel von {game} auf der Startseite zeigen',
     data: 'Deine Daten',
     dataInfo:
       'Alles wird ausschließlich auf diesem Gerät gespeichert. Mit einer Sicherung kannst du es auf ein anderes Gerät übertragen.',
@@ -211,6 +214,14 @@ const de: Messages<typeof en> = {
     longest: 'Längste Serie',
     row: 'Tagesrätsel',
   },
+  records: {
+    title: 'Persönliche Rekorde',
+    share: 'Persönliche Rekorde teilen',
+    shareGame: 'Deine Rekorde in {game} teilen',
+    intro: 'Meine persönlichen Rekorde in {game}:',
+    points: '{n} Punkte',
+    beat: 'Schaffst du das besser?',
+  },
   privacy: {
     title: 'Datenschutz',
     link: 'Datenschutzhinweis',
@@ -222,7 +233,7 @@ const de: Messages<typeof en> = {
     hosting: 'Die App wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Die App selbst stellt keine weiteren Netzwerkanfragen.',
     githubPrivacy: 'Datenschutzerklärung von GitHub',
     shareTitle: 'Teilen',
-    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können) – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
+    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
     controlTitle: 'Deine Kontrolle',
     control: 'Unter Einstellungen → Deine Daten kannst du eine Sicherung exportieren, auf einem anderen Gerät importieren oder alle Daten löschen. Auch das Deinstallieren der App oder das Löschen der Websitedaten entfernt alles.',
     contactTitle: 'Verantwortlich',

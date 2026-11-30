@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { dailyResult, dailySeed, dailySummary, today } from '@/core/daily'
 import { formatDuration, formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { encodeSeed, setOrigin, type PuzzleOrigin } from '@/core/seeded'
-import { parseChallenge, useCurrentRoute } from '@/core/share'
+import { dailyShare, isApplePlatform, parseChallenge, useCurrentRoute } from '@/core/share'
+import { useResultShare } from '@/core/useResultShare'
 import type { GameDescriptor, SeededGame } from '@/games/types'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import GameArt from './GameArt.vue'
 
 /**
  * The lobby's part of plan 19, below the banner:
@@ -19,7 +21,8 @@ import ConfirmDialog from './ConfirmDialog.vue'
  *   (`&seed=…&gv=…`) it offers to play **the very same puzzle** – or, if the link was made
  *   with an older version of the game's generator, a new puzzle of the same difficulty;
  * - the **daily puzzle** of games with seeded puzzles: today's result and streak, or a button
- *   to play it.
+ *   to play it – once solved also *Share*: today's puzzle with the result, like the result
+ *   dialog sends it (for whoever closed that dialog without sharing).
  *
  * Nothing starts by itself: a game that would replace a running one asks first.
  */
@@ -46,6 +49,16 @@ const daily = computed(() => {
     streak: summary.current,
   }
 })
+
+/** Sharing today's solved daily later (the same link and image as from the result dialog). */
+const todaysShare = computed(() => dailyShare(props.game, day))
+const sharing = useResultShare({
+  share: () => todaysShare.value,
+  title: () => t('daily.title'),
+  artSource: useTemplateRef<HTMLElement>('artSource'),
+  active: () => todaysShare.value !== undefined,
+})
+const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
 
 function dailyOrigin(game: SeededGame): PuzzleOrigin {
   const origin: PuzzleOrigin = { seed: dailySeed(props.game.id, game.daily, day), variant: game.daily, daily: day }
@@ -171,14 +184,29 @@ function confirm(): void {
         {{ t('daily.done', { result: daily.result }) }}
         <span v-if="daily.streak > 1"> · {{ t('daily.streak', { n: daily.streak }) }}</span>
       </p>
-      <AppButton
-        :variant="daily.result ? 'ghost' : 'primary'"
-        icon="play"
-        class="note__action"
-        @click="playDaily"
-      >
-        {{ daily.result ? t('daily.again') : t('daily.play') }}
-      </AppButton>
+      <div class="note__actions">
+        <AppButton
+          :variant="daily.result ? 'ghost' : 'primary'"
+          icon="play"
+          class="note__action"
+          @click="playDaily"
+        >
+          {{ daily.result ? t('daily.again') : t('daily.play') }}
+        </AppButton>
+        <AppButton
+          v-if="daily.result && todaysShare"
+          variant="ghost"
+          :icon="shareIcon"
+          class="note__action"
+          @click="sharing.send"
+        >
+          {{ t('share.result') }}
+        </AppButton>
+      </div>
+      <!-- Source of the game logo for the shared image (drawn from the rendered SVG). -->
+      <div v-if="todaysShare" ref="artSource" class="note__art-source theme-light" aria-hidden="true">
+        <GameArt :game="game.id" />
+      </div>
     </div>
   </section>
 
@@ -238,8 +266,22 @@ function confirm(): void {
   color: var(--color-text-muted);
 }
 
+.note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
 .note__action {
   margin-top: var(--space-2);
+}
+
+.note__art-source {
+  position: absolute;
+  left: -9999px;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
 }
 
 /*

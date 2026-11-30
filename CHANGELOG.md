@@ -6,6 +6,28 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.2] – 2026-11-30
+
+Share the daily puzzle later and your personal records as an image; choose and sort the
+daily puzzles on the home screen.
+
+### Added
+
+- **Share the daily puzzle later:** once today's puzzle is solved, its card in the game's menu
+  has *Share result* – the same link to today's puzzle with your result (and the same image) as
+  the result dialog sends, for when the dialog was closed without sharing.
+- **Daily puzzles on the home screen** can be switched off per game (*Settings → Daily
+  puzzles*); the daily stays in the game's menu.
+- **Share personal records:** the trophy button in each game's menu and *Share personal records*
+  in the statistics share an image in the game's look with your best times or high scores per
+  difficulty, plus "Can you beat them?" and a link to the game. Where the device cannot share
+  images, the records go into the text.
+
+### Changed
+
+- *Today's puzzles* on the home screen lists the games with the longest current daily streak
+  first and shows the streak on each entry.
+
 ## [0.18.1] – 2026-11-30
 
 The first release of the 0.18 changes: the tag `v0.18.0` was set on a commit before the
