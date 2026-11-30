@@ -6,7 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.18.0] – 2026-11-30
+## [0.18.1] – 2026-11-30
+
+The first release of the 0.18 changes: the tag `v0.18.0` was set on a commit before the
+version bump, so its release check failed and v0.18.0 was never published.
 
 Shared puzzles and a daily puzzle in every logic puzzle, card game and Cave Flyer; Cave Flyer
 biomes – cavern, waterfalls, ice cave, ember depths and night forest; Shapes levels on shaped
@@ -67,7 +70,7 @@ boards with garden obstacles; a choice of controls in Bubbles; *What's new* afte
 - **Shapes levels start again at level 1:** the levels were rebuilt for the new board shapes
   and obstacles, so the level progress and a running level of an older version are reset
   (`shapes:progress:v3`, `shapes:current:levels:v3`). Zen and Time games and all statistics
-  are kept. The *What's new* notes of the next release should mention this.
+  are kept; the *What's new* notes mention it.
 
 - **Bubbles Endless:** a new row also comes in when the field is almost empty (fewer than
   five bubbles left), and clearing the field brings in a single new row instead of six.
@@ -88,8 +91,8 @@ boards with garden obstacles; a choice of controls in Bubbles; *What's new* afte
 - Dependencies: Vue 3.5.46, knip 6.48.0, npm-run-all2 9.1.0, CodeQL Action 4.39.4, zizmor
   1.33.1 (Dependabot).
 - CI: `npm audit signatures` retries a registry fetch error (the attestation endpoint
-  sometimes answers "OK" instead of JSON) up to twice; a signature that does not verify still
-  fails at once.
+  sometimes answers "OK" instead of JSON, at times for minutes) up to four times with growing
+  pauses (about 5 minutes in all); a signature that does not verify still fails at once.
 
 ### Fixed
 
