@@ -20,13 +20,14 @@ const remaining = (digit: number): number => Math.max(0, (props.size ?? 9) - (pr
 
 <template>
   <div class="pad" :class="{ 'pad--notes': notesMode }" :style="{ '--n': digits.length }">
+    <!-- The name starts with the visible digit (WCAG 2.5.3, voice control: "click 1"). -->
     <button
       v-for="digit in digits"
       :key="digit"
       type="button"
       class="pad__key"
       :disabled="remaining(digit) === 0"
-      :aria-label="`${digit} – ${t('sudoku.play.remaining', { count: remaining(digit) })}`"
+      :aria-label="`${digit}, ${t('sudoku.play.remaining', { count: remaining(digit) })}`"
       @click="emit('input', digit)"
     >
       <span class="pad__digit">{{ digit }}</span>

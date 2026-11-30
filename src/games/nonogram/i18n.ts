@@ -29,6 +29,12 @@ export const en = {
     board: 'Nonogram board, {width} columns by {height} rows',
     noHint: 'Nothing left to deduce.',
     clueEmpty: 'empty',
+    cell: 'Row {row}, column {col}',
+    cellFilled: 'filled',
+    cellCrossed: 'crossed out',
+    cellEmpty: 'empty',
+    cellWrong: 'wrong',
+    cellClues: 'row clue {row}, column clue {col}',
   },
   hint: {
     wrongTitle: 'Check your marks',

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 
+import { gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
 import { resolvedTheme } from '@/core/theme'
-import { createTouchGuard } from '@/core/touchGuard'
+import { useGridPress } from '@/core/useGridPointer'
 import { headOf, rayCells } from './logic/analysis'
 import { DELTAS, type Arrow, type Direction } from './logic/types'
 import { arrowColor } from './palette'
@@ -157,95 +158,34 @@ function cellLabel(cell: number): string {
 
 // --- Pointer input: a tap is a press and release on the same cell -----------------
 
-let downCell = -1
-let downId: number | null = null
-
-function cellAt(event: PointerEvent): number {
-  const el = board.value
-  if (!el) return -1
-  const hit =
-    typeof document.elementFromPoint === 'function'
-      ? document.elementFromPoint(event.clientX, event.clientY)
-      : null
-  const cellEl = hit?.closest<HTMLElement>('[data-cell]')
-  if (cellEl && el.contains(cellEl)) return Number(cellEl.dataset.cell)
-
-  const rect = el.getBoundingClientRect()
-  const width = el.clientWidth || rect.width
-  const height = el.clientHeight || rect.height
-  const x = event.clientX - rect.left - el.clientLeft
-  const y = event.clientY - rect.top - el.clientTop
-  if (x < 0 || y < 0 || x >= width || y >= height) return -1
-  return Math.floor((y / height) * props.size) * props.size + Math.floor((x / width) * props.size)
-}
-
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    // A second finger: the first one's tap does not count.
-    downId = null
-    downCell = -1
-    return
-  }
-  if (props.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
-  downCell = cellAt(event)
-  downId = event.pointerId
-  if (downCell >= 0) cursor.value = downCell
-}
-
-function onPointerUp(event: PointerEvent): void {
-  touches.up(event)
-  if (downId === null || event.pointerId !== downId) return
-  const cell = cellAt(event)
-  const start = downCell
-  downId = null
-  downCell = -1
+const pointer = useGridPress({
+  board,
+  columns: () => props.size,
+  rows: () => props.size,
+  disabled: () => props.disabled,
+  onPress: (cell) => (cursor.value = cell),
+  onTap: (cell) => emit('tap', cell),
   // Accept a slightly moved finger as long as it stays on the same arrow.
-  if (cell >= 0 && start >= 0 && (cell === start || owners.value[cell] === owners.value[start])) {
-    emit('tap', start)
-  }
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  touches.up(event)
-  downId = null
-  downCell = -1
-}
+  sameTarget: (start, cell) => cell === start || owners.value[cell] === owners.value[start],
+})
 
 // --- Keyboard --------------------------------------------------------------------
 
+/** Prefix for cell ids (the focused grid points screen readers to the cursor cell). */
+const idPrefix = useId()
 const cursor = ref(0)
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
-  const n = props.size
-  let row = Math.floor(cursor.value / n)
-  let col = cursor.value % n
-  switch (event.key) {
-    case 'ArrowUp':
-      row = Math.max(0, row - 1)
-      break
-    case 'ArrowDown':
-      row = Math.min(n - 1, row + 1)
-      break
-    case 'ArrowLeft':
-      col = Math.max(0, col - 1)
-      break
-    case 'ArrowRight':
-      col = Math.min(n - 1, col + 1)
-      break
-    case 'Enter':
-    case ' ':
-      event.preventDefault()
-      emit('tap', cursor.value)
-      return
-    default:
-      return
+  if ((event.key === 'Enter' || event.key === ' ') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault()
+    emit('tap', cursor.value)
+    return
   }
+  const next = gridCursorTarget(event, cursor.value, props.size)
+  if (next === null) return
   event.preventDefault()
-  cursor.value = row * n + col
+  cursor.value = next
 }
 </script>
 
@@ -257,22 +197,26 @@ function onKeydown(event: KeyboardEvent): void {
     :style="{ '--n': size }"
     role="grid"
     :aria-label="t('arrows.play.board', { size })"
+    :aria-activedescendant="`${idPrefix}-${cursor}`"
     tabindex="0"
-    @pointerdown="onPointerDown"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerCancel"
+    @pointerdown="pointer.onPointerDown"
+    @pointerup="pointer.onPointerUp"
+    @pointercancel="pointer.onPointerCancel"
     @keydown="onKeydown"
     @contextmenu.prevent
   >
-    <div
-      v-for="cell in total"
-      :key="cell - 1"
-      class="cell"
-      :class="{ 'cell--cursor': cursor === cell - 1 }"
-      role="gridcell"
-      :data-cell="cell - 1"
-      :aria-label="cellLabel(cell - 1)"
-    />
+    <div v-for="row in size" :key="row" class="row" role="row">
+      <div
+        v-for="col in size"
+        :id="`${idPrefix}-${(row - 1) * size + col - 1}`"
+        :key="col"
+        class="cell"
+        :class="{ 'cell--cursor': cursor === (row - 1) * size + col - 1 }"
+        role="gridcell"
+        :data-cell="(row - 1) * size + col - 1"
+        :aria-label="cellLabel((row - 1) * size + col - 1)"
+      />
+    </div>
     <svg class="overlay" :viewBox="`0 0 ${size} ${size}`" aria-hidden="true">
       <g class="ray">
         <circle v-for="dot in bumpPath" :key="dot.key" :cx="dot.x" :cy="dot.y" r="0.12" />
@@ -326,6 +270,10 @@ function onKeydown(event: KeyboardEvent): void {
 
 .arrows-board--disabled {
   cursor: default;
+}
+
+.row {
+  display: contents;
 }
 
 .cell {

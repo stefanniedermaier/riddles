@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import { t } from '@/core/i18n'
+import { rovingTabindex } from '@/core/rovingFocus'
 import { digitsOf, geometryOfCells } from './logic/board'
 
 const props = defineProps<{
@@ -17,6 +18,23 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ select: [cell: number] }>()
+
+const board = ref<HTMLElement | null>(null)
+
+/*
+ * One tab stop (the selected cell, roving tabindex). While focus is inside the board, it
+ * follows the selection, so arrow keys (handled by the play view) move the focus as well and
+ * screen readers announce the new cell.
+ */
+watch(
+  () => props.selected,
+  async (cell) => {
+    const el = board.value
+    if (cell === null || !el || !el.contains(document.activeElement)) return
+    await nextTick()
+    el.querySelector<HTMLElement>(`[data-cell="${cell}"]`)?.focus()
+  },
+)
 
 /** Geometry (9×9 or 6×6) derived from the number of cells. */
 const geo = computed(() => geometryOfCells(props.values.length))
@@ -81,6 +99,7 @@ function noteHighlighted(cell: number, digit: number): boolean {
 
 <template>
   <div
+    ref="board"
     class="board no-select"
     :class="{ 'board--mini': geo.size === 6 }"
     :style="{ '--n': geo.size }"
@@ -93,10 +112,12 @@ function noteHighlighted(cell: number, digit: number): boolean {
       type="button"
       class="cell"
       :class="cellClasses(cell)"
+      :data-cell="cell"
+      :tabindex="rovingTabindex(cell, selected ?? -1)"
       :aria-label="cellLabel(cell)"
       :aria-pressed="selected === cell"
       @pointerdown.prevent="emit('select', cell)"
-      @keydown.enter.prevent="emit('select', cell)"
+      @click="emit('select', cell)"
     >
       <span v-if="value !== 0" class="cell__value">{{ value }}</span>
       <span v-else-if="notes[cell]" class="cell__notes" aria-hidden="true">
