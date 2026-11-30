@@ -567,9 +567,19 @@ async function shareResult(): Promise<void> {
   margin-bottom: 30px;
 }
 
+/*
+ * On the banner (any game colour, light skies and dark scenes alike) the share button sits on
+ * a light disc with a dark icon and a thin dark ring: high contrast on every background.
+ */
 .result--themed .result__share {
-  color: #fff;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  color: #1d2233;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 95%) 0 16px,
+    rgb(20 24 40 / 30%) 16.5px 17.5px,
+    transparent 18px
+  );
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
 }
 
 /* Game over: the banner loses its colour, the cloud hangs in it. */
