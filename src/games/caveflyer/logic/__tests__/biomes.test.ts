@@ -109,7 +109,7 @@ describe('biome sequence', () => {
         list.forEach((biome, i) => {
           const from = distanceAt(i * BIOME_TIME, speed)
           expect(from, `${biome} at ${Math.round(from)} m`).toBeGreaterThanOrEqual(unlock[biome])
-          if (i > 0 && from >= 300) expect(biome).not.toBe(list[i - 1])
+          expect(i > 0 && from >= 300 && biome === list[i - 1]).toBe(false)
         })
         // Random, but fair: every biome comes up regularly.
         for (const biome of BIOMES) expect(list.filter((b) => b === biome).length).toBeGreaterThanOrEqual(6)
@@ -127,7 +127,7 @@ describe('biome sequence', () => {
       }
       const reached = biomesUpTo(seed, 8000, 'normal')
       expect(reached[0]).toBe('grotto')
-      reached.forEach((b, i) => i > 0 && expect(b).not.toBe(reached[i - 1]))
+      expect(reached.some((b, i) => i > 0 && b === reached[i - 1])).toBe(false)
     }
   })
 
@@ -159,8 +159,9 @@ describe('corridor with biomes', () => {
           expect(bottom).toBeLessThan(HEIGHT)
           // The ember depths are the narrowest (roughness included).
           expect(room.bottom - room.top).toBeGreaterThan(2.7)
-          if (isOpen(top)) expect(biomeBlend(seed, x, speed).b === 'forest' || biomeBlend(seed, x, speed).a === 'forest').toBe(true)
-          else expect(top).toBeGreaterThan(0)
+          const blend = biomeBlend(seed, x, speed)
+          // Open only where the forest is; elsewhere the ceiling stays inside the field.
+          expect(isOpen(top) ? blend.a === 'forest' || blend.b === 'forest' : top > 0).toBe(true)
         }
       }
     }
@@ -185,10 +186,10 @@ describe('corridor with biomes', () => {
     for (const seed of SEEDS) {
       for (let slot = 0; slot < 1500; slot++) {
         const obstacle = obstacleIn(seed, slot, 'normal')
-        if (obstacle) expect(biomeOfSlot(seed, slot, 'normal')).not.toBeNull()
+        expect(obstacle !== null && biomeOfSlot(seed, slot, 'normal') === null).toBe(false)
       }
       for (let x = 0; x < 9000; x += 0.5) {
-        if (inBlend(seed, x, 'normal')) expect(windAt(seed, x, 'normal')).toBe(0)
+        expect(inBlend(seed, x, 'normal') && windAt(seed, x, 'normal') !== 0).toBe(false)
       }
     }
   })
@@ -265,7 +266,7 @@ describe('new hazards', () => {
       for (const o of canopy) {
         const tipY = o.kind === 'owl' ? o.y + o.r : o.points[2].y
         expect(corridorAt(seed, o.points[2].x, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
-        if (o.kind === 'owl') expect(hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
+        expect(o.kind !== 'owl' || hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
       }
     }
   })
@@ -306,19 +307,22 @@ describe('falling icicles', () => {
           expect(icicleAt(icicle, fx).state).toBe(icicle.early ? 'stuck' : 'hang')
         }
         const { top, bottom } = corridorAt(seed, (a.x + b.x) / 2, speed)
-        if (icicle.early) {
-          // Stuck in the floor at least 0.9 s before the firefly gets there, room above it.
-          expect(icicleAt(icicle, arrive - v * 0.9).state).toBe('stuck')
-          const shape = icicleShape(icicle, arrive)
-          expect(Math.min(...shape.map((p) => p.y)) - top).toBeGreaterThanOrEqual(PASSAGE)
-          // It wobbles first.
-          expect(['wobble', 'hang']).toContain(icicleAt(icicle, arrive - v * 2.2).state)
-        } else {
-          // Room below it, and it only starts falling a while after the firefly has passed.
-          expect(bottom - icicle.points[2].y).toBeGreaterThanOrEqual(PASSAGE)
-          expect(icicleAt(icicle, leave + v * 0.25 - 0.01).state).not.toBe('fall')
-          expect(icicleAt(icicle, leave + v * 0.25 + v * 0.9).state).toBe('stuck')
-        }
+        const lowest = Math.min(...icicleShape(icicle, arrive).map((p) => p.y))
+        const checks = icicle.early
+          ? {
+              // Stuck in the floor at least 0.9 s before the firefly gets there, room above it,
+              // and it wobbled first.
+              stuckEarly: icicleAt(icicle, arrive - v * 0.9).state === 'stuck',
+              room: lowest - top >= PASSAGE,
+              warned: ['wobble', 'hang'].includes(icicleAt(icicle, arrive - v * 2.2).state),
+            }
+          : {
+              // Room below it, and it only starts falling a while after the firefly has passed.
+              room: bottom - icicle.points[2].y >= PASSAGE,
+              stillHanging: icicleAt(icicle, leave + v * 0.25 - 0.01).state !== 'fall',
+              landsBehind: icicleAt(icicle, leave + v * 0.25 + v * 0.9).state === 'stuck',
+            }
+        expect(Object.values(checks).every(Boolean)).toBe(true)
       }
     }
   })
@@ -347,22 +351,19 @@ describe('engine with biomes', () => {
     let run: FlyerRun = { ...newRun(seed, 'normal'), x, y: 2, vy: 0 }
     for (let i = 0; i < 40; i++) {
       const result = step(run, true)
-      if (result.crashed) {
-        // Only a branch or an owl may end it – never the sky.
-        expect(crashes(seed, result.run, 'normal')).toBe(true)
-        expect(result.run.y).toBeGreaterThan(SKY + RADIUS - 1e-9)
-        return
-      }
       run = result.run
+      if (result.crashed) break
     }
-    expect(run.y).toBeCloseTo(SKY + RADIUS)
-    expect(run.vy).toBe(0)
+    // Stopped at the sky's limit – or, if anything, ended by a branch or an owl, never the sky.
+    expect(run.y).toBeGreaterThan(SKY + RADIUS - 1e-9)
+    expect(run.over ? crashes(seed, run, 'normal') : run.vy === 0 && Math.abs(run.y - SKY - RADIUS) < 1e-9).toBe(true)
   })
 
   it('keeps flights saved before biomes in the grotto-only cave', () => {
     const run = newRun(5, 'normal')
     expect(run.world).toBe(2)
-    const { world: _, ...old } = JSON.parse(JSON.stringify(run)) as FlyerRun
+    const old: Partial<FlyerRun> = JSON.parse(JSON.stringify(run))
+    delete old.world
     expect(parseRun(old)?.world).toBe(1)
     expect(parseRun({ ...run, world: 2 })?.world).toBe(2)
   })
@@ -389,7 +390,7 @@ describe('engine with biomes', () => {
         for (let i = 0; i < 2000; i++) run = step(run, i % 37 < 17).run
         acc = mix(mix(mix(acc, run.x), run.y), run.score)
       }
-      expect(acc, speed).toBe(golden[speed])
+      expect({ speed, acc }).toEqual({ speed, acc: golden[speed] })
     }
   })
 })

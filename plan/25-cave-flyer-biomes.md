@@ -1,6 +1,6 @@
 # 25 – Cave Flyer: themed stretches (biomes)
 
-**Status:** decided (see *Decisions*), not started. Extends [plan 24](24-cave-flyer.md). Docs to update:
+**Status:** done (see *Notes on the implementation* at the end). Extends [plan 24](24-cave-flyer.md). Docs to update:
 [docs/games/caveflyer.md](../docs/games/caveflyer.md).
 
 During one flight the firefly passes through **stretches with different themes** – each with
@@ -233,3 +233,34 @@ biomes in the same order. The generator version bump is required (golden test ov
 | Forest sky | **Soft limit**; in return regular branches and owls at the top edge, so the top is never safe for long. |
 | Length | **40 seconds** per biome to start with (one constant, can be tuned). |
 | Names | Firefly grotto, Great cavern, Waterfalls, Ice cave, Ember depths, Night forest / Glühwürmchengrotte, Große Halle, Wasserfälle, Eishöhle, Glutkammer, Nachtwald. |
+
+## Notes on the implementation
+
+- **Logic:** `logic/biomes.ts` (sequence, `timeAt` / `distanceAt`, blends, worlds) and a
+  biome-aware `logic/cave.ts` (corridor shapes, obstacle kinds per biome, wind kinds). All
+  functions take an optional `world` (default 2); world 1 is pinned to the cave of before by a
+  hash test, so saved flights never change.
+- **Spiders and webs** come up sooner in world 2 (150 m / 210 m instead of 220 m / 350 m):
+  the grotto is alone only for its first stretches (about 370 m at the normal speed), and
+  later grotto stretches are too narrow for a swinging spider.
+- **Cave mouths:** the ceiling eases up out of the field (squared blend); a test checks it
+  never comes down faster than the grotto's own rough walls at top speed (4.6 units/s, the
+  firefly sinks at up to 5). The ember depths are the narrowest (corridor ≥ 2.7 units with
+  roughness).
+- **Icicles:** early ones start falling 2.1 s before the firefly reaches them (after a 0.6 s
+  wobble), fall for 0.8 s and are stuck at least 1.3 s before it arrives; late ones fall from
+  0.25 s after it has passed. *Some icicles do not fall* was dropped – early and late are
+  the two clear cases.
+- **Forest:** trees keep below a tree line (canopy reach + owl + passage + 0.4), so the slalom
+  rule is not needed there; at least one of every two slots has a branch or an owl at the top.
+  In portrait the canopy fills the space above the band.
+- **Rendering:** `render.ts` split into `render/` as planned; the skies are CSS layers in
+  `FlyerField` whose opacity follows the blend (set directly, not through the template, so a
+  re-render cannot reset it). Background and palette follow the blend in the middle of the
+  view, wall decoration the blend at its own x.
+- **Bot:** 5 km at every speed for two seeds in the tests (every biome and border kind is
+  crossed); during development 5 km for four seeds per speed.
+- **Plan 19:** the generator version bump is due when plan 19 is implemented (no
+  `GENERATOR_VERSION` exists yet).
+- **Not done:** a performance check on a low-end Android (to do before the release); the lobby
+  art still shows the grotto.

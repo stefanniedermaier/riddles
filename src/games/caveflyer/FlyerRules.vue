@@ -7,6 +7,7 @@ import { t } from '@/core/i18n'
 <template>
   <p class="rules-text">{{ t('caveflyer.lobby.howTo') }}</p>
   <p class="rules-text">{{ t('caveflyer.lobby.howToElements') }}</p>
+  <p class="rules-text">{{ t('caveflyer.lobby.howToBiomes') }}</p>
   <p class="rules-text">{{ t('caveflyer.lobby.howToDark') }}</p>
   <p class="rules-text">{{ t('caveflyer.lobby.howToScore') }}</p>
 </template>

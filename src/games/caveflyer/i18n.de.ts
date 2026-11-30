@@ -7,7 +7,7 @@ export const de: Messages<typeof en> = {
   name: 'Cave Flyer',
   tagline: 'Halten zum Steigen, loslassen zum Sinken – flieg ein Glühwürmchen durch die Grotte.',
   seo: {
-    about: 'Höhlenflug mit einer Taste: Lenke ein Glühwürmchen an Dornen, Felsen und Spinnen vorbei, durch Netze und Wind – endlos oder im Dunkeln.',
+    about: 'Flug mit einer Taste: Lenke ein Glühwürmchen durch Grotte, Wasserfälle, Eishöhle, Lava und Wald, vorbei an Spinnen, Eiszapfen und Eulen – endlos oder dunkel.',
   },
   variants: {
     endless: 'Endlos',
@@ -16,6 +16,14 @@ export const de: Messages<typeof en> = {
   variantDetails: {
     endless: 'Flieg so weit du kannst',
     dark: 'Nur dein eigenes Licht zeigt den Weg',
+  },
+  biomes: {
+    grotto: 'Glühwürmchengrotte',
+    cavern: 'Große Halle',
+    falls: 'Wasserfälle',
+    ice: 'Eishöhle',
+    lava: 'Glutkammer',
+    forest: 'Nachtwald',
   },
   speeds: {
     calm: 'Ruhig',
@@ -28,6 +36,8 @@ export const de: Messages<typeof en> = {
       'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen, Spinnennetze oder die Spinnen, die an ihren Fäden schwingen.',
     howToElements:
       'Spinnennetze hängen an ein bis drei Fäden: Das Netz selbst fängt dich, die dünnen Fäden nicht. Windströme – du siehst sie als treibende Schlieren – drücken dich nach oben oder unten.',
+    howToBiomes:
+      'Unterwegs wechselt die Umgebung alle 40 Sekunden: Die Große Halle ist weit, mit Säulen zum Durchfliegen. An den Wasserfällen drücken dich Wasservorhänge nach unten. In der Eishöhle fällt ein Eiszapfen, der vorne wackelt, bevor du ankommst – flieg drüber; einer, der still hängt, fällt hinter dir – flieg drunter. In der Glutkammer springen Lavablasen aus ihren Becken, und Hitze hebt dich an. Im Nachtwald ist der Himmel offen – dort stürzt du nicht ab, aber oben warten Äste und Eulen.',
     howToDark:
       'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es ein paar Sekunden weiter leuchten.',
     howToScore:
@@ -45,6 +55,7 @@ export const de: Messages<typeof en> = {
     start: 'Halten zum Steigen, loslassen zum Sinken – berühren zum Losfliegen',
     resume: 'Pause – berühren zum Weiterfliegen',
     hint: 'Feld, Leertaste oder ↑ halten zum Steigen · P pausiert',
+    entered: 'Jetzt: {biome}',
   },
   pause: {
     title: 'Pause',
@@ -59,6 +70,7 @@ export const de: Messages<typeof en> = {
     speed: 'Tempo',
     playAgain: 'Nochmal fliegen',
     menu: 'Cave-Flyer-Menü',
+    reached: 'Zuletzt: {biome} · {n} von 6 gesehen',
   },
   settings: {
     speed: 'Tempo neuer Flüge',

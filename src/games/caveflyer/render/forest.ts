@@ -1,0 +1,347 @@
+/**
+ * The night forest: out of the cave under the open sky. Stars and the moon (barely moving),
+ * three layers of tree silhouettes in moonlit blue-green (parallax 0.15, 0.35, 0.6) and other
+ * fireflies far away; grass, ferns and small flowers on the ground, the dark canopy along the
+ * top edge. Hazards: trees (a trunk and a round crown), twisted branches reaching down from the
+ * canopy and owls sitting on them – they turn their heads to the firefly and blink.
+ */
+import { caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
+import { alpha, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+
+export const FOREST: Palette = {
+  wall: '#06100b',
+  stone: '#11241a',
+  stoneEdge: '#173022',
+  ink: '#030805',
+  rim: 'rgba(190, 255, 215, 0.8)',
+  rimSoft: 'rgba(120, 230, 170, 0.22)',
+  hazard: '#06110c',
+  hazardHalo: 'rgba(170, 240, 210, 0.3)',
+  hazardRim: 'rgba(220, 255, 235, 0.95)',
+  hazardLine: 'rgba(120, 190, 150, 0.35)',
+  mote: 'rgba(230, 255, 160, 0.65)',
+  front: '#020604',
+}
+
+const D_STAR = 161
+const D_TREE = 162
+const D_FLY = 165
+const D_GRASS = 166
+const D_CANOPY = 167
+
+export function forestBack(f: Frame): void {
+  drawSky(f)
+  // Hazy and lighter than everything the firefly can touch, so they never look like obstacles.
+  drawTrees(f, 0.15, 2.2, '#3a6470', 0.28, 0)
+  drawTrees(f, 0.3, 1.8, '#2c5258', 0.34, 1)
+  drawFireflies(f)
+  drawTrees(f, 0.5, 2.9, '#24464a', 0.4, 2)
+}
+
+/** Stars (twinkling) and the moon, barely moving. */
+function drawSky(f: Frame): void {
+  const { ctx, view, u, oy, left, visible, fade } = f
+  const offset = left * 0.02
+  ctx.fillStyle = '#eef6ff'
+  for (const i of items(offset, visible, 0.45)) {
+    const r = (k: number) => unit(view.seed, D_STAR + k * 3, i)
+    if (r(0) < 0.4) continue
+    const x = (i * 0.45 - offset) * u
+    const y = r(1) * (oy + 6 * u)
+    const twinkle = view.motion ? 0.5 + 0.5 * Math.sin(view.time * (1 + r(2) * 2) + i) : 0.8
+    ctx.globalAlpha = (0.25 + 0.6 * twinkle * r(3)) * fade
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(0.6, (0.015 + r(4) * 0.025) * u), 0, TAU)
+    ctx.fill()
+  }
+  // The moon, high on the right.
+  const mx = view.width * 0.78 - (left * 0.03 * u) % (view.width * 0.1)
+  const my = oy + 1.6 * u
+  ctx.globalAlpha = fade
+  glow(ctx, mx, my, 2.4 * u, 'rgba(220, 240, 255, 0.22)')
+  ctx.fillStyle = '#f3f7ff'
+  ctx.beginPath()
+  ctx.arc(mx, my, 0.55 * u, 0, TAU)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(190, 205, 230, 0.6)'
+  for (const [dx, dy, s] of [[-0.18, -0.12, 0.12], [0.15, 0.1, 0.09], [-0.05, 0.22, 0.07]] as const) {
+    ctx.beginPath()
+    ctx.arc(mx + dx * u, my + dy * u, s * u, 0, TAU)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  f.lights.push({ x: mx, y: my, r: 1.6 * u, color: 'rgba(220, 240, 255, 0.35)', core: 0.55 * u, coreColor: '#f3f7ff' })
+}
+
+/** A layer of tree silhouettes: pines and round trees standing on the ground. */
+function drawTrees(f: Frame, parallax: number, spacing: number, color: string, opacity: number, layer: number): void {
+  const { ctx, view, u, oy, left, visible, fade } = f
+  const offset = left * parallax
+  const ground = oy + (HEIGHT - 0.6 + layer * 0.5) * u
+  ctx.fillStyle = color
+  ctx.globalAlpha = opacity * fade
+  // The ground of the layer.
+  ctx.fillRect(0, ground, view.width, view.height - ground)
+  for (const i of items(offset, visible, spacing)) {
+    const r = (k: number) => unit(view.seed, D_TREE + layer * 20 + k, i)
+    if (r(0) < 0.2) continue
+    const x = (i * spacing - offset + r(1) * spacing * 0.6) * u
+    const h = (3.5 + r(2) * 4 + layer * 1.2) * u
+    const w = (0.6 + r(3) * 0.6 + layer * 0.2) * u
+    ctx.fillRect(x - w * 0.08, ground - h * 0.4, w * 0.16, h * 0.4 + 1)
+    ctx.beginPath()
+    if (r(4) < 0.6) {
+      // A pine: three stacked tiers.
+      for (let k = 0; k < 3; k++) {
+        const ty = ground - h * (0.25 + k * 0.25)
+        const tw = w * (1 - k * 0.25)
+        ctx.moveTo(x - tw, ty + h * 0.12)
+        ctx.lineTo(x, ty - h * 0.3)
+        ctx.lineTo(x + tw, ty + h * 0.12)
+      }
+    } else {
+      // A round tree: a few overlapping blobs.
+      for (const [dx, dy, s] of [[0, -0.75, 0.55], [-0.45, -0.55, 0.42], [0.45, -0.55, 0.42], [0, -0.45, 0.5]] as const) {
+        ctx.moveTo(x + dx * w + s * w * 1.2, ground + dy * h)
+        ctx.arc(x + dx * w, ground + dy * h, s * w * 1.2, 0, TAU)
+      }
+    }
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
+
+/** Other fireflies far away, blinking. */
+function drawFireflies(f: Frame): void {
+  const { ctx, view, u, oy, left, visible, fade } = f
+  const offset = left * 0.5
+  for (const i of items(offset, visible, 1.4)) {
+    const r = (k: number) => unit(view.seed, D_FLY + k * 3, i)
+    if (r(0) < 0.55) continue
+    const blink = view.motion ? Math.max(0, Math.sin(view.time * (0.8 + r(1)) + i * 2.1)) : 0.6
+    if (blink < 0.1) continue
+    const drift = view.motion ? Math.sin(view.time * 0.6 + i) * 0.3 : 0
+    const x = (i * 1.4 - offset + drift) * u
+    const y = oy + (3 + r(2) * 5.5) * u
+    ctx.globalAlpha = blink * fade
+    glow(ctx, x, y, 0.22 * u, 'rgba(230, 244, 106, 0.7)')
+  }
+  ctx.globalAlpha = 1
+}
+
+/** Grass, ferns and flowers on the ground; the dark canopy along the top edge of the open sky. */
+export function forestSurface(f: Frame, weight: (wx: number) => number): void {
+  const { ctx, u, view } = f
+  const blades = new Path2D()
+  for (const i of items(f.left, f.visible, 0.3)) {
+    const r = unit(view.seed, D_GRASS, i)
+    if (r < 0.25) continue
+    const wx = i * 0.3
+    if (weight(wx) < 0.5) continue
+    const { bottom } = caveAt(view.seed, wx, view.speed, view.world)
+    const sway = view.motion ? Math.sin(view.time * 1.6 + i * 0.6) * 0.05 : 0
+    for (const dx of [-0.06, 0, 0.07]) {
+      const h = 0.18 + r * 0.22 - Math.abs(dx)
+      blades.moveTo(f.toX(wx + dx), f.toY(bottom + 0.06))
+      blades.quadraticCurveTo(f.toX(wx + dx * 1.3), f.toY(bottom - h * 0.6), f.toX(wx + dx * 2.2 + sway), f.toY(bottom - h))
+    }
+  }
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#18402c'
+  ctx.lineWidth = Math.max(1.5, 0.06 * u)
+  ctx.stroke(blades)
+  // Ferns and small flowers.
+  for (const i of items(f.left, f.visible, 1.5)) {
+    const r = (k: number) => unit(view.seed, D_GRASS + 10 + k, i)
+    if (r(0) < 0.45) continue
+    const wx = i * 1.5 + r(1) * 0.6
+    const w = weight(wx)
+    if (w <= 0) continue
+    const { bottom } = caveAt(view.seed, wx, view.speed, view.world)
+    const x = f.toX(wx)
+    const y = f.toY(bottom + 0.02)
+    ctx.globalAlpha = w
+    if (r(2) < 0.5) {
+      // A fern: a curved frond with leaflets.
+      const s = (0.35 + r(3) * 0.25) * u
+      ctx.strokeStyle = '#1f4d35'
+      ctx.lineWidth = Math.max(1, 0.035 * u)
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x + s * 0.2, y - s, x + s * 0.7, y - s * 0.9)
+      for (let k = 1; k <= 4; k++) {
+        const t = k / 5
+        const px = x + s * 0.7 * t * t + s * 0.2 * t
+        const py = y - s * t * 0.95
+        ctx.moveTo(px, py)
+        ctx.lineTo(px - s * 0.18, py - s * 0.06)
+        ctx.moveTo(px, py)
+        ctx.lineTo(px + s * 0.12, py + s * 0.1)
+      }
+      ctx.stroke()
+    } else {
+      // A small flower glowing faintly in the moonlight.
+      const s = 0.06 * u
+      ctx.strokeStyle = '#1f4d35'
+      ctx.lineWidth = Math.max(1, 0.03 * u)
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x, y - 0.25 * u)
+      ctx.stroke()
+      const hue = r(3) < 0.5 ? '230, 220, 255' : '255, 230, 160'
+      glow(ctx, x, y - 0.25 * u, s * 3, `rgba(${hue}, 0.3)`)
+      ctx.fillStyle = `rgb(${hue})`
+      ctx.beginPath()
+      ctx.arc(x, y - 0.25 * u, s, 0, TAU)
+      ctx.fill()
+      f.lights.push({ x, y: y - 0.25 * u, r: s * 3, color: `rgba(${hue}, 0.35)`, core: s * 0.6, coreColor: `rgb(${hue})` })
+    }
+  }
+  ctx.globalAlpha = 1
+  // The canopy: dark leaf clusters along the top edge where the sky is open – the soft limit.
+  ctx.fillStyle = '#071510'
+  ctx.strokeStyle = 'rgba(170, 240, 200, 0.35)'
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  for (const i of items(f.left, f.visible, 0.6)) {
+    const r = (k: number) => unit(view.seed, D_CANOPY + k, i)
+    const wx = i * 0.6 + r(0) * 0.3
+    const w = weight(wx)
+    if (w <= 0) continue
+    const { top } = caveAt(view.seed, wx, view.speed, view.world)
+    if (!isOpen(top)) continue
+    const x = f.toX(wx)
+    const y = f.toY(-0.15 + r(1) * 0.3)
+    const s = (0.28 + r(2) * 0.2) * u
+    const sway = view.motion ? Math.sin(view.time * 0.7 + i) * 0.03 * u : 0
+    ctx.globalAlpha = w
+    // The leaves fill everything above (in portrait the canopy hangs over the whole sky above).
+    ctx.fillRect(x + sway - s * 1.15, 0, s * 2.3, y)
+    ctx.beginPath()
+    ctx.arc(x + sway, y, s, 0, TAU)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x + sway, y, s, 0.15 * Math.PI, 0.85 * Math.PI)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+/** Leaves along a branch (inside its outline). */
+function leaves(f: Frame, points: Extract<Obstacle, { kind: 'branch' | 'owl' }>['points']): void {
+  const { ctx, u, toX, toY, view } = f
+  const [a, b, c] = points
+  const sway = view.motion ? Math.sin(view.time * 1.1 + c.x) * 0.03 : 0
+  ctx.fillStyle = '#1c4a33'
+  ctx.strokeStyle = 'rgba(200, 255, 220, 0.5)'
+  ctx.lineWidth = Math.max(1, 0.025 * u)
+  for (const t of [0.35, 0.55, 0.75]) {
+    const mx = (a.x + b.x) / 2 + (c.x - (a.x + b.x) / 2) * t
+    const my = a.y + (c.y - a.y) * t
+    for (const side of [-1, 1]) {
+      const lx = toX(mx + side * 0.12 + sway)
+      const ly = toY(my)
+      ctx.beginPath()
+      ctx.ellipse(lx, ly, 0.11 * u, 0.05 * u, side * 0.6, 0, TAU)
+      ctx.fill()
+      ctx.stroke()
+    }
+  }
+}
+
+/** A tree: the trunk (with bark lines) and a round, leafy crown. */
+function drawTree(f: Frame, tree: Extract<Obstacle, { kind: 'tree' }>): void {
+  const { ctx, u, toX, toY, view } = f
+  drawSpike(f, tree.points, 'strands')
+  const x = toX(tree.crown.x)
+  const y = toY(tree.crown.y)
+  const r = tree.crown.r * u
+  drawHazardCircle(f, x, y, r, '#0a1f16')
+  // Leafy texture inside the crown.
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.92, 0, TAU)
+  ctx.clip()
+  ctx.strokeStyle = 'rgba(140, 220, 170, 0.3)'
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + tree.crown.x
+    ctx.beginPath()
+    ctx.arc(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45, r * 0.35, 0.2 * Math.PI, 0.9 * Math.PI)
+    ctx.stroke()
+  }
+  ctx.restore()
+  // Moonlight on the top of the crown.
+  const shimmer = view.motion ? 0.8 + 0.2 * Math.sin(view.time + tree.crown.x) : 1
+  glow(ctx, x - r * 0.3, y - r * 0.5, r * 0.8, `rgba(200, 240, 255, ${alpha(0.12 * shimmer)})`)
+}
+
+/** An owl on its branch: round body, ear tufts, big eyes following the firefly, a small beak. */
+function drawOwl(f: Frame, owl: Extract<Obstacle, { kind: 'owl' }>): void {
+  const { ctx, u, toX, toY, view } = f
+  drawSpike(f, owl.points, 'strands')
+  leaves(f, owl.points)
+  const x = toX(owl.x)
+  const y = toY(owl.y)
+  const r = owl.r * u
+  // Ear tufts (inside the hitbox circle's reach).
+  ctx.fillStyle = f.pal.hazard
+  ctx.strokeStyle = f.pal.hazardRim
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  for (const side of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(x + side * r * 0.35, y - r * 0.75)
+    ctx.lineTo(x + side * r * 0.75, y - r * 1.15)
+    ctx.lineTo(x + side * r * 0.8, y - r * 0.5)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+  }
+  drawHazardCircle(f, x, y, r, '#1a1712')
+  // Folded wings and a lighter belly.
+  ctx.fillStyle = 'rgba(200, 180, 140, 0.25)'
+  ctx.beginPath()
+  ctx.ellipse(x, y + r * 0.35, r * 0.45, r * 0.5, 0, 0, TAU)
+  ctx.fill()
+  // Eyes: they follow the firefly (still with reduced motion) and blink now and then.
+  const blink = view.motion && (view.time + owl.x) % 4.3 < 0.15
+  const dx = Math.max(-1, Math.min(1, (view.x - owl.x) / 4)) * r * 0.08
+  const dy = Math.max(-1, Math.min(1, (view.y - owl.y) / 3)) * r * 0.08
+  for (const side of [-1, 1]) {
+    const ex = x + side * r * 0.36
+    const ey = y - r * 0.18
+    if (blink) {
+      ctx.strokeStyle = '#ffd27a'
+      ctx.lineWidth = Math.max(1, 0.04 * u)
+      ctx.beginPath()
+      ctx.moveTo(ex - r * 0.22, ey)
+      ctx.lineTo(ex + r * 0.22, ey)
+      ctx.stroke()
+      continue
+    }
+    ctx.fillStyle = '#ffd27a'
+    ctx.beginPath()
+    ctx.arc(ex, ey, r * 0.27, 0, TAU)
+    ctx.fill()
+    ctx.fillStyle = '#0a0806'
+    ctx.beginPath()
+    ctx.arc(ex + (view.motion ? dx : 0), ey + (view.motion ? dy : 0), r * 0.14, 0, TAU)
+    ctx.fill()
+    f.lights.push({ x: ex, y: ey, r: r * 0.6, color: 'rgba(255, 210, 122, 0.45)', core: r * 0.12, coreColor: '#ffd27a' })
+  }
+  ctx.fillStyle = '#d9a64a'
+  ctx.beginPath()
+  ctx.moveTo(x - r * 0.08, y + r * 0.02)
+  ctx.lineTo(x + r * 0.08, y + r * 0.02)
+  ctx.lineTo(x, y + r * 0.2)
+  ctx.closePath()
+  ctx.fill()
+}
+
+export function forestObstacle(f: Frame, obstacle: Obstacle): void {
+  if (obstacle.kind === 'tree') drawTree(f, obstacle)
+  else if (obstacle.kind === 'owl') drawOwl(f, obstacle)
+  else if (obstacle.kind === 'branch') {
+    drawSpike(f, obstacle.points, 'strands')
+    leaves(f, obstacle.points)
+  }
+}

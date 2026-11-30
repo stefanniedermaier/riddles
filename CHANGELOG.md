@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cave Flyer – biomes:** a flight now changes its surroundings every 40 seconds, in a
+  random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
+  through), the **waterfalls** (water curtains push you down), the **ice cave** (icicles fall
+  early – fly over them – or late, behind you – fly under them), the **ember depths** (lava
+  blobs jump out of their pools, heat lifts you) and the **night forest** – out of the cave
+  under an open sky that stops you softly, with trees, branches and owls, and back in through
+  another cave mouth. Each has its own sky, colours, hazards and wind; the name shows when a
+  new one starts (and is announced to screen readers), and the result shows the biomes seen.
+  Flights saved before keep their grotto-only cave.
+
 ## [0.17.0] – 2026-11-29
 
 Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler

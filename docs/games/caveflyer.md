@@ -3,7 +3,12 @@
 The one-button cave-flying genre: a firefly flies through an endless, winding grotto that
 scrolls from right to left – **hold** to rise, **let go** to sink, touch nothing. Only the
 genre is shared; rules details, artwork and colours are original. Riddles' second
-continuous real-time game after Snake. Plan: [24 – Cave Flyer](../../plan/24-cave-flyer.md).
+continuous real-time game after Snake. Plans: [24 – Cave Flyer](../../plan/24-cave-flyer.md),
+[25 – biomes](../../plan/25-cave-flyer-biomes.md).
+
+During one flight the surroundings change every 40 seconds: the **firefly grotto**, the
+**great cavern**, the **waterfalls**, the **ice cave**, the **ember depths** and the **night
+forest** – each with its own corridor, hazards, wind and look (see *Biomes*).
 
 ## Mode and speeds
 
@@ -39,6 +44,45 @@ little larger). Score: one point per metre plus 10 per glow drop.
 | Touch / key while paused       | fly on                                     |
 
 A second finger never counts as input: it pauses the flight.
+
+## Biomes (`logic/biomes.ts`)
+
+| Biome | Corridor | Hazards | Wind | Look |
+| --- | --- | --- | --- | --- |
+| Firefly grotto (`grotto`) | as below | thorny roots, rocks, spiders, webs | up / down air | deep blue, hand-inked |
+| Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
+| Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
+| Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
+| Ember depths (`lava`) | 6 % narrower, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
+| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **trees**, **branches** and **owls** at the top | gusts | moonlit, stars, tree layers, canopy |
+
+- **Sequence:** the first stretch is always the grotto; then a seeded shuffle bag – every
+  unlocked biome once per round, never the same one twice in a row. Unlocked from: cavern and
+  waterfalls 300 m, ice cave and night forest 600 m, ember depths 900 m (before, the grotto
+  goes on).
+- **Length:** 40 s of flight per biome at every speed (`BIOME_TIME`). The scrolling speed only
+  depends on x, so the time of flight up to x has a closed form (`timeAt`, `distanceAt`) and
+  the biome at any x is found directly; the sequence is walked once per seed and cached.
+- **Borders:** the corridor shape (gap, swing, roughness, shift, open sky) blends over the
+  first 5 s of a new biome – no obstacles and no wind there. Leaving the cave, the ceiling
+  rises out of the field (a cave mouth with ivy); coming back, it comes down no steeper than
+  the grotto's own rough walls.
+- **Falling icicles** fall either **early** – they wobble about 2.7 s before the firefly
+  arrives, fall and stick in the floor at least 1.3 s before it gets there (fly over them) –
+  or **late**: they still hang while the firefly passes and fall behind it (fly under them).
+  Never while it passes. With reduced motion an early one shows a still crack mark instead of
+  the wobble, and a late one simply stays.
+- **Lava blobs** jump on a parabola from their pool, once every 1.5–2.1 s of flight; at the top
+  of their jump they leave the passage below the ceiling.
+- **The open sky** of the forest is a soft limit: the firefly is stopped there, it does not
+  crash. Branches and owls reach in from the canopy at least every other slot (never more than
+  two slots – 12 m – free), and trees stay low enough that a middle lane is always free.
+- **Worlds:** a run stores its `world` – `2` with biomes; flights saved before biomes existed
+  have none and are continued as `1`, the grotto-only cave (a test pins it to the cave of
+  before). Webs and spiders come up sooner in world 2 (150 m, 210 m), since the grotto is
+  alone only for its first stretches.
+- **On screen:** the name of a new biome shows briefly at the top and is announced to screen
+  readers; the result names the last biome and shows a dot per biome seen.
 
 ## The grotto (`logic/cave.ts`)
 
@@ -83,11 +127,22 @@ regenerates the same grotto, and any stretch can be drawn directly:
 - Pauses by itself when the app goes to the background, the window loses focus, a dialog
   opens or a second finger touches the field; the flight is saved on every pause and when
   leaving, and waits for a touch.
-- `logic/bot.ts` (tests only) looks about 1.3 s ahead and flies 2 km at every speed and
-  several seeds without crashing – spiders, webs and wind included – the fairness check of
-  the generator.
+- `logic/bot.ts` (tests only) looks about 1.3 s ahead and flies 2 km in the grotto-only cave
+  and 5 km with biomes at every speed and several seeds without crashing – every biome and
+  every border, spiders, webs, icicles, lava blobs, owls and wind included – the fairness
+  check of the generator.
 
-## Look – the firefly grotto (`render.ts`, Canvas 2D)
+## Look (`render/`, Canvas 2D)
+
+`render/scene.ts` draws a frame and returns the biome blend in the middle of the view;
+`render/common.ts` holds the frame, sprites, walls, hazards, drops, the firefly and the
+darkness; one module per biome (`grotto`, `cavern`, `falls`, `ice`, `lava`, `forest`) brings
+its palette, background layers, wall decoration and hazards; `mouth.ts` the cave mouths and
+`wind.ts` the currents. At a border both biomes draw their background (fading out and in),
+the walls use the mixed palette, and the field's CSS sky of each biome fades with it. Every
+palette keeps walls and hazards near-black with a bright rim (checked by a test).
+
+### The firefly grotto
 
 A friendly, hand-inked underground world in deep blues, lit by glowing life:
 
@@ -129,4 +184,5 @@ beat, no pulse, blinking, bobbing, swaying or drifting, no trail.
 `src/games/caveflyer/` – `index.ts`, `module.ts`, `routes.ts`, `settings.ts`, `speeds.ts`,
 `store.ts`, `i18n.ts`, `i18n.de.ts`, `Logo.vue`, `FlyerLobby.vue`, `FlyerPlay.vue`,
 `FlyerPlayRoute.vue`, `FlyerField.vue`, `FlyerRules.vue`, `FlyerSettings.vue`,
-`useFlyerLoop.ts`, `render.ts`, `logic/{cave,engine,bot,types}.ts`.
+`useFlyerLoop.ts`, `render/{scene,common,grotto,cavern,falls,ice,lava,forest,mouth,wind}.ts`,
+`logic/{biomes,cave,engine,bot,types}.ts`.

@@ -173,9 +173,6 @@ export function weightOf(blend: Blend, biome: Biome): number {
   return (blend.a === biome ? 1 - blend.t : 0) + (blend.b === biome ? blend.t : 0)
 }
 
-/** The biome of a stretch of the world without blending: `b` once the blend is half done. */
-export const mainBiome = (blend: Blend): Biome => (blend.t < 0.5 ? blend.a : blend.b)
-
 /** Biomes reached up to `x`, in order (repeats included, consecutive ones merged). */
 export function biomesUpTo(seed: number, x: number, speed: Speed, world: World = WORLD): Biome[] {
   const last = stretchAt(x, speed)

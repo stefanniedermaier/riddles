@@ -4,7 +4,7 @@ export const en = {
   tagline: 'Hold to rise, let go to sink – fly a firefly through the grotto.',
   /** Search engines and link previews: what the game is, in one or two sentences. */
   seo: {
-    about: 'A one-button cave flight: guide a firefly past thorns, rocks and spiders, through webs and wind – endless or in the dark, in three speeds.',
+    about: 'A one-button flight: guide a firefly through grotto, waterfalls, ice cave, lava and forest – past spiders, falling icicles and owls, endless or in the dark.',
   },
   variants: {
     endless: 'Endless',
@@ -13,6 +13,15 @@ export const en = {
   variantDetails: {
     endless: 'Fly as far as you can',
     dark: 'Only your own light shows the way',
+  },
+  /** The biomes of a flight. */
+  biomes: {
+    grotto: 'Firefly grotto',
+    cavern: 'Great cavern',
+    falls: 'Waterfalls',
+    ice: 'Ice cave',
+    lava: 'Ember depths',
+    forest: 'Night forest',
   },
   speeds: {
     calm: 'Calm',
@@ -25,6 +34,8 @@ export const en = {
       'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks, the spider webs or the spiders swinging on their threads.',
     howToElements:
       'Spider webs hang on one to three threads: the web itself catches you, the thin threads do not. Wind currents – you see them as drifting streaks – push you up or down.',
+    howToBiomes:
+      'On the way the flight changes its surroundings every 40 seconds: the great cavern is wide, with pillars to fly through. Water curtains push you down at the waterfalls. In the ice cave, an icicle that wobbles ahead falls before you get there – fly over it; one that hangs still falls behind you – fly under it. In the ember depths lava blobs jump out of their pools, and heat lifts you. In the night forest the sky is open – you cannot crash into it, but branches and owls wait at the top.',
     howToDark:
       'In the dark flight only the firefly’s light shows the grotto. Every glow drop makes it shine wider for a few seconds.',
     howToScore:
@@ -42,6 +53,7 @@ export const en = {
     start: 'Hold to rise, let go to sink – touch to fly',
     resume: 'Paused – touch to fly on',
     hint: 'Hold the field, Space or ↑ to rise · P pauses',
+    entered: 'Now: {biome}',
   },
   pause: {
     title: 'Paused',
@@ -56,6 +68,7 @@ export const en = {
     speed: 'Speed',
     playAgain: 'Fly again',
     menu: 'Cave Flyer menu',
+    reached: 'Last: {biome} · {n} of 6 seen',
   },
   settings: {
     speed: 'Speed of new flights',

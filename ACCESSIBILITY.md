@@ -49,7 +49,10 @@ tested, the known limitations and how to report a barrier.
   scrolls at about two thirds of the normal speed through a wider grotto. Keyboard: Space or
   ↑ to rise, P to pause. Walls and obstacles keep a bright outline everywhere; no flashing.
   The *Dark flight* is harder to see by design; walls and hazards still keep a faint
-  outline there, and *Endless* is the fully lit mode.
+  outline there, and *Endless* is the fully lit mode. Every biome keeps walls and hazards
+  dark with a bright rim (a test checks the contrast of each palette); the name of a new
+  biome is announced in a polite live region. With reduced motion, falling icicles warn with
+  a still crack mark instead of wobbling, and the water, lava and leaves stand still.
 - **Mines:** the long-press action can be switched off (*Settings → Mines*).
 
 ### Screen readers

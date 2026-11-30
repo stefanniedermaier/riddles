@@ -22,7 +22,7 @@
  *
  * World units: the field is `HEIGHT` units high; one unit along x is one metre.
  */
-import { biomeBlend, biomeOf, scrollSpeed, stretchAt, weightOf, WORLD, type Biome, type World } from './biomes'
+import { biomeBlend, scrollSpeed, weightOf, WORLD, type Biome, type World } from './biomes'
 import type { Point, Speed } from './types'
 
 export { scrollSpeed }
@@ -400,7 +400,7 @@ function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, wid
 /** An early icicle starts falling this long (s) before the firefly arrives; the fall takes `FALL_TIME`. */
 const EARLY_FALL = 2.1
 /** The warning wobble before a fall (s). */
-export const WOBBLE_TIME = 0.6
+const WOBBLE_TIME = 0.6
 const FALL_TIME = 0.8
 /** A late icicle falls this long (s) after the firefly has passed it. */
 const LATE_FALL = 0.25
@@ -761,7 +761,7 @@ export function slotsAround(x: number, reach: number): number[] {
 const WIND_CELL = 16
 const WIND_FROM = 160
 
-export type WindKind = 'air' | 'water' | 'spray' | 'heat' | 'draught' | 'gust'
+type WindKind = 'air' | 'water' | 'spray' | 'heat' | 'draught' | 'gust'
 
 export interface Wind {
   /** Start and length of the current (metres). */
@@ -834,10 +834,6 @@ export function crashes(seed: number, p: Point, speed: Speed, r = RADIUS, world:
   }
   return false
 }
-
-/** The biome of the stretch at `x` (convenience for the renderer and the UI). */
-export const biomeIndexAt = (seed: number, x: number, speed: Speed, world: World = WORLD): Biome =>
-  biomeOf(seed, stretchAt(x, speed), speed, world)
 
 /** The weight of the forest's open sky at `x` (0 … 1), for drawing the cave mouths. */
 export const openness = (seed: number, x: number, speed: Speed, world: World = WORLD): number =>
