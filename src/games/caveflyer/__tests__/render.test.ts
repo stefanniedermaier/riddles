@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BIOME_TIME, BIOMES, biomeOf, BLEND_TIME, distanceAt, type Biome } from '../logic/biomes'
+import { BIOME_TIME, BIOMES, biomeOf, BLEND_TIME, distanceAt, stretchFrom, timeAt, type Biome } from '../logic/biomes'
 import { corridorAt } from '../logic/cave'
 import { CAVERN } from '../render/cavern'
 import type { Palette, SceneView } from '../render/common'
@@ -54,7 +54,7 @@ function view(x: number, extra: Partial<SceneView> = {}): SceneView {
     height: 500,
     seed: SEED,
     speed: 'normal',
-    world: 2,
+    world: 3,
     x,
     y: (top + bottom) / 2,
     vy: 0,
@@ -74,8 +74,9 @@ function view(x: number, extra: Partial<SceneView> = {}): SceneView {
 function placesOf(biome: Biome): { middle: number; blend: number | null } {
   for (let i = 0; i < 40; i++) {
     if (biomeOf(SEED, i, 'normal') !== biome) continue
-    const blend = i > 0 && biomeOf(SEED, i - 1, 'normal') !== biome ? distanceAt(i * BIOME_TIME + BLEND_TIME / 2, 'normal') : null
-    return { middle: distanceAt(i * BIOME_TIME + BIOME_TIME / 2, 'normal'), blend }
+    const start = timeAt(stretchFrom(i, 'normal'), 'normal')
+    const blend = i > 0 && biomeOf(SEED, i - 1, 'normal') !== biome ? distanceAt(start + BLEND_TIME / 2, 'normal') : null
+    return { middle: distanceAt(start + (i === 0 ? 4 : BIOME_TIME / 2), 'normal'), blend }
   }
   throw new Error(`no ${biome}`)
 }

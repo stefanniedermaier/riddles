@@ -232,6 +232,7 @@ biomes in the same order. The generator version bump is required (golden test ov
 | Order | **Random** per flight (seeded shuffle per round, never the same biome twice in a row). |
 | Forest sky | **Soft limit**; in return regular branches and owls at the top edge, so the top is never safe for long. |
 | Length | **40 seconds** per biome to start with (one constant, can be tuned). |
+| Start (changed later) | A short flight of **10 seconds** in the grotto, then straight into a **random biome** – no unlock distances any more. |
 | Names | Firefly grotto, Great cavern, Waterfalls, Ice cave, Ember depths, Night forest / Glühwürmchengrotte, Große Halle, Wasserfälle, Eishöhle, Glutkammer, Nachtwald. |
 
 ## Notes on the implementation
@@ -264,3 +265,8 @@ biomes in the same order. The generator version bump is required (golden test ov
   `GENERATOR_VERSION` exists yet).
 - **Not done:** a performance check on a low-end Android (to do before the release); the lobby
   art still shows the grotto.
+- **Short start (world 3):** the flight now starts with 10 s in the grotto (`ENTRY_TIME`) and
+  goes straight into a random biome; the unlock distances (cavern and waterfalls 300 m, ice
+  and forest 600 m, lava 900 m) are gone, every biome can come first. The cave of new flights
+  is world 3; flights saved in world 2 (40 s of grotto, unlocks) keep it (a test compares it
+  to before). Cave Flyer's generator version for shared links is 2.

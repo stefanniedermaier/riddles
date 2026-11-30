@@ -9,10 +9,12 @@ import {
   BIOMES,
   biomesUpTo,
   BLEND_TIME,
+  ENTRY_TIME,
   distanceAt,
   inBlend,
   scrollSpeed,
   stretchAt,
+  stretchFrom,
   timeAt,
   type Biome,
 } from '../biomes'
@@ -76,19 +78,26 @@ describe('time of flight', () => {
     }
   })
 
-  it('gives every stretch 40 seconds, at every speed', () => {
+  it('starts with 10 seconds in the grotto, then gives every biome 40 seconds, at every speed', () => {
     for (const speed of SPEEDS) {
-      for (let i = 0; i < 20; i++) {
-        const from = distanceAt(i * BIOME_TIME, speed)
-        const to = distanceAt((i + 1) * BIOME_TIME, speed)
+      expect(timeAt(stretchFrom(1, speed), speed)).toBeCloseTo(ENTRY_TIME, 6)
+      for (let i = 1; i < 20; i++) {
+        const from = stretchFrom(i, speed)
+        const to = stretchFrom(i + 1, speed)
         expect(timeAt(to, speed) - timeAt(from, speed)).toBeCloseTo(BIOME_TIME, 6)
         expect(stretchAt((from + to) / 2, speed)).toBe(i)
       }
+      expect(stretchAt(stretchFrom(1, speed) / 2, speed)).toBe(0)
     }
-    // About 170 m at the start at the normal speed, about 290 m at top speed.
-    expect(distanceAt(BIOME_TIME, 'normal')).toBeGreaterThan(160)
-    expect(distanceAt(BIOME_TIME, 'normal')).toBeLessThan(190)
-    expect(distanceAt(21 * BIOME_TIME, 'normal') - distanceAt(20 * BIOME_TIME, 'normal')).toBeCloseTo(288, 0)
+    // About 43 m of grotto at the normal speed; a biome is about 290 m at top speed.
+    expect(stretchFrom(1, 'normal')).toBeCloseTo(43, 0)
+    expect(stretchFrom(21, 'normal') - stretchFrom(20, 'normal')).toBeCloseTo(288, 0)
+  })
+
+  it('keeps the stretches of world 2 (flights saved before): 40 seconds from the start', () => {
+    expect(timeAt(stretchFrom(1, 'normal', 2), 'normal')).toBeCloseTo(BIOME_TIME, 6)
+    expect(stretchAt(stretchFrom(3, 'normal', 2) + 1, 'normal', 2)).toBe(3)
+    expect(stretchAt(500, 'normal', 1)).toBe(0)
   })
 })
 
@@ -101,19 +110,28 @@ describe('biome sequence', () => {
     expect(sequence(5, 'normal', 30)).not.toEqual(sequence(6, 'normal', 30))
   })
 
-  it('never repeats a biome once others are unlocked, and respects the unlock distances', () => {
-    const unlock: Record<Biome, number> = { grotto: 0, cavern: 300, falls: 300, ice: 600, forest: 600, lava: 900 }
-    for (const seed of SEEDS) {
+  it('goes straight into a random biome after the grotto and never repeats one', () => {
+    const first = new Set<Biome>()
+    for (const seed of [...SEEDS, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       for (const speed of SPEEDS) {
         const list = sequence(seed, speed, 60)
-        list.forEach((biome, i) => {
-          const from = distanceAt(i * BIOME_TIME, speed)
-          expect(from, `${biome} at ${Math.round(from)} m`).toBeGreaterThanOrEqual(unlock[biome])
-          expect(i > 0 && from >= 300 && biome === list[i - 1]).toBe(false)
-        })
-        // Random, but fair: every biome comes up regularly.
-        for (const biome of BIOMES) expect(list.filter((b) => b === biome).length).toBeGreaterThanOrEqual(6)
+        expect(list[1]).not.toBe('grotto')
+        first.add(list[1]!)
+        expect(list.some((biome, i) => i > 0 && biome === list[i - 1])).toBe(false)
+        // Random, but fair: every biome comes up regularly (one round holds each once).
+        for (const biome of BIOMES) expect(list.filter((b) => b === biome).length).toBeGreaterThanOrEqual(8)
       }
+    }
+    // Any biome can come first – the ember depths and the forest too.
+    expect(first).toEqual(new Set(BIOMES.filter((b) => b !== 'grotto')))
+  })
+
+  it('keeps the unlock distances of world 2 (flights saved before)', () => {
+    const unlock: Record<Biome, number> = { grotto: 0, cavern: 300, falls: 300, ice: 600, forest: 600, lava: 900 }
+    for (const seed of SEEDS) {
+      const list = Array.from({ length: 30 }, (_, i) => biomeOf(seed, i, 'normal', 2))
+      expect(list[1]).toBe('grotto')
+      list.forEach((biome, i) => expect(stretchFrom(i, 'normal', 2)).toBeGreaterThanOrEqual(unlock[biome]))
     }
   })
 
@@ -134,8 +152,8 @@ describe('biome sequence', () => {
   it('blends over the first seconds of a new biome', () => {
     const seed = 42
     const index = sequence(seed, 'normal', 20).findIndex((b, i) => i > 0 && b !== biomeOf(seed, i - 1, 'normal'))
-    const border = distanceAt(index * BIOME_TIME, 'normal')
-    const end = distanceAt(index * BIOME_TIME + BLEND_TIME, 'normal')
+    const border = stretchFrom(index, 'normal')
+    const end = distanceAt(timeAt(border, 'normal') + BLEND_TIME, 'normal')
     expect(biomeBlend(seed, border - 1, 'normal').t).toBe(0)
     const middle = biomeBlend(seed, (border + end) / 2, 'normal')
     expect(middle.a).toBe(biomeOf(seed, index - 1, 'normal'))
@@ -170,14 +188,19 @@ describe('corridor with biomes', () => {
   it('lowers the ceiling of a cave mouth at a slope the firefly can follow', () => {
     for (const seed of SEEDS) {
       for (const speed of SPEEDS) {
+        let steepest = 0
         for (let x = 0; x < 6000; x += 0.25) {
+          // Only where the forest blends into a cave: the mouth's ceiling coming down.
+          const blend = biomeBlend(seed, x, speed)
+          if (blend.a !== 'forest' || blend.b === 'forest') continue
           const a = corridorAt(seed, x, speed).top
           const b = corridorAt(seed, x + 0.25, speed).top
-          // Units per second the ceiling comes down while the firefly flies on: no steeper than
-          // the grotto's own rough walls at top speed, below the fastest the firefly sinks (5).
-          const descent = ((b - a) / 0.25) * scrollSpeed(x, speed)
-          expect(descent, `x ${x}`).toBeLessThan(4.6)
+          // Units per second the ceiling comes down while the firefly flies on.
+          steepest = Math.max(steepest, ((b - a) / 0.25) * scrollSpeed(x, speed))
         }
+        // No steeper than the grotto's own rough walls at top speed, and below the fastest the
+        // firefly sinks (5 units/s).
+        expect(steepest).toBeLessThan(4.6)
       }
     }
   })
@@ -346,7 +369,7 @@ describe('engine with biomes', () => {
   it('stops the firefly softly under the open sky of the forest', () => {
     const seed = SEEDS.find((s) => sequence(s, 'normal', 12).includes('forest'))!
     const index = sequence(seed, 'normal', 12).indexOf('forest')
-    const x = distanceAt(index * BIOME_TIME + BLEND_TIME + 3, 'normal')
+    const x = distanceAt(timeAt(stretchFrom(index, 'normal'), 'normal') + BLEND_TIME + 3, 'normal')
     expect(isOpen(caveAt(seed, x, 'normal').top)).toBe(true)
     let run: FlyerRun = { ...newRun(seed, 'normal'), x, y: 2, vy: 0 }
     for (let i = 0; i < 40; i++) {
@@ -361,11 +384,14 @@ describe('engine with biomes', () => {
 
   it('keeps flights saved before biomes in the grotto-only cave', () => {
     const run = newRun(5, 'normal')
-    expect(run.world).toBe(2)
+    expect(run.world).toBe(3)
     const old: Partial<FlyerRun> = JSON.parse(JSON.stringify(run))
     delete old.world
     expect(parseRun(old)?.world).toBe(1)
+    // A flight saved in the first cave with biomes keeps it.
     expect(parseRun({ ...run, world: 2 })?.world).toBe(2)
+    expect(parseRun({ ...run, world: 3 })?.world).toBe(3)
+    expect(parseRun({ ...run, world: 7 })?.world).toBe(1)
   })
 
   it('world 1 is exactly the cave of before', () => {

@@ -56,10 +56,9 @@ A second finger never counts as input: it pauses the flight.
 | Ember depths (`lava`) | 6 % narrower, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
 | Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **trees**, **branches** and **owls** at the top | gusts | moonlit, stars, tree layers, canopy |
 
-- **Sequence:** the first stretch is always the grotto; then a seeded shuffle bag – every
-  unlocked biome once per round, never the same one twice in a row. Unlocked from: cavern and
-  waterfalls 300 m, ice cave and night forest 600 m, ember depths 900 m (before, the grotto
-  goes on).
+- **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
+  speed), then straight into a random biome; after it a seeded shuffle bag – every biome once
+  per round, never the same one twice in a row. All biomes can come up from the start.
 - **Length:** 40 s of flight per biome at every speed (`BIOME_TIME`). The scrolling speed only
   depends on x, so the time of flight up to x has a closed form (`timeAt`, `distanceAt`) and
   the biome at any x is found directly; the sequence is walked once per seed and cached.

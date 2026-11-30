@@ -86,14 +86,14 @@ const field = ref<InstanceType<typeof FlyerField> | null>(null)
 // ---------------------------------------------------------------------------
 // Biomes: the name of a new one shows briefly (and is announced to screen readers).
 
-const biomeAtRun = (run: FlyerRun): Biome => biomeOf(run.seed, stretchAt(run.x, run.speed), run.speed, run.world)
-let stretch = initial ? stretchAt(initial.x, initial.speed) : 0
+const biomeAtRun = (run: FlyerRun): Biome => biomeOf(run.seed, stretchAt(run.x, run.speed, run.world), run.speed, run.world)
+let stretch = initial ? stretchAt(initial.x, initial.speed, initial.world) : 0
 let biome: Biome = initial ? biomeAtRun(initial) : 'grotto'
 const banner = ref<Biome | null>(null)
 let bannerTimer: ReturnType<typeof setTimeout> | undefined
 
 function trackBiome(run: FlyerRun): void {
-  const index = stretchAt(run.x, run.speed)
+  const index = stretchAt(run.x, run.speed, run.world)
   if (index === stretch) return
   stretch = index
   const next = biomeAtRun(run)
@@ -326,7 +326,7 @@ function reset(run: FlyerRun): void {
   taken.clear()
   hud.value = { score: run.score, drops: run.drops, metres: distanceOf(run) }
   speed.value = run.speed
-  stretch = stretchAt(run.x, run.speed)
+  stretch = stretchAt(run.x, run.speed, run.world)
   biome = biomeAtRun(run)
   banner.value = null
   friend.value = originOfSeed(run.seed)?.friend ?? null

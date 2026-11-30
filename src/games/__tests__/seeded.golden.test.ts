@@ -85,7 +85,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   spider: { version: 1, hash: 2470275381 },
   freecell: { version: 1, hash: 2140957980 },
   tripeaks: { version: 1, hash: 2810628334 },
-  caveflyer: { version: 1, hash: 1285440837 },
+  caveflyer: { version: 2, hash: 2542754561 },
 }
 
 describe('seeded generators', () => {

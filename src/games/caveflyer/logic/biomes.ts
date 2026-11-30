@@ -14,22 +14,28 @@
  * stretch (`biomeBlend`); no obstacles and no wind there.
  *
  * Worlds: `1` is the grotto-only cave of the first version (runs saved before biomes existed
- * keep it), `2` the cave with biomes.
+ * keep it), `2` the first cave with biomes (40 s of grotto, then biomes unlocking with the
+ * distance), `3` today's: a short flight of `ENTRY_TIME` seconds in the grotto, then straight
+ * into a random biome – all of them from the start.
  */
 import type { Speed } from './types'
 
 export const BIOMES = ['grotto', 'cavern', 'falls', 'ice', 'lava', 'forest'] as const
 export type Biome = (typeof BIOMES)[number]
 
-export type World = 1 | 2
+export type World = 1 | 2 | 3
 /** The world of new flights. */
-export const WORLD: World = 2
+export const WORLD: World = 3
+
+export const isWorld = (value: unknown): value is World => value === 1 || value === 2 || value === 3
 
 /** Length of a stretch (s of flight), and of the blend at its start. */
 export const BIOME_TIME = 40
 export const BLEND_TIME = 5
+/** World 3: the flight starts with this many seconds in the grotto. */
+export const ENTRY_TIME = 10
 
-/** Distance (m) from which a biome can come up. */
+/** World 2: distance (m) from which a biome can come up. */
 const UNLOCK: Record<Biome, number> = { grotto: 0, cavern: 300, falls: 300, ice: 600, forest: 600, lava: 900 }
 
 // ---------------------------------------------------------------------------
@@ -79,13 +85,37 @@ function mix(a: number, b: number): number {
   return h >>> 0
 }
 
+// ---------------------------------------------------------------------------
+// Stretches
+
+/** Seconds of flight at which stretch `index` starts. */
+function stretchStart(index: number, world: World = WORLD): number {
+  if (index <= 0) return 0
+  return world === 3 ? ENTRY_TIME + (index - 1) * BIOME_TIME : index * BIOME_TIME
+}
+
+/** Where stretch `index` starts (m). */
+export const stretchFrom = (index: number, speed: Speed, world: World = WORLD): number =>
+  distanceAt(stretchStart(index, world), speed)
+
+/** Index of the stretch at `x`. */
+export function stretchAt(x: number, speed: Speed, world: World = WORLD): number {
+  if (world === 1) return 0
+  const time = timeAt(x, speed)
+  if (world === 2) return Math.floor(time / BIOME_TIME)
+  return time < ENTRY_TIME ? 0 : 1 + Math.floor((time - ENTRY_TIME) / BIOME_TIME)
+}
+
+// ---------------------------------------------------------------------------
+// Sequence
+
 const sequences = new Map<string, Biome[]>()
 const SEQUENCE_CACHE = 16
 
 /** The biome of stretch `index` (0 = the grotto at the start). */
 export function biomeOf(seed: number, index: number, speed: Speed, world: World = WORLD): Biome {
   if (world === 1 || index <= 0) return 'grotto'
-  const key = `${seed}:${speed}`
+  const key = `${seed}:${speed}:${world}`
   let list = sequences.get(key)
   if (!list) {
     if (sequences.size >= SEQUENCE_CACHE) sequences.clear()
@@ -96,8 +126,9 @@ export function biomeOf(seed: number, index: number, speed: Speed, world: World 
   while (list.length <= index) {
     const k = list.length
     const previous = list[k - 1]!
-    const from = distanceAt(k * BIOME_TIME, speed)
-    const unlocked = BIOMES.filter((b) => UNLOCK[b] <= from)
+    // World 2 unlocks the biomes with the distance; world 3 has all of them from the start.
+    const from = stretchFrom(k, speed, world)
+    const unlocked = world === 2 ? BIOMES.filter((b) => UNLOCK[b] <= from) : BIOMES
     // This round: the unlocked biomes not yet used since the round began.
     const used = new Set<Biome>()
     for (let i = k - 1; i >= 1; i--) {
@@ -116,9 +147,6 @@ export function biomeOf(seed: number, index: number, speed: Speed, world: World 
   return list[index]!
 }
 
-/** Index of the stretch at `x`. */
-export const stretchAt = (x: number, speed: Speed): number => Math.floor(timeAt(x, speed) / BIOME_TIME)
-
 export interface BiomeSpan {
   biome: Biome
   /** The stretch's index and where it starts and ends (m). */
@@ -129,14 +157,14 @@ export interface BiomeSpan {
 
 /** The biome at `x`; consecutive stretches of the same biome count as one. */
 export function biomeAt(seed: number, x: number, speed: Speed, world: World = WORLD): BiomeSpan {
-  const index = stretchAt(x, speed)
+  const index = stretchAt(x, speed, world)
   const biome = biomeOf(seed, index, speed, world)
   let first = index
   while (first > 0 && biomeOf(seed, first - 1, speed, world) === biome) first--
   let last = index
   // Bounded: a biome never repeats for long (only the grotto before the others unlock).
   while (last < index + 64 && biomeOf(seed, last + 1, speed, world) === biome) last++
-  return { biome, index: first, from: distanceAt(first * BIOME_TIME, speed), to: distanceAt((last + 1) * BIOME_TIME, speed) }
+  return { biome, index: first, from: stretchFrom(first, speed, world), to: stretchFrom(last + 1, speed, world) }
 }
 
 export interface Blend {
@@ -152,9 +180,9 @@ const smooth = (v: number): number => v * v * (3 - 2 * v)
 export function biomeBlend(seed: number, x: number, speed: Speed, world: World = WORLD): Blend {
   if (world === 1) return { a: 'grotto', b: 'grotto', t: 0 }
   const time = timeAt(x, speed)
-  const index = Math.floor(time / BIOME_TIME)
+  const index = stretchAt(x, speed, world)
   const b = biomeOf(seed, index, speed, world)
-  const into = time - index * BIOME_TIME
+  const into = time - stretchStart(index, world)
   if (index === 0 || into >= BLEND_TIME) return { a: b, b, t: 0 }
   const a = biomeOf(seed, index - 1, speed, world)
   if (a === b) return { a: b, b, t: 0 }
@@ -175,7 +203,7 @@ export function weightOf(blend: Blend, biome: Biome): number {
 
 /** Biomes reached up to `x`, in order (repeats included, consecutive ones merged). */
 export function biomesUpTo(seed: number, x: number, speed: Speed, world: World = WORLD): Biome[] {
-  const last = stretchAt(x, speed)
+  const last = stretchAt(x, speed, world)
   const list: Biome[] = []
   for (let i = 0; i <= last; i++) {
     const b = biomeOf(seed, i, speed, world)

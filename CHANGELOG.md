@@ -20,8 +20,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   today's puzzle. A time counts for the first finished attempt of the day, Cave Flyer's daily
   grotto keeps the best flight of the day.
 
-- **Cave Flyer – biomes:** a flight now changes its surroundings every 40 seconds, in a
-  random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
+- **Cave Flyer – biomes:** a flight starts with a short stretch (10 seconds) in the grotto and
+  then goes straight into a random biome; after that the surroundings change every 40 seconds,
+  in a random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
   through), the **waterfalls** (water curtains push you down), the **ice cave** (icicles fall
   early – fly over them – or late, behind you – fly under them), the **ember depths** (lava
   blobs jump out of their pools, heat lifts you) and the **night forest** – out of the cave
