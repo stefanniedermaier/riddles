@@ -211,14 +211,18 @@ jobs:
 
       # Verifies npm registry signatures and Sigstore provenance attestations. The registry's
       # attestation endpoint now and then answers with a broken response (e.g. "OK" instead of
-      # JSON for a fresh release), sometimes for minutes: such fetch errors are retried up to
-      # four times with growing pauses (about 5 minutes in all). A signature or attestation
-      # that does not verify fails at once – it is never retried.
+      # JSON), sometimes for minutes: such fetch errors are retried up to four times with
+      # growing pauses (about 5 minutes in all). The broken answer is a 200 that npm would keep
+      # in its local cache and serve to every retry, so each attempt gets a fresh cache and asks
+      # the registry again (`--prefer-online`). A signature or attestation that does not verify
+      # fails at once – it is never retried.
       - name: Verify registry signatures
         run: |
           set -o pipefail
           for attempt in 1 2 3 4 5; do
-            if npm audit signatures 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then exit 0; fi
+            if NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-audit-cache-$attempt" npm audit signatures --prefer-online 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then
+              exit 0
+            fi
             if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download' "$RUNNER_TEMP/signatures.log"; then
               exit 1
             fi
