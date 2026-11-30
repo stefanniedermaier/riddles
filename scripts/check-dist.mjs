@@ -27,10 +27,11 @@ const BUDGET_KB = {
    * Cave Flyer (plan 24, about 14 kB with its hand-inked canvas renderer), to 410 kB for
    * result dialogs and share images in each game's look (about 5 kB), to 418 kB for
    * Shapes' shaped boards and garden obstacles (plan 25, about 8 kB: templates, five
-   * obstacle artworks, engine and animations), and to 428 kB for the Cave Flyer biomes
-   * (plan 26, about 10 kB: five more worlds to draw).
+   * obstacle artworks, engine and animations), to 428 kB for the Cave Flyer biomes
+   * (plan 26, about 10 kB: five more worlds to draw), and to 435 kB for shared puzzles and the
+   * daily puzzle (plan 19, about 6 kB: links, lobby card, daily results, home row, texts).
    */
-  total: 428,
+  total: 435,
 }
 
 const dist = process.argv[2] ?? 'dist'

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 
+import { dailySummary } from '@/core/daily'
 import { gameName, t } from '@/core/i18n'
 import { resultTheme, svgUrl, type ResultTheme } from '@/core/resultThemes'
+import { originOf } from '@/core/seeded'
 import { appUrl, challengeUrl, isApplePlatform, shareLink, type ResultShare } from '@/core/share'
 import { renderResultCard, svgToImage } from '@/core/shareImage'
 import { showToast } from '@/core/toast'
@@ -163,21 +165,41 @@ watch(
   { immediate: true },
 )
 
+/**
+ * Where the finished puzzle came from (plan 19): a friend's link (their result is shown to
+ * compare) or the daily puzzle (the link says so, and the streak is shown).
+ */
+const origin = computed(() => (props.open && props.share ? originOf(props.share.game, props.share.seed) : null))
+
+/** The rows of the game plus the friend's result and the daily streak. */
+const allRows = computed(() => {
+  const extra: { label: string; value: string; highlight?: boolean }[] = []
+  const from = origin.value
+  if (from?.friend) extra.push({ label: t('share.toBeat'), value: from.friend.result })
+  if (from?.daily && props.share) {
+    const streak = dailySummary(props.share.game, from.daily).current
+    extra.push({ label: t('daily.row'), value: streak > 1 ? t('daily.streak', { n: streak }) : '✓' })
+  }
+  return [...props.rows, ...extra]
+})
+
 /** Name, difficulty and result of the shared game (texts for the message and the image). */
 const shareInfo = computed(() => {
-  const share = props.share
-  if (!share) return null
-  const game = descriptor.value?.id === share.game ? descriptor.value : null
+  const base = props.share
+  if (!base) return null
+  const game = descriptor.value?.id === base.game ? descriptor.value : null
+  // A seeded puzzle goes along as itself – with the generator version, and the daily's date.
+  const share: ResultShare =
+    base.seed !== undefined && game?.seeded
+      ? { ...base, version: game.seeded.version, daily: origin.value?.daily }
+      : { ...base, seed: undefined }
   const params = {
     game: gameName(share.game),
     variant: game?.variantLabel(share.variant) ?? share.variant,
     result: share.result ?? '',
   }
-  const text = !share.result
-    ? t('share.resultPlain', params)
-    : share.kind === 'score'
-      ? t('share.resultScore', params)
-      : t('share.resultTime', params)
+  const kind = !share.result ? 'Plain' : share.kind === 'score' ? 'Score' : 'Time'
+  const text = t(share.daily ? `share.daily${kind}` : `share.result${kind}`, params)
   return { ...params, text, url: challengeUrl(share), ready: game !== null }
 })
 
@@ -305,7 +327,7 @@ async function shareResult(): Promise<void> {
       </div>
       <p v-if="badge" class="result__badge">{{ badge }}</p>
       <dl class="result__rows">
-        <div v-for="(row, i) in rows" :key="row.label" class="result__row" :style="{ '--i': i }">
+        <div v-for="(row, i) in allRows" :key="row.label" class="result__row" :style="{ '--i': i }">
           <dt>{{ row.label }}</dt>
           <dd class="tabular" :class="{ 'result__value--highlight': row.highlight }">
             {{ row.value }}

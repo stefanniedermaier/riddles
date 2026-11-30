@@ -10,6 +10,7 @@ import { createPuzzlePool } from '@/core/pool'
 import { randomSeed } from '@/core/rng'
 import { useGameSettings } from '@/core/settings'
 import { createWorkerClient } from '@/core/worker'
+import { descriptor } from './index'
 import {
   DECKS,
   START_POINTS,
@@ -104,6 +105,8 @@ export const spider: CardGameDef<State, Move, Variant> = {
   },
   pilesOf: (move) => (move.k === 'deal' ? ['s'] : [move.from, move.to]),
   deal: async (variant, solvable) => (solvable ? (await pool.take(variant)).seed : randomSeed()),
+  version: descriptor.seeded?.version ?? 1,
+  dealFrom: async (variant, seed) => (await pool.make(variant, seed)).seed,
   warm: () => settings.value.solvable && pool.warm(VARIANTS),
   plan: async (variant, seed, moves) =>
     ((await request({ kind: 'plan', variant, seed, moves: [...moves] })) as { moves: Move[] | null }).moves,

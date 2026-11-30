@@ -37,6 +37,8 @@ export const icons = {
   ],
   play: [{ d: 'M8 5v14l11-7z', fill: true }],
   pause: [{ d: 'M8.5 5v14M15.5 5v14' }],
+  /** A calendar page with a marked day: the daily puzzle. */
+  calendar: [{ d: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4' }, { d: 'M14 13h3v3h-3z', fill: true }],
   clock: [{ d: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7.5V12l3 2' }],
   trophy: [
     { d: 'M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z' },

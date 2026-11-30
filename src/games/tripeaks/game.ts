@@ -10,6 +10,7 @@ import { createPuzzlePool } from '@/core/pool'
 import { randomSeed } from '@/core/rng'
 import { useGameSettings } from '@/core/settings'
 import { createWorkerClient } from '@/core/worker'
+import { descriptor } from './index'
 import {
   DECK,
   POSITIONS,
@@ -108,6 +109,8 @@ export const tripeaks: CardGameDef<State, Move, Variant> = {
       : t('cards.play.hintMove', { card: cardName(DECK, state.peaks[move.i]!), pile: pileName('w') }),
   pilesOf: (move) => (move.k === 'draw' ? ['s'] : [`p${move.i}`, 'w']),
   deal: async (variant, solvable) => (solvable && variant !== 'hard' ? (await pool.take(variant)).seed : randomSeed()),
+  version: descriptor.seeded?.version ?? 1,
+  dealFrom: async (variant, seed) => (await pool.make(variant, seed)).seed,
   warm: () => settings.value.solvable && pool.warm(VARIANTS.filter((v) => v !== 'hard')),
   plan: async (variant, seed, moves) =>
     ((await request({ kind: 'plan', variant, seed, moves: [...moves] })) as { moves: Move[] | null }).moves,

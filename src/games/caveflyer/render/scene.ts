@@ -18,7 +18,7 @@
  * same seeded hashes as the cave, so the world looks the same after a reload.
  */
 import { BIOMES, biomeBlend, weightOf, type Biome, type Blend } from '../logic/biomes'
-import { caveAt, dropsIn, obstacleIn, SLOT, slotsAround, type Obstacle } from '../logic/cave'
+import { caveAt, corridorAt, dropsIn, obstacleIn, SLOT, slotsAround, type Obstacle } from '../logic/cave'
 import { CAVERN, cavernBack, cavernObstacle, cavernSurface } from './cavern'
 import {
   drawDarkness,
@@ -133,6 +133,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
   }
   drawMouths(f)
   drawWind(f)
+  if (view.marker !== undefined) drawMarker(f, view.marker)
 
   // --- Glow drops.
   for (const slot of slots) {
@@ -161,4 +162,34 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
   drawFront(f, xs, tops, bottoms)
   drawMotes(f, 1.25, 0.07)
   return blend
+}
+
+/** Where a friend crashed on a shared grotto: a dashed line across the corridor and a little flag. */
+function drawMarker(f: Frame, x: number): void {
+  if (x < f.left - 1 || x > f.left + f.visible + 1) return
+  const { ctx, u, view } = f
+  const { top, bottom } = corridorAt(view.seed, x, view.speed, view.world)
+  const sx = f.toX(x)
+  ctx.save()
+  ctx.strokeStyle = 'rgba(255, 236, 150, 0.85)'
+  ctx.lineWidth = Math.max(1.5, 0.05 * u)
+  ctx.setLineDash([0.18 * u, 0.14 * u])
+  ctx.beginPath()
+  ctx.moveTo(sx, f.toY(top))
+  ctx.lineTo(sx, f.toY(bottom))
+  ctx.stroke()
+  ctx.setLineDash([])
+  // The flag on top of the line.
+  const fy = f.toY(top + 0.1)
+  ctx.fillStyle = '#ffd86b'
+  ctx.strokeStyle = '#3a2a00'
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  ctx.beginPath()
+  ctx.moveTo(sx, fy)
+  ctx.lineTo(sx + 0.5 * u, fy + 0.16 * u)
+  ctx.lineTo(sx, fy + 0.32 * u)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
 }

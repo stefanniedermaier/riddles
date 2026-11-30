@@ -18,7 +18,7 @@ import CrownsBoard from './CrownsBoard.vue'
 import type { BoardHighlight } from './boardTypes'
 import CrownsRules from './CrownsRules.vue'
 import { hintText, hintTitle } from './hintText'
-import { DIFFICULTIES, saveSlot } from './index'
+import { descriptor, DIFFICULTIES, saveSlot } from './index'
 import { createGeometry } from './logic/geometry'
 import {
   applyHint,
@@ -41,9 +41,12 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty): Promise<CrownsSave> => {
-    const next = await crownsPool.take(difficulty)
+  create: async (difficulty, seed): Promise<CrownsSave> => {
+    const next = await (seed === undefined ? crownsPool.take(difficulty) : crownsPool.make(difficulty, seed))
     return {
       puzzle: next,
       cells: new Array<CellState>(next.size * next.size).fill(EMPTY),
@@ -324,7 +327,7 @@ session.init()
     :on-home="session.goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'crowns', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="result && game ? { game: 'crowns', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
     :subtitle="t('crowns.play.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"

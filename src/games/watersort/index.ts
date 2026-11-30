@@ -1,5 +1,6 @@
 import { t } from '@/core/i18n'
 import { defineSaveSlot } from '@/core/saveSlot'
+import { seededPlay } from '../routes'
 import type { GameDescriptor } from '../types'
 import { COLORS, DIFFICULTIES, type Difficulty, isWaterSortSave } from './logic/types'
 
@@ -20,6 +21,7 @@ export const descriptor: GameDescriptor = {
   id: 'watersort',
   variants: DIFFICULTIES,
   statKind: 'time',
+  seeded: { version: 1, daily: 'medium', play: seededPlay('watersort') },
   variantLabel: (variant) =>
     t('watersort.variantLabel', {
       difficulty: t(`difficulty.${variant as Difficulty}`),

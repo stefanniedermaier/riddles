@@ -11,7 +11,7 @@ import { t } from '@/core/i18n'
 import { randomSeed } from '@/core/rng'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
-import { DIFFICULTIES, saveSlot, sizeLabel } from './index'
+import { descriptor, DIFFICULTIES, saveSlot, sizeLabel } from './index'
 import { generatePuzzle } from './logic/generator'
 import { isComplete, isSolved, pour, unpour } from './logic/rules'
 import { solve } from './logic/solver'
@@ -44,8 +44,11 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: (difficulty) => fresh(generatePuzzle(difficulty, randomSeed())),
+  create: (difficulty, seed) => fresh(generatePuzzle(difficulty, seed ?? randomSeed())),
   onShow: () => {
     selected.value = null
     hint.value = null
@@ -262,7 +265,7 @@ session.init()
     :on-home="session.goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'watersort', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="result && game ? { game: 'watersort', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
     :subtitle="t('watersort.result.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"

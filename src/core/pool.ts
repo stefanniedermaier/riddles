@@ -24,6 +24,8 @@ export interface PuzzlePool<D extends string, P> {
   take(difficulty: D): Promise<P>
   /** Starts background generation for every listed difficulty that has no cached puzzle. */
   warm(difficulties: readonly D[]): void
+  /** The puzzle of a given seed (a shared puzzle or the daily) – the pool stays as it is. */
+  make(difficulty: D, seed: number): Promise<P>
 }
 
 export function createPuzzlePool<D extends string, P>(
@@ -84,5 +86,5 @@ export function createPuzzlePool<D extends string, P>(
     }
   }
 
-  return { take, warm }
+  return { take, warm, make: (difficulty, seed) => options.generate(difficulty, seed) }
 }

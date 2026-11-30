@@ -11,7 +11,7 @@ import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
-import { DIFFICULTIES, saveSlot } from './index'
+import { descriptor, DIFFICULTIES, saveSlot } from './index'
 import LinksBoard from './LinksBoard.vue'
 import LinksRules from './LinksRules.vue'
 import {
@@ -46,9 +46,12 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty): Promise<LinksSave> => {
-    const next = await linksPool.take(difficulty)
+  create: async (difficulty, seed): Promise<LinksSave> => {
+    const next = await (seed === undefined ? linksPool.take(difficulty) : linksPool.make(difficulty, seed))
     return {
       puzzle: next,
       paths: next.endpoints.map(() => []),
@@ -285,7 +288,7 @@ session.init()
     :on-home="session.goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'links', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="result && game ? { game: 'links', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
     :subtitle="perfect ? t('links.result.perfectText') : t('links.result.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"

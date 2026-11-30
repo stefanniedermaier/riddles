@@ -7,7 +7,9 @@
 import { gameSlug } from '@/games/slugs'
 import type { GameId } from '@/games/types'
 import { computed, getCurrentInstance } from 'vue'
+import { isDateKey } from './daily'
 import { locale } from './i18n'
+import { decodeSeed, encodeSeed } from './seeded'
 import { LOCALE_PREFIX } from './site'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
@@ -77,24 +79,48 @@ export interface ResultShare {
   kind?: 'time' | 'score'
   /** A new personal best – the shared image shows a badge. */
   newBest?: boolean
+  /**
+   * The puzzle's seed (games with shared puzzles, plan 19): the friend can play the very same
+   * puzzle. Goes with the generator `version`; `daily` marks the daily puzzle of that date.
+   */
+  seed?: number
+  version?: number
+  daily?: string
+  /** Cave Flyer: metres flown (a marker in the friend's grotto) and the speed. */
+  distance?: number
+  speed?: string
 }
 
 export interface Challenge {
   variant: string
   result?: string
   kind?: 'time' | 'score'
+  /** The very same puzzle (see `ResultShare`). */
+  seed?: number
+  version?: number
+  daily?: string
+  distance?: number
+  speed?: string
 }
 
 /**
  * Link into the game's lobby with the challenge in the query, in the sharer's language
  * (the link preview shows that language). The lobby highlights the variant – it never
- * starts a game by itself, so a link cannot replace a running game.
+ * starts a game by itself, so a link cannot replace a running game. With a seed, the lobby
+ * offers to play the very same puzzle (`?seed=…&gv=…`, plan 19).
  * Installed as an app (Android/Chrome), links inside the app's scope open in the app.
  */
 export function challengeUrl(share: ResultShare): string {
   const query = new URLSearchParams({ challenge: share.variant })
   if (share.result) query.set('result', share.result)
   if (share.kind) query.set('kind', share.kind)
+  if (share.seed !== undefined && share.version !== undefined) {
+    query.set('seed', encodeSeed(share.seed))
+    query.set('gv', String(share.version))
+    if (share.daily) query.set('daily', share.daily)
+    if (share.distance !== undefined) query.set('d', String(Math.max(0, Math.round(share.distance))))
+    if (share.speed) query.set('speed', share.speed)
+  }
   return `${localizedUrl(`${gameSlug(share.game)}/`)}?${query.toString()}`
 }
 
@@ -110,7 +136,17 @@ export function parseChallenge(
   if (typeof variant !== 'string' || !variants.includes(variant)) return null
   const result = typeof query.result === 'string' && RESULT_PATTERN.test(query.result) ? query.result.trim() : undefined
   const kind = query.kind === 'time' || query.kind === 'score' ? query.kind : undefined
-  return { variant, result, kind }
+  const challenge: Challenge = { variant, result, kind }
+  const seed = decodeSeed(query.seed)
+  const version = typeof query.gv === 'string' && /^\d{1,4}$/.test(query.gv) ? Number(query.gv) : undefined
+  if (seed !== undefined && version !== undefined) {
+    challenge.seed = seed
+    challenge.version = version
+    if (isDateKey(query.daily)) challenge.daily = query.daily
+    if (typeof query.d === 'string' && /^\d{1,6}$/.test(query.d)) challenge.distance = Number(query.d)
+    if (typeof query.speed === 'string' && /^[a-z]{1,10}$/.test(query.speed)) challenge.speed = query.speed
+  }
+  return challenge
 }
 
 /** The current route, or undefined outside a router (component tests). */

@@ -13,7 +13,9 @@ import { dialogOpen } from '@/core/dialogs'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
+import { recordDaily } from '@/core/daily'
 import { randomSeed } from '@/core/rng'
+import { decodeSeed, originOf, type PuzzleOrigin } from '@/core/seeded'
 import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
 import type { PlayRouteProps } from '../routes'
@@ -23,6 +25,8 @@ import type { Variant } from './index'
 import { biomeOf, biomesUpTo, stretchAt, type Biome } from './logic/biomes'
 import { distanceOf, newRun, step, type FlyerRun } from './logic/engine'
 import { chosenSpeed } from './speeds'
+import { descriptor } from './index'
+import { isSpeed, type Speed } from './logic/types'
 import { clearRun, loadRun, recordBestSpeed, saveRun } from './store'
 import { useFlyerLoop } from './useFlyerLoop'
 
@@ -42,7 +46,19 @@ const BANNER_MS = 2800
 // Run setup: a new flight (`?new=1`) or the saved one.
 
 const isNew = props.newGame === '1'
-const initial: FlyerRun | null = isNew ? newRun(randomSeed(), chosenSpeed.value, props.variant) : loadRun(props.variant)
+
+/**
+ * A shared grotto or the daily (`?seed=`, plan 19): the very same cave, flown at the speed it
+ * came with (it overrides the speed setting for this flight; the setting stays).
+ */
+function originOfSeed(seed: number | undefined): PuzzleOrigin | null {
+  return originOf('caveflyer', seed)
+}
+const sharedSeed = isNew ? decodeSeed(props.seed) : undefined
+const speedOf = (origin: PuzzleOrigin | null): Speed => (isSpeed(origin?.speed) ? origin.speed : chosenSpeed.value)
+const initial: FlyerRun | null = isNew
+  ? newRun(sharedSeed ?? randomSeed(), speedOf(originOfSeed(sharedSeed)), props.variant)
+  : loadRun(props.variant)
 
 if (isNew) {
   // Drop `?new=1` right away so a reload resumes this flight instead of starting another one.
@@ -56,6 +72,8 @@ if (isNew) {
 let current: FlyerRun | null = initial
 let previous: FlyerRun | null = initial
 const hud = ref({ score: initial?.score ?? 0, drops: initial?.drops ?? 0, metres: initial ? distanceOf(initial) : 0 })
+/** A friend's result on a shared grotto (a target in the HUD, a marker where they crashed). */
+const friend = ref<PuzzleOrigin['friend'] | null>(initial ? (originOfSeed(initial.seed)?.friend ?? null) : null)
 const hasRun = ref(initial !== null)
 const speed = ref(initial?.speed ?? chosenSpeed.value)
 
@@ -169,6 +187,7 @@ function draw(alpha: number): void {
     crashed: now.over,
     dark: now.variant === 'dark',
     glow: now.glow,
+    marker: friend.value?.distance,
   })
 }
 
@@ -236,6 +255,9 @@ function finish(run: FlyerRun): void {
   holding = false
   clearRun(props.variant)
   const newBest = recordRun(run)
+  // The daily grotto: the best flight of the day counts.
+  const day = originOfSeed(run.seed)?.daily
+  if (day) recordDaily('caveflyer', day, { value: run.score, kind: 'score', version: descriptor.seeded?.version ?? 1 })
   const show = () => {
     crashing.value = false
     shaking.value = false
@@ -307,6 +329,7 @@ function reset(run: FlyerRun): void {
   stretch = stretchAt(run.x, run.speed)
   biome = biomeAtRun(run)
   banner.value = null
+  friend.value = originOfSeed(run.seed)?.friend ?? null
 }
 
 function startNew(): void {
@@ -320,7 +343,9 @@ function startNew(): void {
   crashing.value = false
   shaking.value = false
   waiting.value = true
-  reset(newRun(randomSeed(), chosenSpeed.value, props.variant))
+  // A shared grotto or the daily is flown again; otherwise a new grotto.
+  const origin = current ? originOfSeed(current.seed) : null
+  reset(origin ? newRun(origin.seed, speedOf(origin), props.variant) : newRun(randomSeed(), chosenSpeed.value, props.variant))
   persist()
   idle()
 }
@@ -418,6 +443,10 @@ onBeforeUnmount(() => {
             <svg class="hud__drop" viewBox="-6 -10 12 16"><path d="M0 -9 C2 -5 5 -2 5 1 A5 5 0 0 1 -5 1 C-5 -2 -2 -5 0 -9 Z" /></svg>{{ formatNumber(hud.drops) }}
           </strong>
         </span>
+        <span v-if="friend" class="hud__panel hud__panel--friend">
+          <small>{{ t('caveflyer.play.friend') }}</small>
+          <strong class="tabular">{{ friend.result }}</strong>
+        </span>
         <span class="hud__panel">
           <small>{{ t('caveflyer.play.best') }}</small>
           <strong class="tabular">{{ formatNumber(bestScore) }}</strong>
@@ -460,7 +489,20 @@ onBeforeUnmount(() => {
     :on-home="toHome"
     :open="result !== null"
     :title="t('caveflyer.result.gameOver')"
-    :share="result ? { game: 'caveflyer', variant, result: formatNumber(result.score), kind: 'score', newBest: result.newBest } : undefined"
+    :share="
+      result && current
+        ? {
+            game: 'caveflyer',
+            variant,
+            result: formatNumber(result.score),
+            kind: 'score',
+            newBest: result.newBest,
+            seed: current.seed,
+            distance: result.metres,
+            speed: current.speed,
+          }
+        : undefined
+    "
     :celebrate="result?.newBest ?? false"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
@@ -546,6 +588,10 @@ onBeforeUnmount(() => {
   box-shadow:
     inset 0 1px 0 rgb(200 235 255 / 18%),
     0 2px 8px rgb(0 0 0 / 45%);
+}
+
+.hud__panel--friend strong {
+  color: #ffe58a;
 }
 
 .hud__panel--score {

@@ -51,6 +51,8 @@ export interface SceneView {
   dark: boolean
   /** Seconds the light is still widened by a glow drop. */
   glow: number
+  /** A friend's crash on a shared grotto (metres), marked in the cave. */
+  marker?: number
 }
 
 /** The colours of a biome's walls and hazards (mixed at a border). */

@@ -14,6 +14,7 @@ import ResultDialog from '@/components/ResultDialog.vue'
 import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
+import { decodeSeed } from '@/core/seeded'
 import { checkMessage } from '@/core/check'
 import { showToast } from '@/core/toast'
 
@@ -66,18 +67,18 @@ const hintAction = computed(() => {
 
 // --- start / resume -------------------------------------------------------
 
-async function startNew(level: Difficulty, playMode: SudokuMode = mode.value): Promise<void> {
+async function startNew(level: Difficulty, playMode: SudokuMode = mode.value, seed?: number): Promise<void> {
   // Drop `?new=` right away (not after the await), so that a reload resumes the saved game and
   // a late navigation can never cancel a "back" the player tapped while the puzzle is created.
   if (props.newGame !== undefined) {
     void router.replace({ name: 'sudoku-play', query: playQuery(playMode) })
   }
-  await sudoku.startNew(level, playMode)
+  await sudoku.startNew(level, playMode, seed)
 }
 
 onMounted(() => {
   const requested = props.newGame
-  if (isDifficulty(requested)) void startNew(requested, routeMode.value)
+  if (isDifficulty(requested)) void startNew(requested, routeMode.value, decodeSeed(props.seed))
   else if (!sudoku.resume(routeMode.value)) void router.replace({ name: 'sudoku' })
 })
 
@@ -291,6 +292,7 @@ const resultRows = computed(() =>
         ? {
             game: 'sudoku',
             variant: statVariant(mode, game.puzzle.difficulty),
+            seed: game.puzzle.seed,
             result: formatDuration(result.timeMs),
             kind: 'time',
             newBest: result.newBest,

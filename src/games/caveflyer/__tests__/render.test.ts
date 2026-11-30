@@ -84,7 +84,7 @@ describe('drawScene', () => {
   it('draws every biome and every blend, in all modes, without errors', () => {
     for (const biome of BIOMES) {
       const { middle, blend } = placesOf(biome)
-      for (const extra of [{}, { dark: true }, { motion: false }, { crashed: true, width: 390, height: 760 }]) {
+      for (const extra of [{}, { dark: true }, { motion: false }, { crashed: true, width: 390, height: 760 }, { marker: middle + 2 }]) {
         const { ctx, calls } = fakeContext()
         const result = drawScene(ctx, view(middle, extra))
         expect(result.b).toBe(biome)

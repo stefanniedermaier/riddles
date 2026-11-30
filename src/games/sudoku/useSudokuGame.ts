@@ -4,13 +4,15 @@
  */
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 
+import { recordDaily } from '@/core/daily'
 import { pushStep } from '@/core/history'
 import { randomSeed } from '@/core/rng'
+import { originOf } from '@/core/seeded'
 import { recordFinish, recordStart } from '@/core/stats'
 import { useStopwatch } from '@/core/timer'
 
 import { poolOf } from './generate'
-import { saveSlotOf } from './index'
+import { descriptor, saveSlotOf } from './index'
 import { geometryOfCells, type Geometry } from './logic/board'
 import { findMistakes, getHint, type Hint } from './logic/hints'
 import {
@@ -112,17 +114,18 @@ export function useSudokuGame() {
     stopwatch.start()
   }
 
-  async function startNew(difficulty: Difficulty, newMode: SudokuMode = 'classic'): Promise<void> {
+  /** A new game; with `seed`, that very puzzle (a shared link or the daily, plan 19). */
+  async function startNew(difficulty: Difficulty, newMode: SudokuMode = 'classic', seed?: number): Promise<void> {
     const token = ++startToken
     status.value = 'loading'
     stopwatch.pause()
     let puzzle: SudokuPuzzle
     try {
-      puzzle = await poolOf(newMode).take(difficulty)
+      puzzle = await (seed === undefined ? poolOf(newMode).take(difficulty) : poolOf(newMode).make(difficulty, seed))
     } catch {
       // Last resort: generate on the main thread.
       const { generatePuzzle } = await import('./logic/generator')
-      puzzle = generatePuzzle(difficulty, randomSeed(), { size: sizeOfMode(newMode) })
+      puzzle = generatePuzzle(difficulty, seed ?? randomSeed(), { size: sizeOfMode(newMode) })
     }
     if (token !== startToken) return
     started = false
@@ -154,6 +157,8 @@ export function useSudokuGame() {
     const timeMs = Math.round(stopwatch.elapsedMs.value)
     const variant = statVariant(mode.value, game.value.puzzle.difficulty)
     const { newBestTime } = recordFinish('sudoku', variant, { timeMs })
+    const daily = originOf('sudoku', game.value.puzzle.seed)?.daily
+    if (daily) recordDaily('sudoku', daily, { value: timeMs, kind: 'time', version: descriptor.seeded?.version ?? 1 })
     saveSlotOf(mode.value).clear()
     result.value = {
       timeMs,

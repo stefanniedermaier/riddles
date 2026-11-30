@@ -55,6 +55,7 @@ export const de: Messages<typeof en> = {
     resume: 'Pause – berühren zum Weiterfliegen',
     hint: 'Feld, Leertaste oder ↑ halten zum Steigen · P pausiert',
     entered: 'Jetzt: {biome}',
+    friend: 'Ziel',
   },
   pause: {
     title: 'Pause',

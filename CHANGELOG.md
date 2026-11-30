@@ -8,6 +8,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Shared puzzles:** after a win, sharing sends a link to **the very same puzzle** – in all
+  logic puzzles, the card games (the same deal) and Cave Flyer (the same grotto, flown at the
+  same speed). The friend's lobby shows the result to beat and a *Play this puzzle* button;
+  after solving it, the result dialog compares both results. A link made with an older version
+  of a game's generator offers a new puzzle of the same difficulty instead. In Cave Flyer the
+  friend's score is shown in the HUD and a flag marks where they crashed.
+- **Daily puzzle:** every one of these games has one puzzle per day, the same for everyone
+  (from the date, no server): a card in each lobby, a *Today's puzzles* row on the home screen
+  with the games still open, days played and streaks in the statistics, and *Share* sends
+  today's puzzle. A time counts for the first finished attempt of the day, Cave Flyer's daily
+  grotto keeps the best flight of the day.
+
 - **Cave Flyer – biomes:** a flight now changes its surroundings every 40 seconds, in a
   random order: the firefly grotto, the **great cavern** (wide, with pillars to fly
   through), the **waterfalls** (water curtains push you down), the **ice cave** (icicles fall

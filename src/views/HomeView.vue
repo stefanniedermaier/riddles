@@ -3,6 +3,7 @@ import AppBar from '@/components/AppBar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GameArt from '@/components/GameArt.vue'
 import InstallButton from '@/components/InstallButton.vue'
+import { dailyResult } from '@/core/daily'
 import { t } from '@/core/i18n'
 import { appUrl, isApplePlatform, shareApp } from '@/core/share'
 import { showToast } from '@/core/toast'
@@ -10,6 +11,10 @@ import { visibleGames } from '@/games/layout'
 
 // Read once per visit – storage is not reactive, and the home view remounts on navigation.
 const saved = Object.fromEntries(visibleGames.value.map((game) => [game.id, game.hasSavedGame()]))
+
+/** The daily puzzles (plan 19): the games whose puzzle of today is still open. */
+const withDaily = visibleGames.value.filter((game) => game.seeded)
+const openDailies = withDaily.filter((game) => !dailyResult(game.id))
 
 /** Share icon in the style of the user's operating system. */
 const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
@@ -41,6 +46,18 @@ async function share(): Promise<void> {
 
   <main class="page">
     <InstallButton />
+    <section v-if="withDaily.length" class="today" :aria-label="t('daily.home')">
+      <h2 class="today__title"><AppIcon name="calendar" :size="20" />{{ t('daily.home') }}</h2>
+      <ul v-if="openDailies.length" class="today__list">
+        <li v-for="game in openDailies" :key="game.id">
+          <RouterLink :to="{ name: game.id }" class="today__item" :style="{ '--card-accent': `var(--game-${game.id})` }">
+            <GameArt :game="game.id" />
+            <span>{{ t(`${game.id}.name`) }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+      <p v-else class="today__done">{{ t('daily.homeDone') }}</p>
+    </section>
     <ul class="games">
       <li v-for="game in visibleGames" :key="game.id">
         <RouterLink
@@ -129,6 +146,54 @@ async function share(): Promise<void> {
   color: var(--on-game);
   font-size: var(--text-xs);
   font-weight: 700;
+}
+
+.today {
+  margin-bottom: var(--space-4);
+}
+
+.today__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+/* One row of small chips that scrolls sideways on narrow phones, never the page. */
+.today__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.today__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  background: color-mix(in srgb, var(--card-accent) 16%, var(--color-surface));
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.today__item :deep(.game-art) {
+  width: 32px;
+  height: 32px;
+}
+
+.today__done {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .footer {

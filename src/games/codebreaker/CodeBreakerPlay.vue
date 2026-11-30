@@ -13,7 +13,7 @@ import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
 import CodeBreakerRules from './CodeBreakerRules.vue'
 import CodePeg from './CodePeg.vue'
-import { DIFFICULTIES, saveSlot, sizeLabel } from './index'
+import { descriptor, DIFFICULTIES, saveSlot, sizeLabel } from './index'
 import { consistentGuess, generatePuzzle, isConsistent, isValidGuess, possibleCodes, score } from './logic/logic'
 import { PARAMS, type CodePuzzle, type CodeSave } from './logic/types'
 import { codeBreakerSettings } from './settings'
@@ -34,8 +34,11 @@ const session = usePuzzleSession({
   slot: saveSlot,
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
+  seed: () => props.seed,
+  seedOf: (save) => save.puzzle.seed,
+  version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: (difficulty) => fresh(generatePuzzle(difficulty, randomSeed())),
+  create: (difficulty, seed) => fresh(generatePuzzle(difficulty, seed ?? randomSeed())),
   onShow: (save, reason) => {
     const firstEmpty = save.current.indexOf(null)
     selectedSlot.value = firstEmpty >= 0 ? firstEmpty : null
@@ -372,7 +375,7 @@ session.init()
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
     :icon="status === 'won' ? 'trophy' : 'restart'"
-    :share="status === 'won' && result && game ? { game: 'codebreaker', variant: game.puzzle.difficulty, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :share="status === 'won' && result && game ? { game: 'codebreaker', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
   >
     <template #actions>
       <AppButton variant="primary" block @click="session.playAgain">

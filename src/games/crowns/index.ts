@@ -1,5 +1,6 @@
 import { t } from '@/core/i18n'
 import { defineSaveSlot } from '@/core/saveSlot'
+import { seededPlay } from '../routes'
 import type { GameDescriptor } from '../types'
 import { DIFFICULTIES, SIZES, type Difficulty, isCrownsSave } from './logic/types'
 
@@ -22,6 +23,7 @@ export const descriptor: GameDescriptor = {
   id: 'crowns',
   variants: DIFFICULTIES,
   statKind: 'time',
+  seeded: { version: 1, daily: 'medium', play: seededPlay('crowns') },
   variantLabel: (variant) =>
     t('crowns.variantLabel', {
       difficulty: t(`difficulty.${variant as Difficulty}`),

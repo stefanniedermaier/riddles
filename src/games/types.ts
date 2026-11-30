@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import type { GameId } from './modules'
 
@@ -27,6 +28,21 @@ export interface GameDescriptor {
    * Must be idempotent.
    */
   migrate?: () => void
+  /**
+   * Shared puzzles and the daily puzzle (plan 19), for games whose puzzle follows from a seed.
+   * Bump `version` whenever a seed would give another puzzle than before (the golden tests in
+   * `games/__tests__/seeded.golden.test.ts` catch that): old links then offer a new puzzle.
+   */
+  seeded?: SeededGame
   /** Optional settings section rendered in the settings view. */
   settingsComponent?: () => Promise<Component | { default: Component }>
+}
+
+export interface SeededGame {
+  /** Generator version (part of every seed link). */
+  version: number
+  /** The variant of the daily puzzle. */
+  daily: string
+  /** The play route of a given puzzle: the variant plus `seed` (and `daily`) in the query. */
+  play: (variant: string, query: Record<string, string>) => RouteLocationRaw
 }

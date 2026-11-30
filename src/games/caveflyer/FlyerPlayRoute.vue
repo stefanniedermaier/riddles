@@ -9,5 +9,5 @@ defineProps<PlayRouteProps & { variant: Variant }>()
 </script>
 
 <template>
-  <FlyerPlay :key="variant" :variant="variant" :new-game="newGame" />
+  <FlyerPlay :key="variant" :variant="variant" :new-game="newGame" :seed="seed" />
 </template>

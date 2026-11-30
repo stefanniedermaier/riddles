@@ -48,8 +48,13 @@ GDPR). GitHub's privacy statement describes how long it keeps this data.
 
 The share button on the home screen hands the app link to the device's share sheet (or copies
 it to the clipboard). After a win, *Share result* does the same with a challenge link that
-contains only the game, the difficulty and the time or points (no name, no device data). The
-app does not learn whether or with whom it was shared.
+contains only the game, the difficulty and the time or points (no name, no device data) – for
+games with shared puzzles also the puzzle's seed and the generator version (and, for the daily
+puzzle, its date), so the friend can play the very same puzzle. The app does not learn whether
+or with whom it was shared.
+
+The **daily puzzle** is derived from the date on the device; no server is asked and nothing is
+sent. Daily results stay on the device like all other statistics (`daily:v1`).
 
 The same information is shown in the app under **Settings → Your data → Privacy notice**.
 

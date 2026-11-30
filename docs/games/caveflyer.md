@@ -81,6 +81,11 @@ A second finger never counts as input: it pauses the flight.
   have none and are continued as `1`, the grotto-only cave (a test pins it to the cave of
   before). Webs and spiders come up sooner in world 2 (150 m, 210 m), since the grotto is
   alone only for its first stretches.
+- **Shared grotto and daily grotto (plan 19):** a shared link carries the seed, the speed and
+  where the friend crashed; the grotto is flown at that speed (the speed setting stays), the
+  friend's score is a *To beat* panel in the HUD and a dashed line with a flag marks the crash.
+  *Fly again* flies the same grotto again. The daily grotto is *Endless* at the normal speed;
+  its best flight of the day counts.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 

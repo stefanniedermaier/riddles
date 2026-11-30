@@ -49,7 +49,7 @@ all data on the device. Every level is generated on the fly.
 | Shapes             | Modes: Zen (endless), Time, Levels with goals; fruit & garden SVG pieces (colour + shape)        |
 | Persistence        | Resume running games, statistics & best values, JSON export/import – all local              |
 | Presentation       | Dark mode (system + manual), animations (respect "reduce motion")                           |
-| Not in scope (v1)  | Daily puzzle, sound effects, vibration, undo/redo, instant error highlighting in Sudoku      |
+| Not in scope (v1)  | Sound effects, vibration, undo/redo, instant error highlighting in Sudoku (the daily puzzle came with plan 19) |
 | Workflow           | Plans → implementation → local commits; pushing to `origin` only after confirmation         |
 
 ### Originality
