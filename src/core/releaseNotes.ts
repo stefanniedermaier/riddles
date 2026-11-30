@@ -20,6 +20,24 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.18.0',
+    date: '2026-11-30',
+    en: [
+      'Daily puzzle: one puzzle a day in every logic puzzle, card game and Cave Flyer – the same for everyone, with streaks.',
+      'Share the very same puzzle: a friend can play exactly the puzzle you solved and try to beat your result.',
+      'Cave Flyer: fly through a great cavern, waterfalls, an ice cave with falling icicles, ember depths and a night forest.',
+      'Shapes: levels on shaped boards with frost beds, flower pots, weeds, beehives and conveyor belts. The levels start again at level 1.',
+      'Bubbles: choose how to aim – pull down like a slingshot, or tap above the turret.',
+    ],
+    de: [
+      'Tagesrätsel: jeden Tag ein Rätsel in jedem Logikrätsel, Kartenspiel und Cave Flyer – für alle gleich, mit Serien.',
+      'Genau dasselbe Rätsel teilen: Andere können exakt das Rätsel spielen, das du gelöst hast, und dein Ergebnis zu schlagen versuchen.',
+      'Cave Flyer: Flieg durch eine große Halle, Wasserfälle, eine Eishöhle mit fallenden Eiszapfen, eine Glutkammer und einen Nachtwald.',
+      'Shapes: Level auf geformten Spielfeldern mit Frostbeeten, Blumentöpfen, Unkraut, Bienenstöcken und Förderbändern. Die Level beginnen wieder bei Level 1.',
+      'Bubbles: Wähle, wie du zielst – wie mit einer Schleuder nach unten ziehen oder oberhalb des Werfers hintippen.',
+    ],
+  },
+  {
     version: '0.17.0',
     date: '2026-11-29',
     en: [
