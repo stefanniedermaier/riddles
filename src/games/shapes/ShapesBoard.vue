@@ -277,30 +277,50 @@ const outline = computed(() => {
   return parts.join('')
 })
 
-/** Clip path id (unique per board instance). */
-const clipId = `shapes-clip-${Math.random().toString(36).slice(2, 9)}`
-
 /** How far (in cells) growing pieces may reach beyond their cell before they are cut off. */
-const CLIP_MARGIN = 0.2
+const MASK_MARGIN = 0.2
 
 /**
- * Where pieces are visible: every playable cell plus a margin, so pieces popping, landing or
- * wiggling at the edge of the shape are not cut off. Upwards the margin only reaches into a
- * playable cell: new pieces queue above a column's first cell and fall in from there, and
- * pieces falling through a void stay hidden in it.
+ * Where pieces are visible, as a CSS mask: every playable cell plus a margin, so pieces
+ * popping, landing or wiggling at the edge of the shape or of the board are not cut off.
+ * Upwards the margin only reaches into a playable cell: new pieces queue above a column's
+ * first cell and fall in from there, and pieces falling through a void stay hidden in it.
+ *
+ * A mask (unlike a clip path in `objectBoundingBox` units) always refers to the element's
+ * own box – a clip path's box grows with the new pieces waiting above the board, which
+ * shifted and stretched the visible area while pieces fell. The masked layer is larger than
+ * the board by the margin (left, right, bottom); `pieceGrid` puts the pieces back in place.
  */
-const clipRects = computed(() =>
-  tiles.value.map(({ cell, x, y }) => {
-    const top = playable(y - 1, x) ? CLIP_MARGIN : 0
-    return {
-      cell,
-      x: (x - CLIP_MARGIN) / width.value,
-      y: (y - top) / height.value,
-      width: (1 + 2 * CLIP_MARGIN) / width.value,
-      height: (1 + top + CLIP_MARGIN) / height.value,
-    }
-  }),
-)
+const pieceLayer = computed(() => {
+  const m = MASK_MARGIN
+  const w = width.value
+  const h = height.value
+  const rects = tiles.value
+    .map(({ x, y }) => {
+      const top = playable(y - 1, x) ? m : 0
+      // Coordinates of the enlarged layer: the board starts at (m, 0).
+      return `M${x} ${y - top}h${1 + 2 * m}v${1 + top + m}h${-(1 + 2 * m)}z`
+    })
+    .join('')
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w + 2 * m} ${h + m}" ` +
+    `preserveAspectRatio="none"><path fill="#000" d="${rects}"/></svg>`
+  const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+  return {
+    layer: {
+      left: `${(-m / w) * 100}%`,
+      right: `${(-m / w) * 100}%`,
+      bottom: `${(-m / h) * 100}%`,
+      maskImage: mask,
+      WebkitMaskImage: mask,
+    },
+    grid: {
+      left: `${(m / (w + 2 * m)) * 100}%`,
+      width: `${(w / (w + 2 * m)) * 100}%`,
+      height: `${(h / (h + m)) * 100}%`,
+    },
+  }
+})
 
 function isSelected(piece: DisplayPiece): boolean {
   return props.selected !== null && cellAt(piece.row, piece.col) === props.selected
@@ -324,18 +344,6 @@ function isSelected(piece: DisplayPiece): boolean {
     @lostpointercapture="onPointerCancel"
   >
     <svg class="tiles" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
-          <rect
-            v-for="rect in clipRects"
-            :key="rect.cell"
-            :x="rect.x"
-            :y="rect.y"
-            :width="rect.width"
-            :height="rect.height"
-          />
-        </clipPath>
-      </defs>
       <rect
         v-for="tile in tiles"
         :key="tile.cell"
@@ -367,35 +375,37 @@ function isSelected(piece: DisplayPiece): boolean {
       </div>
     </TransitionGroup>
 
-    <div class="pieces" :style="collapse ? undefined : { clipPath: `url(#${clipId})` }">
-      <div
-        v-for="piece in pieces"
-        :key="piece.id"
-        class="piece"
-        :class="{
-          'piece--clearing': piece.clearing,
-          'piece--firing': piece.firing,
-          'piece--selected': isSelected(piece),
-          'piece--hint': hintIds.has(piece.id),
-          'piece--fall': piece.ease === 'fall',
-        }"
-        :style="{
-          transform: `translate3d(${piece.col * 100}%, ${piece.row * 100}%, 0)`,
-          transitionDuration: `${piece.durationMs}ms`,
-          '--drop': height - piece.row,
-          '--delay': `${(height - 1 - piece.row) * 45 + ((piece.col * 37) % 80)}ms`,
-          '--spin': `${((piece.id * 47) % 90) - 45}deg`,
-        }"
-      >
-        <div class="piece__inner">
-          <!-- Re-created on every fall (key), which restarts the landing squash. -->
-          <div
-            :key="piece.land"
-            class="piece__land"
-            :class="{ 'piece__land--go': piece.land > 0 && !piece.appear, 'piece__land--appear': piece.appear }"
-            :style="{ animationDelay: `${piece.landDelayMs}ms` }"
-          >
-            <ShapePiece :kind="piece.kind" :special="piece.special" />
+    <div class="pieces" :class="{ 'pieces--free': collapse }" :style="pieceLayer.layer">
+      <div class="pieces__grid" :style="pieceLayer.grid">
+        <div
+          v-for="piece in pieces"
+          :key="piece.id"
+          class="piece"
+          :class="{
+            'piece--clearing': piece.clearing,
+            'piece--firing': piece.firing,
+            'piece--selected': isSelected(piece),
+            'piece--hint': hintIds.has(piece.id),
+            'piece--fall': piece.ease === 'fall',
+          }"
+          :style="{
+            transform: `translate3d(${piece.col * 100}%, ${piece.row * 100}%, 0)`,
+            transitionDuration: `${piece.durationMs}ms`,
+            '--drop': height - piece.row,
+            '--delay': `${(height - 1 - piece.row) * 45 + ((piece.col * 37) % 80)}ms`,
+            '--spin': `${((piece.id * 47) % 90) - 45}deg`,
+          }"
+        >
+          <div class="piece__inner">
+            <!-- Re-created on every fall (key), which restarts the landing squash. -->
+            <div
+              :key="piece.land"
+              class="piece__land"
+              :class="{ 'piece__land--go': piece.land > 0 && !piece.appear, 'piece__land--appear': piece.appear }"
+              :style="{ animationDelay: `${piece.landDelayMs}ms` }"
+            >
+              <ShapePiece :kind="piece.kind" :special="piece.special" />
+            </div>
           </div>
         </div>
       </div>
@@ -530,8 +540,23 @@ function isSelected(piece: DisplayPiece): boolean {
 
 .pieces {
   position: absolute;
-  inset: 0;
+  top: 0;
   pointer-events: none;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+/* Lost: the pieces tumble out unmasked (the board cuts them off at its edge). */
+.pieces--free {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+.pieces__grid {
+  position: absolute;
+  top: 0;
 }
 
 /* Keyboard cursor, shown while the board has keyboard focus. */
