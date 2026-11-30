@@ -32,7 +32,7 @@ all data on the device. Every level is generated on the fly.
 | 22 | [Snake](22-snake.md)                         | First real-time game: game loop, three modes, speeds and a calm step-by-step mode |
 | 23 | [Bubbles](23-bubbles.md)                     | Bubble shooter: hex grid, analytic aim and bounces, Endless / Levels (bot-checked) / Time |
 | 24 | [Cave Flyer](24-cave-flyer.md)               | One-button flight through a firefly grotto: seeded fair cave, canvas, portrait and landscape |
-| 25 | [Cave Flyer: biomes](25-cave-flyer-biomes.md) | Themed stretches in one flight: cavern, waterfalls, lava, night forest with cave mouths |
+| 25 | [Cave Flyer: biomes](25-cave-flyer-biomes.md) | Themed stretches in one flight: cavern, waterfalls, ice cave, lava, night forest with cave mouths |
 
 ## Decisions (from the kick-off wizard)
 
