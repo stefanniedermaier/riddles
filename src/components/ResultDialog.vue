@@ -263,14 +263,19 @@ async function shareResult(): Promise<void> {
     @close="emit('close')"
   >
     <div class="result" :class="[festive ? 'result--festive' : 'result--gloomy', { 'result--themed': theme }]">
-      <AppButton
+      <!-- Material 3 filled tonal icon button in the game's colour (48 px target, 40 px container). -->
+      <button
         v-if="share"
+        type="button"
         class="result__share"
-        variant="ghost"
-        :icon="shareIcon"
-        :label="t('share.result')"
+        :aria-label="t('share.result')"
+        :title="t('share.result')"
         @click="shareResult"
-      />
+      >
+        <span class="result__share-container md-ripple-target">
+          <AppIcon :name="shareIcon" :size="24" />
+        </span>
+      </button>
       <div v-if="theme" class="result__band" aria-hidden="true">
         <span class="result__band-logo"><GameArt :game="gameId!" /></span>
         <span class="result__band-logo result__band-logo--small"><GameArt :game="gameId!" /></span>
@@ -445,14 +450,60 @@ async function shareResult(): Promise<void> {
 }
 
 /* Share: an icon button in the top right corner of the dialog. */
+/*
+ * Share: a Material 3 filled tonal icon button. The 48 px touch target is transparent; the
+ * 40 px round container takes a light tone of the game's colour, the icon a dark one (the
+ * other way round in the dark theme). Hover / press state layers and the ripple stay inside
+ * the container (`md-ripple-target`, base.css) and use the icon colour.
+ */
 .result__share {
+  --share-tone: var(--result-game, var(--color-accent));
+
   position: absolute;
   z-index: 1;
-  /* Into the corner of the panel (it has padding all around); the tap area stays 44 px. */
-  top: calc(-1 * var(--space-4));
-  right: calc(-1 * var(--space-5));
-  padding: var(--space-3);
-  color: var(--color-accent);
+  /* Into the corner of the panel (it has padding all around). */
+  top: calc(-1 * var(--space-4) - 2px);
+  right: calc(-1 * var(--space-5) - 2px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result__share:focus-visible {
+  outline: none;
+}
+
+.result__share-container {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--share-tone) 24%, #fff);
+  color: color-mix(in srgb, var(--share-tone) 55%, #000);
+  /* Lifted a little off the busy banner behind it. */
+  box-shadow: var(--elevation-1);
+}
+
+:root[data-theme='dark'] .result__share-container {
+  background: color-mix(in srgb, var(--share-tone) 38%, #17161d);
+  color: color-mix(in srgb, var(--share-tone) 25%, #fff);
+}
+
+/* Keyboard focus and press on the whole target show on the container. */
+.result__share:focus-visible .result__share-container {
+  outline: 3px solid var(--share-tone);
+  outline-offset: 2px;
+}
+
+.result__share:is(:focus-visible, :active) .result__share-container::after {
+  opacity: var(--state-pressed);
 }
 
 .result__value--highlight {
@@ -565,21 +616,6 @@ async function shareResult(): Promise<void> {
   z-index: 1;
   margin-top: 20px;
   margin-bottom: 30px;
-}
-
-/*
- * On the banner (any game colour, light skies and dark scenes alike) the share button sits on
- * a light disc with a dark icon and a thin dark ring: high contrast on every background.
- */
-.result--themed .result__share {
-  color: #1d2233;
-  background: radial-gradient(
-    circle,
-    rgb(255 255 255 / 95%) 0 16px,
-    rgb(20 24 40 / 30%) 16.5px 17.5px,
-    transparent 18px
-  );
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
 }
 
 /* Game over: the banner loses its colour, the cloud hangs in it. */
