@@ -3,7 +3,9 @@
 **Status:** evaluated, not started. Builds on the result sharing that shipped with this
 plan's evaluation (win dialog → "Share result" → challenge link into the lobby).
 **Updated** for the games added since (Snake, Bubbles, Cave Flyer – plans 22–24) and for
-history routing with language prefixes (plan 21).
+history routing with language prefixes (plan 21). Scope decided by the owner (see
+*Decisions*): logic puzzles, card games and **Cave Flyer** – no seed links for Merge, Blocks,
+Shapes, Snake or Bubbles.
 
 ## Goal
 
@@ -24,19 +26,21 @@ the game on the friend's device; the friend's result can be shared back the same
 
 ## Findings per game
 
-| Game | Reproducible from a seed? | Notes |
-| --- | --- | --- |
-| Sudoku (9×9, 6×6) | yes | Expert generation is slow → needs the worker + loading overlay, not the pool. |
-| Stars, Links, Nonogram | yes | Same: generate in the worker on demand. |
-| Arrows, Mines, Pipes, Water Sort, Code Breaker | yes | Fast enough on the main thread or in their workers. Mines' pre-opened start is part of the puzzle, so it is identical. |
-| Solitaire, Spider, FreeCell, TriPeaks | yes | `deal(variant, solvable)` may retry for a solvable deal – the **final** seed must be shared, plus the `solvable` flag is irrelevant once the seed is fixed. |
-| Merge, Blocks | partly | Same start and same RNG; the spawned tiles / pieces depend on the RNG sequence, which is consumed identically **only if every move draws the same number of random values**. To be checked per engine; otherwise derive spawns from `(seed, move number)`. |
-| Shapes (Zen / Time) | partly | Refills consume the RNG depending on how many pieces were cleared → games diverge after the first different move. Acceptable for "same start", or switch refills to a per-column sequence derived from the seed. |
-| Shapes (Levels) | already fixed | Levels use a fixed seed per level (`def.seed`); sharing "level 23" already means the same board. |
-| Snake (classic, open, maze) | partly | Same start: the first food and – in *maze* – the obstacle layout come from the seed. Later food is drawn from the free cells with the run's `rngState`, so it depends on where the snake is → diverges after the first meal. For a fair duel derive food from `(seed, eaten)` as a fixed cell sequence, skipping cells the snake covers. The **speed** setting must be part of the link (`slow` / `normal` / `fast` / `calm` are not comparable). |
-| Bubbles (Endless, Time) | partly | Same start field from the seed. Shot colours are drawn only from colours still on the field (`drawShot`) and *Hold* draws too, so the sequence diverges after the first different shot. *Time* additionally drops rows on the clock. Acceptable as "same start"; deterministic shots would need a per-shot sequence from `(seed, shot number)` mapped onto the present colours. Speed (Time) goes into the link. |
-| Bubbles (Levels) | already fixed | Level *n* is built from `hashSeed('bubbles-level', n, attempt)`; sharing "level 12" already means the same field. |
-| Cave Flyer (endless, dark) | **yes, fully** | Walls, obstacles, glow drops and wind are pure functions of `(seed, speed, x)`, independent of the player's input – everyone flies **exactly the same grotto**. Best candidate of all real-time games. The speed is part of the puzzle (obstacle spacing depends on it), so `speed` goes into the link. Decoration only uses `Math.random` for particles, which does not affect play. |
+The last column says whether the game is in scope (decision of the owner).
+
+| Game | Reproducible from a seed? | Notes | In scope |
+| --- | --- | --- | --- |
+| Sudoku (9×9, 6×6) | yes | Expert generation is slow → needs the worker + loading overlay, not the pool. | yes |
+| Stars, Links, Nonogram | yes | Same: generate in the worker on demand. | yes |
+| Arrows, Mines, Pipes, Water Sort, Code Breaker | yes | Fast enough on the main thread or in their workers. Mines' pre-opened start is part of the puzzle, so it is identical. | yes |
+| Solitaire, Spider, FreeCell, TriPeaks | yes | `deal(variant, solvable)` may retry for a solvable deal – the **final** seed must be shared, plus the `solvable` flag is irrelevant once the seed is fixed. | yes |
+| Merge, Blocks | partly | Same start and same RNG; the spawned tiles / pieces depend on the RNG sequence, which is consumed identically **only if every move draws the same number of random values**. To be checked per engine; otherwise derive spawns from `(seed, move number)`. | no – too much randomness in the spawns |
+| Shapes (Zen / Time) | partly | Refills consume the RNG depending on how many pieces were cleared → games diverge after the first different move. Acceptable for "same start", or switch refills to a per-column sequence derived from the seed. | no |
+| Shapes (Levels) | already fixed | Levels use a fixed seed per level (`def.seed`); sharing "level 23" already means the same board. | no – would make solved or future levels playable |
+| Snake (classic, open, maze) | partly | Same start: the first food and – in *maze* – the obstacle layout come from the seed. Later food is drawn from the free cells with the run's `rngState`, so it depends on where the snake is → diverges after the first meal. For a fair duel derive food from `(seed, eaten)` as a fixed cell sequence, skipping cells the snake covers. The **speed** setting must be part of the link (`slow` / `normal` / `fast` / `calm` are not comparable). | no |
+| Bubbles (Endless, Time) | partly | Same start field from the seed. Shot colours are drawn only from colours still on the field (`drawShot`) and *Hold* draws too, so the sequence diverges after the first different shot. *Time* additionally drops rows on the clock. Acceptable as "same start"; deterministic shots would need a per-shot sequence from `(seed, shot number)` mapped onto the present colours. Speed (Time) goes into the link. | no |
+| Bubbles (Levels) | already fixed | Level *n* is built from `hashSeed('bubbles-level', n, attempt)`; sharing "level 12" already means the same field. | no |
+| Cave Flyer (endless, dark) | **yes, fully** | Walls, obstacles, glow drops and wind are pure functions of `(seed, speed, x)`, independent of the player's input – everyone flies **exactly the same grotto**. Best candidate of all real-time games. The speed is part of the puzzle (obstacle spacing depends on it), so `speed` goes into the link. Decoration only uses `Math.random` for particles, which does not affect play. | **yes** |
 
 ## The main risk: generator changes
 
@@ -49,8 +53,8 @@ generator (bug fix, new technique, tuning) silently turns old links into differe
   included in the link: `…&gv=3`.
 - **Golden tests** per game: a few fixed seeds → hash of the generated puzzle. A failing
   golden test forces a conscious version bump. For Cave Flyer: hash of `caveAt` /
-  `obstacleIn` / `dropsIn` sampled over the first few hundred metres per speed; for Snake and
-  Bubbles: hash of the start state (and of the food / shot sequence if made deterministic).
+  `obstacleIn` / `dropsIn` / `windAt` sampled over the first few hundred metres per speed.
+  Only games in scope get a version and golden tests.
 - Physics constants of Cave Flyer (`logic/engine.ts`) count as part of the "generator":
   changing lift, gravity or scroll speed changes the run even with the same cave.
 - A link with an unknown/old version opens the lobby with a note ("this puzzle was made
@@ -66,8 +70,9 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
 
 - `seed` base36 (≤ 7 characters for 32 bit), `v` the statistics variant (`hard`, `mini-easy`,
   `draw3`, `4x4`, `maze`, `dark`, …).
-- `speed` for Snake, Bubbles *Time* and Cave Flyer: the receiver plays at the sender's speed
-  (it overrides the game setting for this run only); results are only compared at the same speed.
+- `speed` for Cave Flyer only: the receiver plays at the sender's speed – it **overrides** the
+  receiver's speed setting for this run (the setting itself is not changed), so results are
+  always compared at the same speed.
 - Never auto-starts over a running game: if a save exists, the play view first asks
   ("Replace your running game?") – same rule as the lobby today.
 - The sender's result is display-only and validated like today (`parseChallenge`).
@@ -81,9 +86,9 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
 - **After solving a shared puzzle:** the result dialog compares ("You: 3:58 · Friend: 4:12")
   and offers to share back (same seed, own result).
 - **Statistics:** shared puzzles count normally (they are real games); pools are not touched.
-- **Real-time games:** the play view starts paused with the "shared run" chip (no surprise
-  start); the friend's score / distance is shown as a target line in the HUD – for Cave Flyer
-  a marker at the friend's crash distance in the grotto.
+- **Cave Flyer:** the play view starts paused with the "shared grotto" chip and the sender's
+  speed (no surprise start); the friend's score is shown as a target in the HUD and a marker
+  at the friend's crash distance in the grotto.
 
 ## Optional follow-ups
 
@@ -92,41 +97,43 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
 - **Comparing more than time:** moves, mistakes, hints used (already recorded) as part of the
   result in the link.
 - **QR code** in the share dialog for playing side by side.
-- **Ghost run (Cave Flyer):** with a fixed physics step a run is fully described by the seed,
-  speed and the ticks where *hold* starts/ends. A compact input log (run-length encoded,
-  base64) fits into a link for typical runs and could show the friend's firefly as a ghost.
-  Also a light cheat check (the score is replayed, not trusted). Snake (calm mode) could do the
-  same with its move list.
 
 ## Non-goals / limits
 
 - No leaderboard, no server, no accounts – results are whatever the sender put in the link
   (no cheat protection; the link is a friendly challenge).
+- No seed links for Merge, Blocks, Shapes, Snake and Bubbles: their spawns, refills, food and
+  shot colours depend on the player's moves, so a shared seed would only give the same start.
+  Shapes and Bubbles levels are not shared by number either – that would unlock solved or
+  future levels. These games keep the plain result sharing.
+- No ghost runs (replaying the friend's flight in Cave Flyer) – too much for the benefit.
 - iOS does not open links in an installed web app (no link capturing for home-screen apps):
   links open in Safari. Android/Chromium installs open them in the app.
 
 ## Work packages
 
-1. `GENERATOR_VERSION` + golden tests for every game (seed → hash) – **prerequisite**.
+1. `GENERATOR_VERSION` + golden tests for every game in scope (seed → hash) – **prerequisite**.
 2. Play-view entry `?seed=&v=&gv=` for the puzzle games (generate on demand in the worker,
    confirm before replacing a running game, version check).
 3. Card games: share the final deal seed; same entry.
 4. Win dialog: *Challenge with this puzzle*; result comparison when playing a shared puzzle.
-5. Merge / Blocks / Shapes / Snake / Bubbles: decide "same start" vs. deterministic spawns
-   (food, shot colours) per move; implement.
-6. Real-time games: `speed` in the link, start paused, target marker in the HUD. Cave Flyer
-   first – it needs no engine change.
-7. Docs (`docs/games/*.md` link section, privacy note: links contain only game data) and
-   tests (link round trip per game, version mismatch, running-game confirmation).
+5. Cave Flyer: seed + `speed` in the link (overrides the setting for this run), start paused,
+   target score in the HUD and crash marker in the grotto. No engine change needed; golden
+   test over cave, obstacles, drops and wind plus the physics constants.
+6. Docs (`docs/games/*.md` link section, privacy note: links contain only game data) and
+   tests (link round trip per game, version mismatch, running-game confirmation, speed
+   override in Cave Flyer).
+
+## Decisions
+
+| Question | Decision |
+| --- | --- |
+| Which games get seed links? | Logic puzzles, card games and **Cave Flyer** (identical grotto for both players). Not Merge, Blocks (too much randomness), Shapes (incl. levels – no access to solved or future levels this way), Snake and Bubbles. |
+| Shared speed in real-time games | The link's speed **overrides** the receiver's speed setting for that run. |
+| Ghost runs (Cave Flyer) | Not wanted – too much. |
 
 ## Open questions for the owner
 
-1. Should shared puzzles also be possible for the score games (Merge, Blocks, Shapes) and the
-   real-time games (Snake, Bubbles, Cave Flyer), or only for the logic puzzles and card
-   games? Cave Flyer is the cheapest of them (already fully deterministic).
-2. Daily puzzle: wanted as part of this or later?
-3. What should a version-mismatch link do: offer a new puzzle of the same difficulty (as
+1. Daily puzzle: wanted as part of this or later?
+2. What should a version-mismatch link do: offer a new puzzle of the same difficulty (as
    proposed) or try the old generator if it is kept around?
-4. Real-time games: should the shared speed override the receiver's speed setting, or should
-   the link only be offered when the receiver plays at that speed anyway?
-5. Ghost runs for Cave Flyer: wanted, and if so as part of this plan or later?
