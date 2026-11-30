@@ -54,7 +54,7 @@ function view(x: number, extra: Partial<SceneView> = {}): SceneView {
     height: 500,
     seed: SEED,
     speed: 'normal',
-    world: 3,
+    world: 2,
     x,
     y: (top + bottom) / 2,
     vy: 0,

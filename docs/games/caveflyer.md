@@ -53,7 +53,7 @@ A second finger never counts as input: it pauses the flight.
 | Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
-| Ember depths (`lava`) | 6 % narrower, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
+| Ember depths (`lava`) | 6 % narrower, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
 | Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **trees**, **branches** and **owls** at the top | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal

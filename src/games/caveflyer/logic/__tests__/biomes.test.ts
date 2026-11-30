@@ -94,9 +94,7 @@ describe('time of flight', () => {
     expect(stretchFrom(21, 'normal') - stretchFrom(20, 'normal')).toBeCloseTo(288, 0)
   })
 
-  it('keeps the stretches of world 2 (flights saved before): 40 seconds from the start', () => {
-    expect(timeAt(stretchFrom(1, 'normal', 2), 'normal')).toBeCloseTo(BIOME_TIME, 6)
-    expect(stretchAt(stretchFrom(3, 'normal', 2) + 1, 'normal', 2)).toBe(3)
+  it('keeps flights saved before biomes in one stretch of grotto (world 1)', () => {
     expect(stretchAt(500, 'normal', 1)).toBe(0)
   })
 })
@@ -124,15 +122,6 @@ describe('biome sequence', () => {
     }
     // Any biome can come first – the ember depths and the forest too.
     expect(first).toEqual(new Set(BIOMES.filter((b) => b !== 'grotto')))
-  })
-
-  it('keeps the unlock distances of world 2 (flights saved before)', () => {
-    const unlock: Record<Biome, number> = { grotto: 0, cavern: 300, falls: 300, ice: 600, forest: 600, lava: 900 }
-    for (const seed of SEEDS) {
-      const list = Array.from({ length: 30 }, (_, i) => biomeOf(seed, i, 'normal', 2))
-      expect(list[1]).toBe('grotto')
-      list.forEach((biome, i) => expect(stretchFrom(i, 'normal', 2)).toBeGreaterThanOrEqual(unlock[biome]))
-    }
   })
 
   it('finds the biome at any x directly, merging repeated stretches', () => {
@@ -185,22 +174,19 @@ describe('corridor with biomes', () => {
     }
   })
 
-  it('lowers the ceiling of a cave mouth at a slope the firefly can follow', () => {
+  it('never brings the ceiling down faster than the firefly can sink – cave mouths and every biome', () => {
     for (const seed of SEEDS) {
       for (const speed of SPEEDS) {
         let steepest = 0
         for (let x = 0; x < 6000; x += 0.25) {
-          // Only where the forest blends into a cave: the mouth's ceiling coming down.
-          const blend = biomeBlend(seed, x, speed)
-          if (blend.a !== 'forest' || blend.b === 'forest') continue
           const a = corridorAt(seed, x, speed).top
           const b = corridorAt(seed, x + 0.25, speed).top
           // Units per second the ceiling comes down while the firefly flies on.
           steepest = Math.max(steepest, ((b - a) / 0.25) * scrollSpeed(x, speed))
         }
-        // No steeper than the grotto's own rough walls at top speed, and below the fastest the
-        // firefly sinks (5 units/s).
-        expect(steepest).toBeLessThan(4.6)
+        // Below the fastest the firefly sinks (5 units/s): no biome and no cave mouth steeper
+        // than the grotto's own rough walls at top speed (about 4.6, unchanged since v0.17).
+        expect(steepest).toBeLessThan(4.7)
       }
     }
   })
@@ -384,13 +370,11 @@ describe('engine with biomes', () => {
 
   it('keeps flights saved before biomes in the grotto-only cave', () => {
     const run = newRun(5, 'normal')
-    expect(run.world).toBe(3)
+    expect(run.world).toBe(2)
     const old: Partial<FlyerRun> = JSON.parse(JSON.stringify(run))
     delete old.world
     expect(parseRun(old)?.world).toBe(1)
-    // A flight saved in the first cave with biomes keeps it.
     expect(parseRun({ ...run, world: 2 })?.world).toBe(2)
-    expect(parseRun({ ...run, world: 3 })?.world).toBe(3)
     expect(parseRun({ ...run, world: 7 })?.world).toBe(1)
   })
 

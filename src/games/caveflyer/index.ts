@@ -23,8 +23,7 @@ export const descriptor: GameDescriptor = {
   statKind: 'score',
   // The cave and the physics are the "generator": a shared grotto is the same while both are.
   seeded: {
-    // 2: a short grotto, then straight into a random biome (world 3).
-    version: 2,
+    version: 1,
     daily: 'endless',
     play: (variant, query) => ({ name: 'caveflyer-play', params: { variant }, query: { new: '1', ...query } }),
   },

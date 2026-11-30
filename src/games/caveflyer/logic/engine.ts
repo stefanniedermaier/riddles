@@ -10,7 +10,7 @@
  */
 import { isInt, isNonNegativeInt } from '@/core/guards'
 
-import { isWorld, WORLD, type World } from './biomes'
+import { WORLD, type World } from './biomes'
 import { caveAt, corridorAt, crashes, DROP_REACH, dropsIn, HEIGHT, isOpen, RADIUS, scrollSpeed, SKY, slotsAround, SLOT, windAt, type Drop } from './cave'
 import { isSpeed, isVariant, type Speed, type Variant } from './types'
 
@@ -46,7 +46,7 @@ export interface FlyerRun {
   /** Fixed for the run. */
   speed: Speed
   seed: number
-  /** The cave's version: 1 the grotto only (flights saved before biomes), 2 and 3 with biomes (see `biomes.ts`). */
+  /** The cave's version: 1 the grotto only (flights saved before biomes), 2 with biomes. */
   world: World
   /** Distance flown (units = metres): the firefly's x in the world. */
   x: number
@@ -165,7 +165,7 @@ export function parseRun(raw: unknown, variant: Variant = 'endless'): FlyerRun |
     speed: run.speed,
     seed: run.seed,
     // Flights saved before biomes existed keep their grotto-only cave.
-    world: isWorld(run.world) ? run.world : 1,
+    world: run.world === 2 ? 2 : 1,
     x: run.x,
     y: run.y,
     vy: run.vy,

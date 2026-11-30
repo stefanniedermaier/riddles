@@ -265,8 +265,10 @@ biomes in the same order. The generator version bump is required (golden test ov
   `GENERATOR_VERSION` exists yet).
 - **Not done:** a performance check on a low-end Android (to do before the release); the lobby
   art still shows the grotto.
-- **Short start (world 3):** the flight now starts with 10 s in the grotto (`ENTRY_TIME`) and
-  goes straight into a random biome; the unlock distances (cavern and waterfalls 300 m, ice
-  and forest 600 m, lava 900 m) are gone, every biome can come first. The cave of new flights
-  is world 3; flights saved in world 2 (40 s of grotto, unlocks) keep it (a test compares it
-  to before). Cave Flyer's generator version for shared links is 2.
+- **Short start:** the flight starts with 10 s in the grotto (`ENTRY_TIME`) and goes straight
+  into a random biome; the unlock distances (cavern and waterfalls 300 m, ice and forest
+  600 m, lava 900 m) are gone, every biome can come first. (Changed before the biomes were
+  released, so world 2 simply changed; no flights with biomes were saved yet.)
+- **Ember depths smoothed:** swing 0.7 and roughness 0.9 (instead of 0.85 / 1.1), so no biome
+  brings the ceiling down faster than the grotto's own walls at top speed – a test checks the
+  whole cave, not only the mouths.
