@@ -241,4 +241,12 @@ function confirm(): void {
 .note__action {
   margin-top: var(--space-2);
 }
+
+/*
+ * Light theme: white text on the game's accent is too faint for light game colours (Stars'
+ * gold) – the darker shade of the accent keeps the button readable (WCAG AA) in every game.
+ */
+:root:not([data-theme='dark']) .note__action.app-btn--primary {
+  background: var(--color-accent-strong);
+}
 </style>
