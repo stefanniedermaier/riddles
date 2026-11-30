@@ -33,13 +33,13 @@ describe('walls', () => {
     expect((start.top + start.bottom) / 2).toBeCloseTo(HEIGHT / 2, 0)
   })
 
-  it('narrow with the distance, stay in the field and never close', () => {
+  it('narrow with the distance, stay in the field and never close (grotto only, world 1)', () => {
     expect(gapAt(1000, 'normal')).toBeLessThan(gapAt(100, 'normal'))
     expect(gapAt(500, 'calm')).toBeGreaterThan(gapAt(500, 'normal'))
     for (const seed of SEEDS) {
       for (const speed of SPEEDS) {
         for (let x = 0; x < 3000; x += 0.7) {
-          const { top, bottom } = caveAt(seed, x, speed)
+          const { top, bottom } = caveAt(seed, x, speed, 1)
           expect(top).toBeGreaterThan(0)
           expect(bottom).toBeLessThan(HEIGHT)
           expect(bottom - top).toBeGreaterThan(3)
@@ -55,33 +55,34 @@ describe('walls', () => {
  */
 function passage(seed: number, obstacle: Obstacle): number {
   if (obstacle.kind === 'web') {
-    const { top, bottom } = caveAt(seed, obstacle.hub.x, 'normal')
+    const { top, bottom } = caveAt(seed, obstacle.hub.x, 'normal', 1)
     const ys = obstacle.points.map((p) => p.y)
     return Math.max(Math.min(...ys) - top, bottom - Math.max(...ys))
   }
   if (obstacle.kind === 'spider') {
-    const { bottom } = caveAt(seed, obstacle.x, 'normal')
+    const { bottom } = caveAt(seed, obstacle.x, 'normal', 1)
     return bottom - obstacle.low - obstacle.r
   }
+  if (obstacle.kind !== 'root' && obstacle.kind !== 'rock') throw new Error(`no ${obstacle.kind} in the grotto`)
   const tip = obstacle.points[2]
-  const { top, bottom } = caveAt(seed, tip.x, 'normal')
+  const { top, bottom } = caveAt(seed, tip.x, 'normal', 1)
   return obstacle.kind === 'root' ? bottom - tip.y : tip.y - top
 }
 
 describe('obstacles', () => {
-  it('start after the entry and leave a passage', () => {
+  it('start after the entry and leave a passage (grotto only, world 1)', () => {
     let seen = 0
     const kinds = new Set<string>()
     for (const seed of SEEDS) {
       for (let slot = 0; slot < 400; slot++) {
-        const obstacle = obstacleIn(seed, slot, 'normal')
+        const obstacle = obstacleIn(seed, slot, 'normal', 1)
         if (!obstacle) continue
         seen++
         kinds.add(obstacle.kind)
         expect(slot * SLOT).toBeGreaterThanOrEqual(OBSTACLES_FROM)
         expect(passage(seed, obstacle)).toBeGreaterThanOrEqual(PASSAGE - 0.01)
         // Inside its own slot.
-        const xs = obstacle.kind === 'spider' ? [obstacle.x] : obstacle.kind === 'web' ? [obstacle.hub.x] : obstacle.points.map((p) => p.x)
+        const xs = obstacle.kind === 'spider' ? [obstacle.x] : obstacle.kind === 'web' ? [obstacle.hub.x] : obstacle.kind === 'root' || obstacle.kind === 'rock' ? obstacle.points.map((p) => p.x) : []
         for (const x of xs) {
           expect(x).toBeGreaterThanOrEqual(slot * SLOT)
           expect(x).toBeLessThan((slot + 1) * SLOT)
@@ -149,23 +150,24 @@ describe('obstacles', () => {
 })
 
 describe('wind', () => {
-  it('blows up or down over stretches of the grotto, easing in and out', () => {
+  it('blows up or down over stretches of the grotto, easing in and out (world 1)', () => {
     let up = 0
     let down = 0
     for (let cell = 0; cell < 200; cell++) {
-      const wind = windIn(3, cell)
+      const wind = windIn(3, cell, 'normal', 1)
       if (!wind) continue
       expect(wind.x).toBeGreaterThanOrEqual(160)
       expect(Math.abs(wind.strength)).toBeLessThanOrEqual(6)
       if (wind.strength < 0) up++
       else down++
-      expect(windAt(3, wind.x + wind.length / 2)).toBeCloseTo(wind.strength)
-      expect(Math.abs(windAt(3, wind.x + 0.01))).toBeLessThan(0.1)
-      expect(windAt(3, wind.x - 0.5)).toBe(0)
+      expect(wind.kind).toBe('air')
+      expect(windAt(3, wind.x + wind.length / 2, 'normal', 1)).toBeCloseTo(wind.strength)
+      expect(Math.abs(windAt(3, wind.x + 0.01, 'normal', 1))).toBeLessThan(0.1)
+      expect(windAt(3, wind.x - 0.5, 'normal', 1)).toBe(0)
     }
     expect(up).toBeGreaterThan(5)
     expect(down).toBeGreaterThan(5)
-    expect(windAt(3, 50)).toBe(0)
+    expect(windAt(3, 50, 'normal', 1)).toBe(0)
   })
 })
 
@@ -173,7 +175,7 @@ describe('glow drops', () => {
   it('lie in free slots, inside the corridor and never in an obstacle', () => {
     let count = 0
     for (const seed of SEEDS) {
-      for (let slot = 0; slot < 400; slot++) {
+      for (let slot = 0; slot < 800; slot++) {
         const drops = dropsIn(seed, slot, 'normal')
         expect(drops.length === 0 || obstacleIn(seed, slot, 'normal') === null).toBe(true)
         for (const drop of drops) {
