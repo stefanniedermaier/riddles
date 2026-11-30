@@ -28,7 +28,7 @@ const MAX_CASCADES = 60
 export const WEED_PATIENCE = 2
 
 /** Cell a conveyor belt moves its piece to. */
-export function beltTarget(cell: number, direction: number, geo: Geometry): number {
+function beltTarget(cell: number, direction: number, geo: Geometry): number {
   switch (direction) {
     case BELT.up:
       return cell - geo.width

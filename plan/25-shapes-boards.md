@@ -1,6 +1,6 @@
 # 25 – Shapes: shaped boards and new garden obstacles
 
-**Status:** planned (decisions from the wizard below), not implemented yet. Extends
+**Status:** implemented (see *Implementation notes* at the end). Extends
 [04 – Shapes](04-shapes.md); docs: [docs/games/shapes.md](../docs/games/shapes.md).
 
 Levels get more variety in two ways:
@@ -260,3 +260,21 @@ cells and keep ≥ 1 free cell per column segment. Belts are placed as rectangul
 7. **Conveyor belt** – loops, `convey` phase, art.
 8. **Tuning + docs** – bot measurements, constants, `docs/games/shapes.md`, rules, changelog,
    what's new.
+
+## Implementation notes (deviations from the plan)
+
+- **Weeds** spread after **two** moves in a row without weeding (`Field.weedClock`,
+  `WEED_PATIENCE`), not after every such move: with one spread per move the bot needed
+  ≈ 12 moves per weed.
+- **Shape factors** are measured per template (`score`, `pace` in `logic/shapes.ts`) instead
+  of a single area factor. Holes cost far more than their area (ring ≈ 0.3 points per move of
+  the classic board). All 18 templates are kept – the plan's "drop below 0.6" rule would have
+  removed the most distinctive ones; their goals are scaled instead.
+- **Fit into 40 moves:** obstacle layouts that would need more than 40 moves are rebuilt with
+  20 % fewer obstacles (deterministic, up to five times).
+- **Frost beds** never sit in the bottom row, target tiles and frost beds use at most one cell
+  per edge column (the bottom-row frost beds of the first draft were almost unwinnable).
+- **Exit cells** are drawn as a woven basket under the piece (only in levels with items).
+- **What's new:** the release notes are written per version at release time; the CHANGELOG
+  asks for the reset to be mentioned there.
+- Tuning results: see *Tuning* in `docs/games/shapes.md`.

@@ -102,7 +102,7 @@ export const FEATURE_START: Record<Feature, number> = {
   belts: 24,
 }
 /** First level with a shaped board. */
-export const SHAPES_START = 4
+const SHAPES_START = 4
 /** Goal features (belts are a modifier that is added to them). */
 const FEATURES: Feature[] = ['targets', 'chains', 'crates', 'items', 'frost', 'pots', 'weeds', 'hives']
 

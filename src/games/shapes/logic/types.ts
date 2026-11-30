@@ -15,7 +15,7 @@ export interface Geometry {
 export const GEO_LIMITS = { minWidth: 6, maxWidth: 9, minHeight: 6, maxHeight: 10, minCells: 36 } as const
 
 /** A rectangular board without voids. */
-export function rectGeometry(width: number, height: number): Geometry {
+function rectGeometry(width: number, height: number): Geometry {
   return { width, height, mask: new Array<number>(width * height).fill(1) }
 }
 

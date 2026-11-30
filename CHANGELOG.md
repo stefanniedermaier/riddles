@@ -8,6 +8,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Shapes – shaped boards:** levels are no longer always an 8×8 square. From level 4 on,
+  many levels use boards of 6–9 × 6–10 cells and 18 shapes with gaps – diamond, heart, ring,
+  hourglass, mushroom, twin towers, window and more. Pieces fall through the gaps, rockets
+  fly over them, and drop items are collected in the basket at the bottom of their column.
+  Goals and move limits are scaled with how many cascades a shape allows (measured per
+  shape with the tuning bot). Zen and Time keep the classic board.
+- **Shapes – garden obstacles:** *frost beds* (target tiles with an ice layer: clear the
+  piece twice, level 11), *flower pots* (only a match of their fruit next to them breaks
+  them, level 14), *weeds* (spread after two moves without weeding, level 17), *beehives*
+  (matches next to them fill them, full hives burst like dynamite, level 20) and *conveyor
+  belts* (loops that move their pieces one step after every move, level 24), each with
+  artwork, goal card, particles and a rules entry. Layouts that would need more than 40
+  moves are rebuilt with fewer obstacles.
+
 - **Bubbles – choice of controls** (*Settings → Bubbles → Aiming*): *Pull down* is the
   slingshot as before (press, pull down, the bubble flies the opposite way); *Point above*
   aims where the finger touches the field above the turret – a tap shoots right there,
@@ -20,6 +34,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `npm run release:check` and a test require an entry for every released version.
 
 ### Changed
+
+- **Shapes levels start again at level 1:** the levels were rebuilt for the new board shapes
+  and obstacles, so the level progress and a running level of an older version are reset
+  (`shapes:progress:v3`, `shapes:current:levels:v3`). Zen and Time games and all statistics
+  are kept. The *What's new* notes of the next release should mention this.
 
 - **Bubbles Endless:** a new row also comes in when the field is almost empty (fewer than
   five bubbles left), and clearing the field brings in a single new row instead of six.
