@@ -106,9 +106,8 @@ const de: Messages<typeof en> = {
     gameMoved: '{game} ist jetzt an Position {position}.',
     gameShow: '{game} anzeigen',
     hiddenGames: 'Ausgeblendete Spiele ({count})',
-    dailyHome: 'Tagesrätsel',
-    dailyHomeHint: 'Welche Spiele auf der Startseite unter „Heutige Rätsel“ erscheinen. Im Menü des Spiels bleibt das Tagesrätsel immer erreichbar.',
-    dailyShow: 'Tagesrätsel von {game} auf der Startseite zeigen',
+    dailyShow: 'Tagesrätsel auf der Startseite',
+    dailyShowHint: 'Unter „Heutige Rätsel“. Im Menü des Spiels bleibt das Tagesrätsel immer erreichbar.',
     data: 'Deine Daten',
     dataInfo:
       'Alles wird ausschließlich auf diesem Gerät gespeichert. Mit einer Sicherung kannst du es auf ein anderes Gerät übertragen.',

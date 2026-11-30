@@ -7,8 +7,8 @@ import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GameArt from '@/components/GameArt.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import DailyHomeList from '@/components/DailyHomeList.vue'
 import GameOrderList from '@/components/GameOrderList.vue'
+import GameSettingsPanel from '@/components/GameSettingsPanel.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useDragScroll } from '@/core/dragScroll'
 import { formatDate } from '@/core/format'
@@ -21,7 +21,7 @@ import { markSeen, showAllNotes } from '@/core/whatsNew'
 import { repoUrl } from '@/core/legal'
 import { onRovingKey, rovingTabindex } from '@/core/rovingFocus'
 import { visibleGames } from '@/games/layout'
-import { settingsPanelOf } from '@/games/settingsPanels'
+import { hasSettings } from '@/games/settingsPanels'
 import type { GameId } from '@/games/types'
 
 const version = __APP_VERSION__
@@ -61,18 +61,13 @@ const motionOptions = computed(() => [
   { value: 'reduced', label: t('settings.motionReduced') },
 ])
 
-/** Shown games with a daily puzzle (Settings → Daily puzzles). */
-const hasDailies = computed(() => visibleGames.value.some((game) => game.seeded))
-
 // --- Game settings: pick a game, then change its options -------------------
 
 const route = useRoute()
 
-/** Shown games that have options, in the player's order. */
+/** Shown games that have options (their own or the daily puzzle), in the player's order. */
 const configurableGames = computed(() =>
-  visibleGames.value
-    .map((game) => ({ id: game.id, panel: settingsPanelOf(game.id) }))
-    .filter((game) => game.panel !== null),
+  visibleGames.value.filter((game) => hasSettings(game.id)).map((game) => ({ id: game.id })),
 )
 
 const selectedGame = ref<GameId | null>(null)
@@ -85,9 +80,6 @@ function onTabKey(event: KeyboardEvent): void {
   const game = target === null ? undefined : configurableGames.value[target]
   if (game) selectedGame.value = game.id
 }
-const selectedPanel = computed(
-  () => configurableGames.value.find((game) => game.id === selectedGame.value)?.panel ?? null,
-)
 
 // Preselect the game from `?game=<id>` (deep link), otherwise the first one.
 watch(
@@ -218,13 +210,6 @@ function resetAll(): void {
       <GameOrderList />
     </section>
 
-    <template v-if="hasDailies">
-      <h2 class="section-title">{{ t('settings.dailyHome') }}</h2>
-      <section class="card">
-        <DailyHomeList />
-      </section>
-    </template>
-
     <template v-if="configurableGames.length">
       <h2 class="section-title">{{ t('settings.gameSettings') }}</h2>
       <section class="card">
@@ -254,7 +239,7 @@ function resetAll(): void {
           class="game-settings__panel"
           :aria-labelledby="selectedGame ? `game-tab-${selectedGame}` : undefined"
         >
-          <component :is="selectedPanel" v-if="selectedPanel" :key="selectedGame ?? ''" />
+          <GameSettingsPanel v-if="selectedGame" :key="selectedGame" :game="selectedGame" />
         </div>
       </section>
     </template>

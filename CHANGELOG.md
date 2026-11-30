@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Daily puzzle on the home screen** is now switched on and off in each game's settings
+  (*Settings → Game settings* and the settings button in the game's menu); the separate list of
+  all games under *Settings → Daily puzzles* is gone.
+
 ## [0.18.3] – 2026-11-30
 
 The release of the 0.18.2 changes: the release workflow of `v0.18.2` failed at the registry

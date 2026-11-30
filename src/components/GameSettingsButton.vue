@@ -2,10 +2,11 @@
 import { computed, ref } from 'vue'
 
 import { t } from '@/core/i18n'
-import { settingsPanelOf } from '@/games/settingsPanels'
+import { hasSettings } from '@/games/settingsPanels'
 import type { GameId } from '@/games/types'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
+import GameSettingsPanel from './GameSettingsPanel.vue'
 
 /**
  * App bar button for the game lobby that opens the settings of one game in a dialog.
@@ -13,7 +14,7 @@ import AppIcon from './AppIcon.vue'
  */
 const props = defineProps<{ game: GameId }>()
 
-const panel = computed(() => settingsPanelOf(props.game))
+const panel = computed(() => hasSettings(props.game))
 const open = ref(false)
 const title = computed(() => t('common.gameSettings', { game: t(`${props.game}.name`) }))
 </script>
@@ -25,7 +26,7 @@ const title = computed(() => t('common.gameSettings', { game: t(`${props.game}.n
     </button>
     <AppDialog :open="open" :title="title" @close="open = false">
       <div class="game-settings">
-        <component :is="panel" />
+        <GameSettingsPanel :game="game" />
       </div>
     </AppDialog>
   </template>
