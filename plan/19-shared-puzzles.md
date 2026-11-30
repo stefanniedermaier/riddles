@@ -1,11 +1,11 @@
 # 19 – Shared puzzles (seed links) – evaluation & plan
 
-**Status:** evaluated, not started. Builds on the result sharing that shipped with this
+**Status:** evaluated and decided, not started. Builds on the result sharing that shipped with this
 plan's evaluation (win dialog → "Share result" → challenge link into the lobby).
 **Updated** for the games added since (Snake, Bubbles, Cave Flyer – plans 22–24) and for
 history routing with language prefixes (plan 21). Scope decided by the owner (see
 *Decisions*): logic puzzles, card games and **Cave Flyer** – no seed links for Merge, Blocks,
-Shapes, Snake or Bubbles.
+Shapes, Snake or Bubbles. The **daily puzzle** is part of this plan.
 
 ## Goal
 
@@ -58,7 +58,8 @@ generator (bug fix, new technique, tuning) silently turns old links into differe
 - Physics constants of Cave Flyer (`logic/engine.ts`) count as part of the "generator":
   changing lift, gravity or scroll speed changes the run even with the same cave.
 - A link with an unknown/old version opens the lobby with a note ("this puzzle was made
-  with an older version") and offers a new puzzle of the same difficulty instead.
+  with an older version") and offers a new puzzle of the same difficulty instead
+  (**decided**; old generators are not kept around).
 
 ## Link format
 
@@ -90,10 +91,53 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
   speed (no surprise start); the friend's score is shown as a target in the HUD and a marker
   at the friend's crash distance in the grotto.
 
-## Optional follow-ups
+## Daily puzzle
 
-- **Daily puzzle:** seed derived from the date (`YYYYMMDD` + game) – everyone gets the same
-  puzzle per day, no backend. Needs the same versioning.
+Every game in scope offers **one puzzle per day** that is the same for everyone – no backend,
+the seed comes from the date.
+
+- **Seed:** `hashSeed('daily', <game>, <variant>, 'YYYY-MM-DD')` (`core/rng.ts`), with the
+  **local** date of the device: the daily changes at the player's midnight, and the same date
+  gives the same puzzle worldwide. A new module `core/daily.ts` holds the date key, the seed
+  and the per-game records.
+- **Variant per game** (one daily per game, fixed so results are comparable):
+
+  | Game | Daily variant |
+  | --- | --- |
+  | Sudoku | 9×9 Medium |
+  | Stars, Links, Nonogram, Arrows, Mines, Pipes, Water Sort, Code Breaker | Medium |
+  | Solitaire | Draw 1, solvable deal |
+  | Spider | 2 suits, solvable deal |
+  | FreeCell, TriPeaks | standard, solvable deal |
+  | Cave Flyer | *endless* at speed *normal* (the daily grotto) |
+
+  Games without a *Medium* use their middle size/difficulty; the table is a proposal and can
+  be tuned before the release.
+- **Generation:** like a seed link – on demand in the game's worker with the loading overlay,
+  cached for the day; pools are not touched. Card games retry for a solvable deal from the
+  daily seed (deterministic, so everyone ends up with the same final deal).
+- **Entry points:** a *Daily* card in each lobby (with ✓ and the own result once solved) and
+  a small "Today" row on the home screen listing the games whose daily is still open.
+  Route: `/<slug>/play?daily=YYYY-MM-DD`; only today's date is accepted from the lobby,
+  older dates only via a shared link (then it is a normal seed link of that day).
+- **One attempt counts:** the first finished attempt of the day is the daily result
+  (Cave Flyer: the best flight of the day, since runs are short). Replays are allowed but do
+  not change the daily result. A running daily is saved in its own slot
+  (`<game>:daily:v1`) so it never replaces a running normal game.
+- **Statistics:** daily games also count in the normal statistics of their variant. In
+  addition per game: days played, current and longest **streak** (consecutive days solved),
+  last 30 daily results – shown in the statistics view. Included in export/import.
+- **Sharing:** the result dialog of a daily offers *Share today's puzzle* – the link carries
+  `daily=YYYY-MM-DD` plus the result (no seed needed, the receiver derives it). A friend who
+  opens it on the same day plays the same puzzle as their own daily; on a later day it opens
+  as a challenge for that past puzzle (does not count as their daily).
+- **Versioning:** the daily uses the same `GENERATOR_VERSION`. An app update that bumps a
+  generator changes the daily of that day for updated devices only; acceptable, the version
+  is stored with the daily result and a daily link with an old `gv` offers today's daily
+  instead.
+- **No notifications** (no push, no reminders) – the home screen row is the only nudge.
+
+## Optional follow-ups
 - **Comparing more than time:** moves, mistakes, hints used (already recorded) as part of the
   result in the link.
 - **QR code** in the share dialog for playing side by side.
@@ -120,9 +164,13 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
 5. Cave Flyer: seed + `speed` in the link (overrides the setting for this run), start paused,
    target score in the HUD and crash marker in the grotto. No engine change needed; golden
    test over cave, obstacles, drops and wind plus the physics constants.
-6. Docs (`docs/games/*.md` link section, privacy note: links contain only game data) and
+6. Daily puzzle: `core/daily.ts` (date key, seed, records, streaks, export/import),
+   daily slot per game, lobby card, "Today" row on the home screen, daily statistics, share
+   *today's puzzle*. Tests with a fixed clock (midnight change, streak across days, time zones
+   only via the local date).
+7. Docs (`docs/games/*.md` link section, daily puzzle, privacy note: links contain only game data) and
    tests (link round trip per game, version mismatch, running-game confirmation, speed
-   override in Cave Flyer).
+   override in Cave Flyer). README: remove "Daily puzzle" from *Not in scope (v1)*.
 
 ## Decisions
 
@@ -131,9 +179,5 @@ https://…/riddles/[de/]<slug>/play?seed=<base36>&v=<variant>&gv=<version>
 | Which games get seed links? | Logic puzzles, card games and **Cave Flyer** (identical grotto for both players). Not Merge, Blocks (too much randomness), Shapes (incl. levels – no access to solved or future levels this way), Snake and Bubbles. |
 | Shared speed in real-time games | The link's speed **overrides** the receiver's speed setting for that run. |
 | Ghost runs (Cave Flyer) | Not wanted – too much. |
-
-## Open questions for the owner
-
-1. Daily puzzle: wanted as part of this or later?
-2. What should a version-mismatch link do: offer a new puzzle of the same difficulty (as
-   proposed) or try the old generator if it is kept around?
+| Daily puzzle | Part of this plan (see *Daily puzzle*). |
+| Version-mismatch link | Offer a new puzzle of the same difficulty; old generators are not kept. |
