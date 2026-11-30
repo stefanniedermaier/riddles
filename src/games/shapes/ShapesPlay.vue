@@ -64,7 +64,7 @@ const juice = useShapesJuice({
 })
 const { flights, scoreBump, praise } = juice
 
-if (initial) animator.show(initial.board, initial.level?.field)
+if (initial) animator.show(initial.board, initial.level?.field, initial.geo)
 
 // ---------------------------------------------------------------------------
 // Time mode
@@ -115,6 +115,8 @@ const goals = computed(() =>
     : undefined,
 )
 
+const potKind = computed(() => Math.max(0, (levelDef.value?.layout.pots.find((kind) => kind > 0) ?? 1) - 1))
+
 const title = computed(() =>
   props.mode === 'levels' && run.value?.level
     ? t('shapes.hud.level', { level: run.value.level.n })
@@ -162,7 +164,7 @@ function scheduleHint(): void {
   if (!shapesSettings.value.idleHint) return
   hintTimer = setTimeout(() => {
     if (locked.value || !run.value) return
-    const move = findAnyMove(run.value.board, run.value.level?.field)
+    const move = findAnyMove(run.value.board, run.value.level?.field, run.value.geo)
     hint.value = move ? [move.a, move.b] : null
   }, IDLE_HINT_MS)
 }
@@ -279,7 +281,7 @@ function startRun(next: ShapesRun): void {
   selected.value = null
   bonusMs.value = 0
   displayScore.value = next.score
-  animator.show(next.board, next.level?.field)
+  animator.show(next.board, next.level?.field, next.geo)
   recordStart('shapes', props.mode)
   if (countdown && next.time) {
     countdown.reset(next.time.limitMs, next.time.elapsedMs)
@@ -452,10 +454,19 @@ onBeforeUnmount(() => {
       :bonus-key="bonusKey"
       :moves-left="run.level?.movesLeft"
       :goals="goals"
+      :pot-kind="potKind"
+      :frost="levelDef?.layout.targets.includes(2)"
       :score-bump="scoreBump"
     />
-    <div ref="boardWrap" class="board-wrap" :class="{ 'board-wrap--levels': mode === 'levels' }">
+    <div
+      ref="boardWrap"
+      class="board-wrap"
+      :class="{ 'board-wrap--levels': mode === 'levels' }"
+      :style="{ '--w': run.geo.width, '--h': run.geo.height }"
+    >
       <ShapesBoard
+        :geo="run.geo"
+        :show-exits="(levelDef?.layout.items ?? 0) > 0"
         :pieces="animator.pieces.value"
         :effects="animator.effects.value"
         :field="animator.field.value"
@@ -468,6 +479,7 @@ onBeforeUnmount(() => {
         @interact="scheduleHint"
       />
       <BoardParticles
+        :geo="run.geo"
         :effects="animator.effects.value"
         :field="animator.field.value"
         :animating="animator.animating.value"
@@ -613,10 +625,15 @@ onBeforeUnmount(() => {
 }
 
 .board-wrap {
+  /* Width and height of the board in cells (levels may differ from 8 × 8). */
+  --w: 8;
+  --h: 8;
+
+  /* At most as large per cell as the classic 520 px board; tall boards are limited by the height. */
   width: min(
     100%,
-    520px,
-    calc(100dvh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+    calc(520px * var(--w) / 8),
+    calc((100dvh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--w) / var(--h))
   );
   position: relative;
   min-width: 260px;
@@ -657,8 +674,8 @@ onBeforeUnmount(() => {
 .board-wrap--levels {
   width: min(
     100%,
-    520px,
-    calc(100dvh - 250px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+    calc(520px * var(--w) / 8),
+    calc((100dvh - 250px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--w) / var(--h))
   );
 }
 

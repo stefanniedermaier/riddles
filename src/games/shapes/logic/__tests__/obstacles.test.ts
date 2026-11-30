@@ -6,7 +6,19 @@ import { findMatches } from '../match'
 import { createLevelField, getLevel } from '../levels'
 import { createRun, playMove } from '../modes'
 import { resolveMove, type ClearPhase, type FallPhase, type Phase } from '../resolve'
-import { CELLS, ITEM_KIND, SIZE, colOf, emptyField, type Board, type Field } from '../types'
+import {
+  CLASSIC,
+  ITEM_KIND,
+  SIZE,
+  cellCount,
+  colOf,
+  emptyField,
+  isBlocked,
+  isPlayable,
+  type Board,
+  type Field,
+  type Geometry,
+} from '../types'
 import { at, context, patternBoard, set } from './helpers'
 
 const clears = (phases: Phase[]) => phases.filter((p): p is ClearPhase => p.type === 'clear')
@@ -41,13 +53,14 @@ function threeBoard(): Board {
 }
 
 /** Structural invariants of a stable level board. */
-function expectValidLevelBoard(board: Board, f: Field) {
-  for (let cell = 0; cell < CELLS; cell++) {
-    if (f.crates[cell]! > 0) expect(board[cell], `crate cell ${cell}`).toBeNull()
+function expectValidLevelBoard(board: Board, f: Field, geo: Geometry = CLASSIC) {
+  expect(board.length).toBe(cellCount(geo))
+  for (let cell = 0; cell < cellCount(geo); cell++) {
+    if (!isPlayable(geo, cell) || isBlocked(f, cell)) expect(board[cell], `blocked cell ${cell}`).toBeNull()
     else expect(board[cell], `cell ${cell}`).not.toBeNull()
   }
-  expect(findMatches(board)).toEqual([])
-  expect(findAnyMove(board, f)).not.toBeNull()
+  expect(findMatches(board, geo)).toEqual([])
+  expect(findAnyMove(board, f, geo)).not.toBeNull()
   const ids = board.filter((p) => p !== null).map((p) => p.id)
   expect(new Set(ids).size).toBe(ids.length)
 }
@@ -290,15 +303,15 @@ describe('obstacles in play', () => {
   })
 
   it('random play on obstacle levels keeps every invariant and is deterministic', () => {
-    for (const level of [3, 5, 7, 9, 13, 24, 27, 50]) {
+    for (const level of [3, 4, 5, 7, 9, 11, 13, 14, 17, 20, 24, 27, 33, 41, 50, 64]) {
       const play = () => {
         const rng = createRng(level)
         let run = createRun('levels', 0, level)
         const states: string[] = []
         for (let turn = 0; turn < 25; turn++) {
           const f = run.level!.field
-          expectValidLevelBoard(run.board, f)
-          const moves = listMoves(run.board, f)
+          expectValidLevelBoard(run.board, f, run.geo)
+          const moves = listMoves(run.board, f, run.geo)
           const move = moves[rng.int(moves.length)]!
           const outcome = playMove(run, move.a, move.b)
           expect(outcome.result.valid).toBe(true)
@@ -317,7 +330,7 @@ describe('obstacles in play', () => {
       const run = createRun('levels', 0, level)
       expect(run.level!.field).toEqual(createLevelField(def))
       for (const cell of def.layout.itemStart) expect(run.board[cell]!.kind).toBe(ITEM_KIND)
-      expectValidLevelBoard(run.board, run.level!.field)
+      expectValidLevelBoard(run.board, run.level!.field, run.geo)
     }
   })
 })

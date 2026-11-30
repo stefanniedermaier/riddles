@@ -92,7 +92,7 @@ describe('Shapes views', () => {
     const run = loadRun('levels')!
     const targets = run.level!.field.targets.map(() => 0)
     const cleared = { ...run, level: { ...run.level!, field: { ...run.level!.field, targets } } }
-    localStorage.setItem('riddles:shapes:current:levels:v2', JSON.stringify(cleared))
+    localStorage.setItem('riddles:shapes:current:levels:v3', JSON.stringify(cleared))
 
     const second = await mountAt('/shapes/play/levels')
     const move = listMoves(loadRun('levels')!.board, loadRun('levels')!.level!.field)[0]!

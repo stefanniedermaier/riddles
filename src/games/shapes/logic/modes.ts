@@ -4,13 +4,20 @@ import { createRng } from '@/core/rng'
 import { createBoard } from './board'
 import { createLevelField, getLevel, goalsMet, type LevelProgress } from './levels'
 import { resolveMove, type ResolveResult } from './resolve'
+import { geometryProblems } from './shapes'
 import {
-  CELLS,
+  BELT,
+  CLASSIC,
+  FIELD_LAYERS,
   ITEM_KIND,
   KIND_COUNT,
+  cellCount,
+  isBlocked,
+  isPlayable,
   type Board,
   type EngineContext,
   type Field,
+  type Geometry,
   type Mode,
   type Piece,
   type Special,
@@ -25,6 +32,8 @@ const CASCADE_BONUS_DEPTH = 3
 /** Everything needed to continue a run – this is what gets persisted. */
 export interface ShapesRun {
   mode: Mode
+  /** Board shape (levels; Zen and Time always play `CLASSIC`). */
+  geo: Geometry
   board: Board
   score: number
   rngState: number
@@ -44,11 +53,13 @@ function emptyProgress(): LevelProgress {
 export function createRun(mode: Mode, seed: number, levelNumber = 1): ShapesRun {
   const def = mode === 'levels' ? getLevel(levelNumber) : null
   const rng = createRng(def ? def.seed : seed)
-  const ctx: EngineContext = { rng, kinds: def ? def.kinds : KIND_COUNT, nextId: 1 }
+  const geo = def ? def.geo : CLASSIC
+  const ctx: EngineContext = { rng, geo, kinds: def ? def.kinds : KIND_COUNT, nextId: 1 }
   const field = def ? createLevelField(def) : undefined
   const board = createBoard(ctx, field, def?.layout.itemStart)
   return {
     mode,
+    geo,
     board,
     score: 0,
     rngState: rng.getState(),
@@ -75,7 +86,12 @@ export interface MoveOutcome {
 
 /** Applies a player's swap to a run. Pure: the input run is not modified. */
 export function playMove(run: ShapesRun, a: number, b: number): MoveOutcome {
-  const ctx: EngineContext = { rng: createRng(run.rngState), kinds: run.kinds, nextId: run.nextId }
+  const ctx: EngineContext = {
+    rng: createRng(run.rngState),
+    geo: run.geo,
+    kinds: run.kinds,
+    nextId: run.nextId,
+  }
   const result = resolveMove(run.board, a, b, ctx, run.level?.field)
   if (!result.valid) return { result, run, timeBonusMs: 0, levelState: 'playing' }
 
@@ -145,19 +161,43 @@ function isPiece(value: unknown): value is Piece {
   )
 }
 
+function isGeometry(value: unknown): value is Geometry {
+  if (typeof value !== 'object' || value === null) return false
+  const geo = value as Geometry
+  return (
+    isInt(geo.width) &&
+    isInt(geo.height) &&
+    Array.isArray(geo.mask) &&
+    geo.mask.every((cell) => cell === 0 || cell === 1) &&
+    geometryProblems(geo).length === 0
+  )
+}
+
 /** Returns the run if `raw` is a valid saved run of `mode`, otherwise `undefined`. */
 export function parseRun(raw: unknown, mode: Mode): ShapesRun | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
   const run = raw as ShapesRun
   if (run.mode !== mode) return undefined
-  const field = mode === 'levels' ? parseField(run.level?.field) : undefined
+  // Zen and Time saves from before shaped boards have no geometry: they are classic.
+  let geo: Geometry
+  if (mode === 'levels') {
+    if (!isGeometry(run.geo)) return undefined
+    geo = run.geo
+  } else {
+    if (run.geo !== undefined && !(isGeometry(run.geo) && run.geo.mask.every((cell) => cell === 1))) {
+      return undefined
+    }
+    geo = run.geo ?? CLASSIC
+  }
+  const cells = cellCount(geo)
+  const field = mode === 'levels' ? parseField(run.level?.field, geo, run.kinds) : undefined
   if (mode === 'levels' && !field) return undefined
   if (
     !Array.isArray(run.board) ||
-    run.board.length !== CELLS ||
-    // Only crate cells may be empty.
+    run.board.length !== cells ||
+    // Void cells and cells occupied by an obstacle are empty, all others hold a piece.
     !run.board.every((piece, cell) =>
-      field && field.crates[cell]! > 0 ? piece === null : isPiece(piece),
+      !isPlayable(geo, cell) || isBlocked(field, cell) ? piece === null : isPiece(piece),
     )
   ) {
     return undefined
@@ -184,15 +224,34 @@ export function parseRun(raw: unknown, mode: Mode): ShapesRun | undefined {
       return undefined
     }
   }
-  return run
+  return { ...run, geo }
 }
 
-function parseField(raw: unknown): Field | undefined {
+const MAX_VALUE: Record<(typeof FIELD_LAYERS)[number], number> = {
+  crates: 9,
+  targets: 9,
+  chains: 1,
+  pots: KIND_COUNT,
+  weeds: 1,
+  hives: 9,
+  belts: BELT.left,
+}
+
+function parseField(raw: unknown, geo: Geometry, kinds: number): Field | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
   const field = raw as Field
-  const cells = (value: unknown) =>
-    Array.isArray(value) && value.length === CELLS && value.every((n) => isInt(n) && n >= 0 && n <= 9)
-  if (!cells(field.crates) || !cells(field.targets) || !cells(field.chains)) return undefined
-  if (!isInt(field.itemsPending) || !isInt(field.maxItems)) return undefined
+  const cells = cellCount(geo)
+  for (const layer of FIELD_LAYERS) {
+    const values: unknown = field[layer]
+    const max = layer === 'pots' ? Math.min(kinds, MAX_VALUE.pots) : MAX_VALUE[layer]
+    if (
+      !Array.isArray(values) ||
+      values.length !== cells ||
+      !values.every((n, cell) => isInt(n) && n >= 0 && n <= max && (n === 0 || isPlayable(geo, cell)))
+    ) {
+      return undefined
+    }
+  }
+  if (!isInt(field.itemsPending) || !isInt(field.maxItems) || !isInt(field.weedClock)) return undefined
   return field
 }
