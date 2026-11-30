@@ -8,6 +8,7 @@ import ContinueButton from '@/components/ContinueButton.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import RulesCard from '@/components/RulesCard.vue'
 import { formatDuration, formatNumber } from '@/core/format'
 import { gameName, t } from '@/core/i18n'
@@ -62,6 +63,7 @@ onMounted(() => props.game.warm?.())
 <template>
   <AppBar :title="gameName(game.id)" back-to="/">
     <template #actions>
+      <ShareRecordsButton :game="game.id" />
       <GameSettingsButton :game="game.id" />
     </template>
   </AppBar>

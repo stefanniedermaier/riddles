@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import AppBar from '@/components/AppBar.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
 import RulesCard from '@/components/RulesCard.vue'
 import { formatNumber } from '@/core/format'
@@ -67,6 +68,7 @@ function select(id: string): void {
   <GardenBackdrop />
   <AppBar :title="t('shapes.name')" back-to="/">
     <template #actions>
+      <ShareRecordsButton game="shapes" />
       <GameSettingsButton game="shapes" />
     </template>
   </AppBar>

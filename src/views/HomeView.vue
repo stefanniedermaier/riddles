@@ -3,7 +3,7 @@ import AppBar from '@/components/AppBar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GameArt from '@/components/GameArt.vue'
 import InstallButton from '@/components/InstallButton.vue'
-import { dailyResult } from '@/core/daily'
+import { byStreak, dailyResult, dailySummary, isDailyOnHome } from '@/core/daily'
 import { t } from '@/core/i18n'
 import { appUrl, isApplePlatform, shareApp } from '@/core/share'
 import { showToast } from '@/core/toast'
@@ -12,9 +12,14 @@ import { visibleGames } from '@/games/layout'
 // Read once per visit – storage is not reactive, and the home view remounts on navigation.
 const saved = Object.fromEntries(visibleGames.value.map((game) => [game.id, game.hasSavedGame()]))
 
-/** The daily puzzles (plan 19): the games whose puzzle of today is still open. */
-const withDaily = visibleGames.value.filter((game) => game.seeded)
-const openDailies = withDaily.filter((game) => !dailyResult(game.id))
+/**
+ * The daily puzzles (plan 19): the games whose puzzle of today is still open – without the
+ * games switched off in Settings → Daily puzzles, the longest current streak first (a streak
+ * still running from yesterday is the one most worth keeping).
+ */
+const withDaily = visibleGames.value.filter((game) => game.seeded && isDailyOnHome(game.id))
+const openDailies = byStreak(withDaily.filter((game) => !dailyResult(game.id)))
+const streaks = Object.fromEntries(openDailies.map((game) => [game.id, dailySummary(game.id).current]))
 
 /** Share icon in the style of the user's operating system. */
 const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
@@ -53,6 +58,10 @@ async function share(): Promise<void> {
           <RouterLink :to="{ name: game.id }" class="today__item" :style="{ '--card-accent': `var(--game-${game.id})` }">
             <GameArt :game="game.id" />
             <span>{{ t(`${game.id}.name`) }}</span>
+            <span v-if="streaks[game.id]" class="today__streak">
+              <span aria-hidden="true">{{ t('stats.days', { n: streaks[game.id]! }) }}</span>
+              <span class="visually-hidden">{{ t('daily.streak', { n: streaks[game.id]! }) }}</span>
+            </span>
           </RouterLink>
         </li>
       </ul>
@@ -184,6 +193,14 @@ async function share(): Promise<void> {
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
+}
+
+.today__streak {
+  padding: 0 var(--space-1);
+  background: var(--card-accent);
+  color: var(--on-game);
+  font-size: var(--text-xs);
+  font-weight: 800;
 }
 
 .today__item :deep(.game-art) {

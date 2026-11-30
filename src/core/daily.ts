@@ -8,10 +8,13 @@
  *   (`GameDescriptor.seeded.daily`).
  * - Results (`daily:v1`): per game and day the result – a time counts once (the first finished
  *   attempt), a score keeps the best of the day (Cave Flyer). Part of the backup like all data.
+ *   The result keeps the puzzle's seed, so it can still be shared later (from the lobby).
+ * - The home screen's *Today's puzzles* row lists the open dailies of the games the player has
+ *   not switched off (`daily:home:v1`, Settings → Daily puzzles), longest current streak first.
  */
 import type { GameId } from '@/games/types'
 import { hashSeed } from './rng'
-import { load, save } from './storage'
+import { load, save, usePersistentRef } from './storage'
 
 /** The local date as `YYYY-MM-DD`. */
 export function dateKey(now: Date = new Date()): string {
@@ -58,6 +61,13 @@ export interface DailyResult {
   kind: 'time' | 'score'
   /** The generator version the puzzle was made with. */
   version: number
+  /**
+   * The puzzle's seed – for card games the final, solvable deal grown from the daily seed –
+   * so the result can be shared later. Missing in results of older versions.
+   */
+  seed?: number
+  /** Cave Flyer: metres flown (the friend's crash marker). */
+  distance?: number
 }
 
 type DailyBook = Partial<Record<GameId, Record<string, DailyResult>>>
@@ -73,7 +83,9 @@ function isResult(raw: unknown): raw is DailyResult {
     Number.isFinite(r.value) &&
     r.value >= 0 &&
     (r.kind === 'time' || r.kind === 'score') &&
-    Number.isInteger(r.version)
+    Number.isInteger(r.version) &&
+    (r.seed === undefined || (Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff)) &&
+    (r.distance === undefined || (Number.isFinite(r.distance) && r.distance >= 0))
   )
 }
 
@@ -145,4 +157,31 @@ export function dailySummary(game: GameId, now: string = today()): DailySummary 
     .reverse()
     .map((date) => ({ date, result: days[date]! }))
   return { days: dates.length, current, longest, recent }
+}
+
+/** Today's dailies with a current streak first (stable: ties keep their order). */
+export function byStreak<T extends { id: GameId }>(games: readonly T[], now: string = today()): T[] {
+  const streak = new Map(games.map((game) => [game.id, dailySummary(game.id, now).current]))
+  return [...games].sort((a, b) => streak.get(b.id)! - streak.get(a.id)!)
+}
+
+// ---------------------------------------------------------------------------
+// The home screen's row
+
+/** Games whose daily is not listed on the home screen (Settings → Daily puzzles). */
+const dailyHiddenOnHome = usePersistentRef<GameId[]>('daily:home:v1', [], {
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? raw.filter((id, index, list): id is GameId => typeof id === 'string' && list.indexOf(id) === index)
+      : undefined,
+})
+
+export function isDailyOnHome(game: GameId): boolean {
+  return !dailyHiddenOnHome.value.includes(game)
+}
+
+/** Lists a game's daily on the home screen or leaves it out. */
+export function setDailyOnHome(game: GameId, shown: boolean): void {
+  const hidden = dailyHiddenOnHome.value.filter((id) => id !== game)
+  dailyHiddenOnHome.value = shown ? hidden : [...hidden, game]
 }

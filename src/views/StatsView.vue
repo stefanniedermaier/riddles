@@ -8,6 +8,8 @@ import GameArt from '@/components/GameArt.vue'
 import { dailySummary } from '@/core/daily'
 import { formatDate, formatDuration, formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
+import { isApplePlatform } from '@/core/share'
+import { personalRecords, shareRecords } from '@/core/records'
 import { getActivity, getStats, resetStats, type VariantStats } from '@/core/stats'
 import { visibleGames } from '@/games/layout'
 import type { GameDescriptor, GameId } from '@/games/types'
@@ -105,7 +107,7 @@ const sections = computed(() =>
             { label: t('daily.longest'), value: formatNumber(summary.longest) },
           ]
         : null
-    return { game, totals, kpis, daily, rows: rowsFor(game, stats) }
+    return { game, totals, kpis, daily, rows: rowsFor(game, stats), hasRecords: personalRecords(game).length > 0 }
   }),
 )
 
@@ -132,6 +134,9 @@ const overview = computed(() => {
     hasData: started > 0,
   }
 })
+
+/** Share icon in the style of the user's operating system. */
+const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
 
 const resetTarget = ref<GameId | null>(null)
 
@@ -166,7 +171,7 @@ function confirmReset(): void {
       </template>
     </section>
 
-    <section v-for="{ game, totals, kpis, daily, rows } in sections" :key="game.id" class="game">
+    <section v-for="{ game, totals, kpis, daily, rows, hasRecords } in sections" :key="game.id" class="game">
       <header class="game__header">
         <GameArt :game="game.id" class="game__art" />
         <div class="game__title">
@@ -220,9 +225,14 @@ function confirmReset(): void {
             </div>
           </dl>
         </template>
-        <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
-          {{ t('stats.reset') }}
-        </AppButton>
+        <div class="stats__actions">
+          <AppButton v-if="hasRecords" variant="ghost" :icon="shareIcon" @click="shareRecords(game)">
+            {{ t('records.share') }}
+          </AppButton>
+          <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
+            {{ t('stats.reset') }}
+          </AppButton>
+        </div>
       </div>
     </section>
   </main>
@@ -328,6 +338,12 @@ function confirmReset(): void {
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
+}
+
+.stats__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
 }
 
 .kpis {

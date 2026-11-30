@@ -158,7 +158,7 @@ export function useSudokuGame() {
     const variant = statVariant(mode.value, game.value.puzzle.difficulty)
     const { newBestTime } = recordFinish('sudoku', variant, { timeMs })
     const daily = originOf('sudoku', game.value.puzzle.seed)?.daily
-    if (daily) recordDaily('sudoku', daily, { value: timeMs, kind: 'time', version: descriptor.seeded?.version ?? 1 })
+    if (daily) recordDaily('sudoku', daily, { value: timeMs, kind: 'time', version: descriptor.seeded?.version ?? 1, seed: game.value.puzzle.seed })
     saveSlotOf(mode.value).clear()
     result.value = {
       timeMs,

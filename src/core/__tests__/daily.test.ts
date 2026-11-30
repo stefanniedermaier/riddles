@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { dailyResult, dailySeed, dailySummary, dateKey, isDateKey, recordDaily, setDailyClock, today } from '../daily'
+import {
+  byStreak,
+  dailyResult,
+  dailySeed,
+  dailySummary,
+  dateKey,
+  isDailyOnHome,
+  isDateKey,
+  recordDaily,
+  setDailyClock,
+  setDailyOnHome,
+  today,
+} from '../daily'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => setDailyClock())
@@ -61,9 +73,42 @@ describe('daily results', () => {
     expect(dailySummary('mines', '2026-12-01')).toMatchObject({ days: 0, current: 0, longest: 0, recent: [] })
   })
 
+  it('keep the seed and the distance, so the daily can be shared later', () => {
+    recordDaily('solitaire', '2026-11-30', { value: 95_000, kind: 'time', version: 2, seed: 123_456 })
+    recordDaily('caveflyer', '2026-11-30', { value: 700, kind: 'score', version: 1, seed: 42, distance: 312 })
+    expect(dailyResult('solitaire', '2026-11-30')).toEqual({ value: 95_000, kind: 'time', version: 2, seed: 123_456 })
+    expect(dailyResult('caveflyer', '2026-11-30')).toMatchObject({ seed: 42, distance: 312 })
+    // A broken seed makes the stored result invalid (it is dropped, like other broken data).
+    localStorage.setItem('riddles:daily:v1', JSON.stringify({ links: { '2026-11-30': { value: 1, kind: 'time', version: 1, seed: -3 } } }))
+    expect(dailyResult('links', '2026-11-30')).toBeUndefined()
+  })
+
   it('ignore broken stored data', () => {
     localStorage.setItem('riddles:daily:v1', JSON.stringify({ sudoku: { '2026-11-30': { value: 'x' }, nonsense: {} }, links: 5 }))
     expect(dailyResult('sudoku', '2026-11-30')).toBeUndefined()
     expect(dailySummary('sudoku', '2026-11-30').days).toBe(0)
+  })
+})
+
+describe('the home screen row', () => {
+  it('lists the longest current streak first, ties in the given order', () => {
+    const time = { value: 1000, kind: 'time' as const, version: 1 }
+    for (const date of ['2026-11-28', '2026-11-29']) recordDaily('links', date, time)
+    for (const date of ['2026-11-27', '2026-11-28', '2026-11-29']) recordDaily('mines', date, time)
+    // A streak that ended before yesterday does not count.
+    recordDaily('pipes', '2026-11-20', time)
+    const games = [{ id: 'sudoku' as const }, { id: 'pipes' as const }, { id: 'links' as const }, { id: 'mines' as const }]
+    expect(byStreak(games, '2026-11-30').map((game) => game.id)).toEqual(['mines', 'links', 'sudoku', 'pipes'])
+  })
+
+  it('leaves out the games switched off in the settings', () => {
+    expect(isDailyOnHome('sudoku')).toBe(true)
+    setDailyOnHome('sudoku', false)
+    setDailyOnHome('sudoku', false)
+    expect(isDailyOnHome('sudoku')).toBe(false)
+    expect(isDailyOnHome('links')).toBe(true)
+    expect(JSON.parse(localStorage.getItem('riddles:daily:home:v1')!)).toEqual(['sudoku'])
+    setDailyOnHome('sudoku', true)
+    expect(isDailyOnHome('sudoku')).toBe(true)
   })
 })

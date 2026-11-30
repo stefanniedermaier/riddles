@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { settings } from '@/core/settings'
 
-import { appUrl, challengeUrl, isApplePlatform, parseChallenge } from '../share'
+import type { GameDescriptor } from '@/games/types'
+import { dailySeed, recordDaily } from '../daily'
+import { appUrl, challengeUrl, dailyShare, gameUrl, isApplePlatform, parseChallenge } from '../share'
 
 const nav = (platform: string, userAgent: string) => ({ platform, userAgent })
 
@@ -79,5 +81,52 @@ describe('challenge links', () => {
     const parsed = parseChallenge({ challenge: 'easy', seed: '16', gv: '1', daily: '2026-02-30', d: '-5', speed: 'Very fast' }, ['easy'])
     expect(parsed).toEqual({ variant: 'easy', result: undefined, kind: undefined, seed: 42, version: 1 })
     expect(parseChallenge({ challenge: 'easy', seed: 'zzzzzzzz', gv: '1' }, ['easy'])?.seed).toBeUndefined()
+  })
+})
+
+describe('sharing a daily later (from the lobby)', () => {
+  const game = (id: 'links' | 'solitaire' | 'caveflyer', daily: string): GameDescriptor => ({
+    id,
+    variants: [daily],
+    statKind: id === 'caveflyer' ? 'score' : 'time',
+    variantLabel: (variant) => variant,
+    hasSavedGame: () => false,
+    seeded: { version: 2, daily, play: () => '/' },
+  })
+
+  it('needs a finished daily', () => {
+    localStorage.clear()
+    expect(dailyShare(game('links', 'medium'), '2026-11-30')).toBeUndefined()
+  })
+
+  it('sends the puzzle it was played with, its version and the date', () => {
+    localStorage.clear()
+    settings.value.locale = 'en'
+    recordDaily('solitaire', '2026-11-30', { value: 189_000, kind: 'time', version: 1, seed: 777 })
+    expect(dailyShare(game('solitaire', 'draw1'), '2026-11-30')).toEqual({
+      game: 'solitaire',
+      variant: 'draw1',
+      result: '3:09',
+      kind: 'time',
+      seed: 777,
+      version: 1,
+      daily: '2026-11-30',
+    })
+    // Results of older versions have no seed: the daily seed itself.
+    recordDaily('links', '2026-11-30', { value: 60_000, kind: 'time', version: 2 })
+    expect(dailyShare(game('links', 'medium'), '2026-11-30')?.seed).toBe(dailySeed('links', 'medium', '2026-11-30'))
+    // The daily grotto: normal speed and the crash distance.
+    recordDaily('caveflyer', '2026-11-30', { value: 1234, kind: 'score', version: 2, seed: 9, distance: 400 })
+    expect(dailyShare(game('caveflyer', 'endless'), '2026-11-30')).toMatchObject({
+      result: '1,234',
+      kind: 'score',
+      speed: 'normal',
+      distance: 400,
+    })
+  })
+
+  it("links to the game's lobby", () => {
+    settings.value.locale = 'en'
+    expect(gameUrl('crowns')).toBe(`${appUrl()}stars/`)
   })
 })

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { dailySummary } from '@/core/daily'
-import { gameName, t } from '@/core/i18n'
+import { t } from '@/core/i18n'
 import { resultTheme, svgUrl, type ResultTheme } from '@/core/resultThemes'
 import { originOf } from '@/core/seeded'
-import { appUrl, challengeUrl, isApplePlatform, shareLink, type ResultShare } from '@/core/share'
-import { renderResultCard, svgToImage } from '@/core/shareImage'
-import { showToast } from '@/core/toast'
-import type { GameDescriptor, GameId } from '@/games/types'
+import { isApplePlatform, type ResultShare } from '@/core/share'
+import { useResultShare } from '@/core/useResultShare'
+import type { GameId } from '@/games/types'
 import AppButton from './AppButton.vue'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
@@ -150,22 +149,6 @@ const panelStyle = computed<Record<string, string> | undefined>(() => {
 })
 
 /**
- * The game descriptor (for the variant label), loaded when the dialog opens: the registry
- * imports the game modules, which import this dialog (a static import would be circular),
- * and the share sheet must open straight from the click (no await before it, for Safari).
- */
-const descriptor = shallowRef<GameDescriptor | null>(null)
-watch(
-  () => (props.open ? props.share?.game : undefined),
-  async (id) => {
-    if (!id || descriptor.value?.id === id) return
-    const { games } = await import('@/games/registry')
-    descriptor.value = games.find((candidate) => candidate?.id === id) ?? null
-  },
-  { immediate: true },
-)
-
-/**
  * Where the finished puzzle came from (plan 19): a friend's link (their result is shown to
  * compare) or the daily puzzle (the link says so, and the streak is shown).
  */
@@ -183,96 +166,14 @@ const allRows = computed(() => {
   return [...props.rows, ...extra]
 })
 
-/** Name, difficulty and result of the shared game (texts for the message and the image). */
-const shareInfo = computed(() => {
-  const base = props.share
-  if (!base) return null
-  const game = descriptor.value?.id === base.game ? descriptor.value : null
-  // A seeded puzzle goes along as itself – with the generator version, and the daily's date.
-  const share: ResultShare =
-    base.seed !== undefined && game?.seeded
-      ? { ...base, version: game.seeded.version, daily: origin.value?.daily }
-      : { ...base, seed: undefined }
-  const params = {
-    game: gameName(share.game),
-    variant: game?.variantLabel(share.variant) ?? share.variant,
-    result: share.result ?? '',
-  }
-  const kind = !share.result ? 'Plain' : share.kind === 'score' ? 'Score' : 'Time'
-  const text = t(share.daily ? `share.daily${kind}` : `share.result${kind}`, params)
-  return { ...params, text, url: challengeUrl(share), ready: game !== null }
+/** Sharing: the link to the very same puzzle (the daily's date along), text and image. */
+const sharing = useResultShare({
+  share: () => (props.share ? { ...props.share, daily: origin.value?.daily } : undefined),
+  title: () => props.title,
+  artSource: useTemplateRef<HTMLElement>('artSource'),
+  active: () => props.open,
 })
-
-// --- The result image ---------------------------------------------------------------
-
-const artSource = ref<HTMLElement | null>(null)
-const imageFile = shallowRef<File | null>(null)
-
-function dropImage(): void {
-  imageFile.value = null
-}
-
-async function prepareImage(): Promise<void> {
-  const share = props.share
-  const info = shareInfo.value
-  if (!share || !info) return
-  await nextTick()
-  const svg = artSource.value?.querySelector('svg')
-  const logo = svg ? await svgToImage(svg) : null
-  // The image always uses the light look (logo and game colour), whatever the app theme:
-  // the logo source sits in a `.theme-light` element, which also gives the light colour.
-  const light = artSource.value ? getComputedStyle(artSource.value) : getComputedStyle(document.documentElement)
-  const address = appUrl().replace(/^https?:\/\//, '').replace(/\/$/, '')
-  const blob = await renderResultCard({
-    title: props.title,
-    game: info.game,
-    variant: info.variant,
-    result: share.result,
-    resultLabel: share.result ? t(share.kind === 'score' ? 'common.score' : 'common.time') : undefined,
-    badge: share.newBest ? t('common.newBest') : undefined,
-    accent: light.getPropertyValue(`--game-${share.game}`).trim() || '#5b4bdb',
-    logo,
-    footer: `${t('app.name')} · ${address}`,
-    fontFamily: getComputedStyle(document.body).fontFamily,
-    theme: resultTheme(share.game),
-  })
-  // The dialog may have closed (or the game changed) while drawing.
-  if (!blob || !props.open || props.share?.game !== share.game) return
-  dropImage()
-  // Not shown in the dialog (it would make it scroll on phones) – it goes along when sharing.
-  imageFile.value = new File([blob], `riddles-${share.game}.png`, { type: 'image/png' })
-}
-
-watch(
-  () => (props.open && shareInfo.value?.ready ? shareInfo.value.text : null),
-  (key) => {
-    // The image is a bonus: if drawing fails, sharing still works with text and link.
-    if (key) prepareImage().catch(() => dropImage())
-    else dropImage()
-  },
-)
-
-onBeforeUnmount(dropImage)
-
-async function shareResult(): Promise<void> {
-  const info = shareInfo.value
-  if (!info) return
-  // With an image where the device can share files (most phones); the link goes into the
-  // text, as some apps drop the separate URL when a file is attached.
-  const file = imageFile.value
-  if (file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: info.game, text: `${info.text} ${info.url}` })
-      return
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      // fall back to sharing the link
-    }
-  }
-  const outcome = await shareLink(info.url, info.game, info.text)
-  if (outcome === 'copied') showToast(t('share.copied'))
-  else if (outcome === 'failed') showToast(t('share.failed', { url: info.url }), 6000)
-}
+const shareResult = sharing.send
 </script>
 
 <template>
