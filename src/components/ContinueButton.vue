@@ -57,8 +57,8 @@ const emit = defineEmits<{ click: [] }>()
 }
 
 .continue__detail {
+  /* Full colour: a faded detail line would fall below 4.5:1 on the lighter game colours. */
   font-size: var(--text-sm);
-  opacity: 0.9;
 }
 
 .continue__play {
