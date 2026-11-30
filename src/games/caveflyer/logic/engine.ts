@@ -5,12 +5,13 @@
  * letting go lets it sink (both clamped), wind currents push up or down, the grotto scrolls by
  * the current speed, glow drops in reach are collected
  * (in the dark flight they also widen the firefly's light for a while) and touching a wall or
- * an obstacle ends the run. Same run, same
+ * an obstacle ends the run; the forest's open sky only stops the firefly. Same run, same
  * inputs → same flight on every device; the cave itself comes from the seed (`cave.ts`).
  */
 import { isInt, isNonNegativeInt } from '@/core/guards'
 
-import { caveAt, crashes, DROP_REACH, dropsIn, HEIGHT, scrollSpeed, slotsAround, SLOT, windAt, type Drop } from './cave'
+import { WORLD, type World } from './biomes'
+import { caveAt, corridorAt, crashes, DROP_REACH, dropsIn, HEIGHT, isOpen, RADIUS, scrollSpeed, SKY, slotsAround, SLOT, windAt, type Drop } from './cave'
 import { isSpeed, isVariant, type Speed, type Variant } from './types'
 
 // ---------------------------------------------------------------------------
@@ -45,6 +46,8 @@ export interface FlyerRun {
   /** Fixed for the run. */
   speed: Speed
   seed: number
+  /** The cave's version: 1 the grotto only (flights saved before biomes), 2 with biomes. */
+  world: World
   /** Distance flown (units = metres): the firefly's x in the world. */
   x: number
   /** Height of the firefly (down from the top of the field) and its vertical speed. */
@@ -74,11 +77,12 @@ export { scrollSpeed }
 const scoreOf = (x: number, drops: number): number => Math.floor(Math.max(0, x)) + drops * DROP_POINTS
 
 export function newRun(seed: number, speed: Speed, variant: Variant = 'endless'): FlyerRun {
-  const { top, bottom } = caveAt(seed >>> 0, 0, speed)
+  const { top, bottom } = corridorAt(seed >>> 0, 0, speed, WORLD)
   return {
     variant,
     speed,
     seed: seed >>> 0,
+    world: WORLD,
     x: 0,
     y: (top + bottom) / 2,
     vy: 0,
@@ -94,16 +98,22 @@ export function newRun(seed: number, speed: Speed, variant: Variant = 'endless')
 /** One physics step; `holding` lifts the firefly. */
 export function step(run: FlyerRun, holding: boolean): StepResult {
   if (run.over) return { run, collected: [], crashed: false }
-  const accel = GRAVITY + windAt(run.seed, run.x) - (holding ? LIFT : 0)
-  const vy = Math.max(-MAX_RISE, Math.min(MAX_FALL, run.vy + accel * DT))
-  const y = run.y + vy * DT
-  const x = run.x + scrollSpeed(run.x, run.speed) * DT
+  const { seed, speed, world } = run
+  const accel = GRAVITY + windAt(seed, run.x, speed, world) - (holding ? LIFT : 0)
+  let vy = Math.max(-MAX_RISE, Math.min(MAX_FALL, run.vy + accel * DT))
+  let y = run.y + vy * DT
+  const x = run.x + scrollSpeed(run.x, speed) * DT
+  // The open sky of the forest stops the firefly softly.
+  if (y < SKY + RADIUS && isOpen(caveAt(seed, x, speed, world).top)) {
+    y = SKY + RADIUS
+    vy = Math.max(0, vy)
+  }
 
   // Glow drops in reach.
   const collected: Drop[] = []
   const taken = new Set(run.taken)
   for (const slot of slotsAround(x, 1)) {
-    for (const drop of dropsIn(run.seed, slot, run.speed)) {
+    for (const drop of dropsIn(seed, slot, speed, world)) {
       if (taken.has(drop.id)) continue
       if ((drop.x - x) ** 2 + (drop.y - y) ** 2 < DROP_REACH * DROP_REACH) {
         collected.push(drop)
@@ -115,7 +125,7 @@ export function step(run: FlyerRun, holding: boolean): StepResult {
   const firstNear = (Math.floor(x / SLOT) - 1) * 8
   const drops = run.drops + collected.length
 
-  const crashed = crashes(run.seed, { x, y }, run.speed)
+  const crashed = crashes(seed, { x, y }, speed, RADIUS, world)
   const next: FlyerRun = {
     ...run,
     x,
@@ -154,6 +164,8 @@ export function parseRun(raw: unknown, variant: Variant = 'endless'): FlyerRun |
     variant,
     speed: run.speed,
     seed: run.seed,
+    // Flights saved before biomes existed keep their grotto-only cave.
+    world: run.world === 2 ? 2 : 1,
     x: run.x,
     y: run.y,
     vy: run.vy,

@@ -4,13 +4,17 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { t } from '@/core/i18n'
 import { ParticleLayer, rand } from '@/core/particles'
 import { createTouchGuard } from '@/core/touchGuard'
-import { drawScene, FIREFLY_AT, scaleOf, type SceneView } from './render'
+import { BIOMES, weightOf, type Biome } from './logic/biomes'
+import { drawScene, FIREFLY_AT, scaleOf, type SceneView } from './render/scene'
 
 /**
  * The field: a canvas with the grotto (drawn by the play view through `draw`) and a particle
  * layer on top. It fills the space it gets, up to an aspect of `MAX_ASPECT` (landscape). A wide
  * field shows more of the way ahead; a narrow (portrait) one centres the cave band with rock
  * above and below it (`scaleOf`).
+ *
+ * Behind the canvas lies the sky of every biome (CSS, composited for free); the one on screen
+ * is shown, two fade into each other at a border (opacity set only when it changes).
  *
  * Input: pressing anywhere on the field holds (`hold`), lifting the finger lets go
  * (`release`). A second finger is never input: it emits `multitouch` (the play view pauses).
@@ -29,6 +33,17 @@ let ctx: CanvasRenderingContext2D | null = null
 let layer: ParticleLayer | null = null
 let observer: ResizeObserver | null = null
 let lastView: Omit<SceneView, 'width' | 'height'> | null = null
+
+/**
+ * The sky layers (plain, not reactive: they are only written to). Their opacity is set here
+ * and in CSS only – a template binding would reset it on every re-render.
+ */
+const skies: Partial<Record<Biome, HTMLElement>> = {}
+const skyOpacity: Partial<Record<Biome, number>> = { grotto: 1 }
+
+function setSky(biome: Biome, el: unknown): void {
+  if (el instanceof HTMLElement) skies[biome] = el
+}
 
 /**
  * Pixel density of the canvas: up to 2, lowered once to `LOW_DPR` when frames come too slowly
@@ -70,7 +85,14 @@ function layout(): void {
 function draw(view: Omit<SceneView, 'width' | 'height'>): void {
   lastView = view
   if (!ctx || size.value.width === 0) return
-  drawScene(ctx, { ...view, width: size.value.width, height: size.value.height })
+  const blend = drawScene(ctx, { ...view, width: size.value.width, height: size.value.height })
+  for (const biome of BIOMES) {
+    const opacity = Math.round(weightOf(blend, biome) * 50) / 50
+    const el = skies[biome]
+    if (!el || (skyOpacity[biome] ?? 0) === opacity) continue
+    skyOpacity[biome] = opacity
+    el.style.opacity = String(opacity)
+  }
   // Moving average of the time between frames; gaps (pauses, a hidden tab) do not count.
   const now = performance.now()
   const gap = now - lastFrame
@@ -195,6 +217,13 @@ defineExpose({ draw, sparkle, burst })
       @pointerdown="onPointerDown"
       @contextmenu.prevent
     >
+      <div
+        v-for="biome in BIOMES"
+        :key="biome"
+        :ref="(el) => setSky(biome, el)"
+        :class="['flyer-field__sky', `flyer-field__sky--${biome}`]"
+        aria-hidden="true"
+      />
       <canvas ref="canvas" class="flyer-field__canvas" />
       <canvas ref="sparks" class="flyer-field__sparks" aria-hidden="true" />
       <div class="flyer-field__vignette" aria-hidden="true" />
@@ -233,6 +262,7 @@ defineExpose({ draw, sparkle, burst })
   touch-action: none;
 }
 
+.flyer-field__sky,
 .flyer-field__canvas,
 .flyer-field__sparks {
   position: absolute;
@@ -243,6 +273,51 @@ defineExpose({ draw, sparkle, burst })
 
 .flyer-field__sparks {
   pointer-events: none;
+}
+
+.flyer-field__sky {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The skies of the biomes: the grotto's is the field's own background (above). */
+.flyer-field__sky--grotto {
+  opacity: 1;
+  background: transparent;
+}
+
+.flyer-field__sky--cavern {
+  background:
+    radial-gradient(ellipse 45% 50% at 25% 30%, rgb(170 140 255 / 16%), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 75% 65%, rgb(255 160 220 / 10%), transparent 70%),
+    linear-gradient(#211a40, #171230 55%, #0e0b1f);
+}
+
+.flyer-field__sky--falls {
+  background:
+    radial-gradient(ellipse 40% 50% at 30% 40%, rgb(120 240 225 / 15%), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 80% 60%, rgb(150 220 255 / 10%), transparent 70%),
+    linear-gradient(#11393b, #0c2b2e 55%, #081d20);
+}
+
+.flyer-field__sky--ice {
+  background:
+    radial-gradient(ellipse 45% 50% at 30% 35%, rgb(220 245 255 / 18%), transparent 70%),
+    radial-gradient(ellipse 35% 40% at 75% 60%, rgb(160 220 255 / 14%), transparent 70%),
+    linear-gradient(#21456a, #193753 55%, #11263b);
+}
+
+.flyer-field__sky--lava {
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgb(255 110 40 / 28%), transparent 75%),
+    radial-gradient(ellipse 35% 40% at 20% 40%, rgb(255 150 80 / 8%), transparent 70%),
+    linear-gradient(#1d0d0c, #2a110c 55%, #3a160b);
+}
+
+.flyer-field__sky--forest {
+  background:
+    radial-gradient(ellipse 30% 35% at 78% 18%, rgb(220 240 255 / 16%), transparent 70%),
+    linear-gradient(#0a1830, #12294a 50%, #1a3b4a 80%, #1d4440);
 }
 
 .flyer-field__vignette {

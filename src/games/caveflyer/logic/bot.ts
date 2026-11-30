@@ -7,7 +7,7 @@
  * for the middle of the free corridor). The first sequence that survives the whole look-ahead
  * gives the next chunk's input.
  */
-import { caveAt } from './cave'
+import { corridorAt } from './cave'
 import { scrollSpeed, step, type FlyerRun } from './engine'
 
 const CHUNK = 5
@@ -16,7 +16,7 @@ const DEPTH = 16
 /** Where the controller aims: the middle of the corridor a little ahead. */
 function prefersHold(run: FlyerRun): boolean {
   const ahead = run.x + scrollSpeed(run.x, run.speed) * 0.3
-  const { top, bottom } = caveAt(run.seed, ahead, run.speed)
+  const { top, bottom } = corridorAt(run.seed, ahead, run.speed, run.world)
   const target = (top + bottom) / 2
   // y grows downwards: below the target (or falling fast) → hold.
   return run.y + run.vy * 0.22 > target

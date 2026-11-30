@@ -20,6 +20,7 @@ import type { PlayRouteProps } from '../routes'
 import FlyerField from './FlyerField.vue'
 import FlyerRules from './FlyerRules.vue'
 import type { Variant } from './index'
+import { biomeOf, biomesUpTo, stretchAt, type Biome } from './logic/biomes'
 import { distanceOf, newRun, step, type FlyerRun } from './logic/engine'
 import { chosenSpeed } from './speeds'
 import { clearRun, loadRun, recordBestSpeed, saveRun } from './store'
@@ -34,6 +35,8 @@ const CRASH_MS = 900
 /** Light trail: one point every few steps, this many points. */
 const TRAIL_EVERY = 3
 const TRAIL_LENGTH = 9
+/** The name of a new biome shows this long. */
+const BANNER_MS = 2800
 
 // ---------------------------------------------------------------------------
 // Run setup: a new flight (`?new=1`) or the saved one.
@@ -63,6 +66,27 @@ const taken = new Set<number>(initial?.taken ?? [])
 const field = ref<InstanceType<typeof FlyerField> | null>(null)
 
 // ---------------------------------------------------------------------------
+// Biomes: the name of a new one shows briefly (and is announced to screen readers).
+
+const biomeAtRun = (run: FlyerRun): Biome => biomeOf(run.seed, stretchAt(run.x, run.speed), run.speed, run.world)
+let stretch = initial ? stretchAt(initial.x, initial.speed) : 0
+let biome: Biome = initial ? biomeAtRun(initial) : 'grotto'
+const banner = ref<Biome | null>(null)
+let bannerTimer: ReturnType<typeof setTimeout> | undefined
+
+function trackBiome(run: FlyerRun): void {
+  const index = stretchAt(run.x, run.speed)
+  if (index === stretch) return
+  stretch = index
+  const next = biomeAtRun(run)
+  if (next === biome) return
+  biome = next
+  banner.value = next
+  clearTimeout(bannerTimer)
+  bannerTimer = setTimeout(() => (banner.value = null), BANNER_MS)
+}
+
+// ---------------------------------------------------------------------------
 // Persistence – on every pause and when leaving (not per step).
 
 function persist(): void {
@@ -84,6 +108,9 @@ interface FlightResult {
   metres: number
   drops: number
   newBest: boolean
+  /** Biomes seen (in the order of the first visit) and the last one. */
+  biomes: Biome[]
+  last: Biome
 }
 
 const result = ref<FlightResult | null>(null)
@@ -110,6 +137,7 @@ function advance(): boolean {
   if (outcome.run.ticks % TRAIL_EVERY === 0) {
     trail = [{ x: run.x, y: run.y }, ...trail].slice(0, TRAIL_LENGTH)
   }
+  trackBiome(outcome.run)
   const metres = distanceOf(outcome.run)
   if (outcome.run.score !== hud.value.score || outcome.run.drops !== hud.value.drops) {
     hud.value = { score: outcome.run.score, drops: outcome.run.drops, metres }
@@ -129,6 +157,7 @@ function draw(alpha: number): void {
   field.value?.draw({
     seed: now.seed,
     speed: now.speed,
+    world: now.world,
     x: lerp(before.x, now.x),
     y: lerp(before.y, now.y),
     vy: now.vy,
@@ -210,7 +239,16 @@ function finish(run: FlyerRun): void {
   const show = () => {
     crashing.value = false
     shaking.value = false
-    result.value = { score: run.score, best: bestScore.value, metres: distanceOf(run), drops: run.drops, newBest }
+    const reached = biomesUpTo(run.seed, run.x, run.speed, run.world)
+    result.value = {
+      score: run.score,
+      best: bestScore.value,
+      metres: distanceOf(run),
+      drops: run.drops,
+      newBest,
+      biomes: [...new Set(reached)],
+      last: reached[reached.length - 1] ?? 'grotto',
+    }
   }
   if (motionEnabled.value) {
     crashing.value = true
@@ -266,6 +304,9 @@ function reset(run: FlyerRun): void {
   taken.clear()
   hud.value = { score: run.score, drops: run.drops, metres: distanceOf(run) }
   speed.value = run.speed
+  stretch = stretchAt(run.x, run.speed)
+  biome = biomeAtRun(run)
+  banner.value = null
 }
 
 function startNew(): void {
@@ -333,6 +374,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(resultTimer)
+  clearTimeout(bannerTimer)
   cancelAnimationFrame(idleFrame)
   loop.pause()
   persist()
@@ -381,11 +423,17 @@ onBeforeUnmount(() => {
           <strong class="tabular">{{ formatNumber(bestScore) }}</strong>
         </span>
       </div>
+      <p v-if="banner" :key="banner" class="biome-banner" aria-hidden="true">
+        <span>{{ t(`caveflyer.biomes.${banner}`) }}</span>
+      </p>
       <p v-if="waiting && !crashing && result === null" class="field-note">
         <span>{{ hud.metres === 0 && hud.drops === 0 ? t('caveflyer.play.start') : t('caveflyer.play.resume') }}</span>
       </p>
     </FlyerField>
     <p class="hint muted">{{ t('caveflyer.play.hint') }}</p>
+    <p class="visually-hidden" aria-live="polite">
+      {{ banner ? t('caveflyer.play.entered', { biome: t(`caveflyer.biomes.${banner}`) }) : '' }}
+    </p>
   </main>
 
   <AppDialog :open="menuOpen" :title="t('caveflyer.pause.title')" @close="menuOpen = false">
@@ -418,7 +466,16 @@ onBeforeUnmount(() => {
     :badge="result?.newBest ? t('common.newBest') : undefined"
   >
     <template #actions>
-      <AppButton variant="primary" block @click="startNew">{{ t('caveflyer.result.playAgain') }}</AppButton>
+      <!-- One block (the dialog lays its first action across the full width). -->
+      <div>
+        <p v-if="result && result.biomes.length > 1" class="reached">
+          <span class="reached__dots" aria-hidden="true">
+            <span v-for="b in result.biomes" :key="b" class="reached__dot" :class="`reached__dot--${b}`" />
+          </span>
+          <span>{{ t('caveflyer.result.reached', { biome: t(`caveflyer.biomes.${result.last}`), n: result.biomes.length }) }}</span>
+        </p>
+        <AppButton variant="primary" block @click="startNew">{{ t('caveflyer.result.playAgain') }}</AppButton>
+      </div>
     </template>
   </ResultDialog>
   <AppDialog :open="showRules" :title="t('caveflyer.lobby.howToTitle')" @close="showRules = false">
@@ -550,6 +607,100 @@ onBeforeUnmount(() => {
   color: #fff6d6;
   font-weight: 700;
   text-align: center;
+}
+
+/* The name of a new biome, at the top of the field under the HUD; fades in and out. */
+.biome-banner {
+  position: absolute;
+  top: 18%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+  animation: banner 2.8s ease both;
+}
+
+.biome-banner span {
+  padding: 4px 16px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: rgb(4 10 18 / 62%);
+  color: #fff6d6;
+  font-size: var(--text-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 10px rgb(230 244 106 / 40%);
+}
+
+@keyframes banner {
+  0% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+
+  12%,
+  80% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+:root[data-motion='reduced'] .biome-banner {
+  animation: none;
+}
+
+.reached {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.reached__dots {
+  display: flex;
+  gap: 6px;
+}
+
+/* One dot per biome seen, in its colour (the text names the last one). */
+.reached__dot {
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgb(0 0 0 / 35%);
+  border-radius: 50%;
+}
+
+.reached__dot--grotto {
+  background: #5fa8d8;
+}
+
+.reached__dot--cavern {
+  background: #a98cf0;
+}
+
+.reached__dot--falls {
+  background: #4fc9b8;
+}
+
+.reached__dot--ice {
+  background: #d8efff;
+}
+
+.reached__dot--lava {
+  background: #f07a32;
+}
+
+.reached__dot--forest {
+  background: #6fbf6a;
 }
 
 .hint {
