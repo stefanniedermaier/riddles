@@ -42,6 +42,12 @@ const sections: { title: MessageKey; text: MessageKey }[] = [
       </a>
     </section>
 
+    <!-- Art. 21(4) GDPR: the right to object is presented clearly and separately. -->
+    <section class="card objection" aria-labelledby="privacy-objection">
+      <h2 id="privacy-objection">{{ t('privacy.objectionTitle') }}</h2>
+      <p>{{ t('privacy.objection') }}</p>
+    </section>
+
     <section class="block">
       <h2 class="section-title">{{ t('privacy.contactTitle') }}</h2>
       <p>{{ t('privacy.contact') }}</p>
@@ -76,6 +82,22 @@ const sections: { title: MessageKey; text: MessageKey }[] = [
 
 .summary p {
   margin-top: var(--space-1);
+}
+
+.objection {
+  padding: var(--space-4);
+  border: 2px solid var(--color-text);
+  border-radius: 0;
+}
+
+.objection h2 {
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.objection p {
+  margin-top: var(--space-1);
+  line-height: 1.55;
 }
 
 .block p {
