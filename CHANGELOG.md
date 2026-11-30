@@ -91,8 +91,8 @@ boards with garden obstacles; a choice of controls in Bubbles; *What's new* afte
 - Dependencies: Vue 3.5.46, knip 6.48.0, npm-run-all2 9.1.0, CodeQL Action 4.39.4, zizmor
   1.33.1 (Dependabot).
 - CI: `npm audit signatures` retries a registry fetch error (the attestation endpoint
-  sometimes answers "OK" instead of JSON) up to twice; a signature that does not verify still
-  fails at once.
+  sometimes answers "OK" instead of JSON, at times for minutes) up to four times with growing
+  pauses (about 5 minutes in all); a signature that does not verify still fails at once.
 
 ### Fixed
 

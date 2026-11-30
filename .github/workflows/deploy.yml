@@ -188,7 +188,7 @@ jobs:
   supply-chain:
     name: Supply chain
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15 # up to ~5 minutes of pauses when the registry misbehaves
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -211,18 +211,19 @@ jobs:
 
       # Verifies npm registry signatures and Sigstore provenance attestations. The registry's
       # attestation endpoint now and then answers with a broken response (e.g. "OK" instead of
-      # JSON for a fresh release): such fetch errors are retried twice. A signature or
-      # attestation that does not verify fails at once – it is never retried.
+      # JSON for a fresh release), sometimes for minutes: such fetch errors are retried up to
+      # four times with growing pauses (about 5 minutes in all). A signature or attestation
+      # that does not verify fails at once – it is never retried.
       - name: Verify registry signatures
         run: |
           set -o pipefail
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             if npm audit signatures 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then exit 0; fi
             if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download' "$RUNNER_TEMP/signatures.log"; then
               exit 1
             fi
-            echo "::warning::npm audit signatures: registry fetch error (attempt $attempt of 3)"
-            sleep $((attempt * 15))
+            echo "::warning::npm audit signatures: registry fetch error (attempt $attempt of 5)"
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
           done
           exit 1
 
