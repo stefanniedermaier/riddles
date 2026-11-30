@@ -8,7 +8,7 @@ Act (CRA). For reporting a vulnerability see [SECURITY.md](../SECURITY.md).
 
 | Aspect            | Riddles                                                                       |
 | ----------------- | ----------------------------------------------------------------------------- |
-| What it is        | Static PWA (HTML/JS/CSS) with three offline puzzle games                       |
+| What it is        | Static PWA (HTML/JS/CSS) with 19 offline puzzle, card and arcade games          |
 | Backend           | none – no server-side code, no API, no accounts                                |
 | Network           | only GitHub Pages (initial download, update checks); no third-party requests  |
 | Data              | settings, saved games and statistics in `localStorage` on the device only     |
@@ -21,10 +21,13 @@ Relevant threats and mitigations:
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Malicious/compromised npm package in the build      | lockfile from registry only with sha512, `npm ci --ignore-scripts`, registry signature + provenance check, `npm audit`, dependency review, Dependabot with cooldown, `min-release-age` |
 | Compromised GitHub Action / CI token misuse         | actions pinned to commit SHAs, only GitHub-owned actions allowed, read-only default token, no persisted credentials, no caches in release builds, workflows audited by actionlint/zizmor, CI tools pinned with checksums |
-| Tampered deployment                                 | deploy only from signed release tags on `main` after all checks; signed build-provenance and SBOM attestations |
+| Tampered deployment                                 | deploy only from signed release tags on `main` after all checks; signed build-provenance and SBOM attestations, created in a tag-only job (the job that runs pull-request code has a read-only token) |
 | Unreviewed or forged changes on `main`              | branch ruleset: pull request required, required status checks, signed commits, linear history, no force-push/deletion |
 | Cross-site scripting / injected scripts             | Vue template escaping, no `v-html`, no `eval`; strict Content-Security-Policy (`script-src 'self'` + hash, `object-src 'none'`, `base-uri 'self'`) |
-| Malicious backup file on import                     | JSON parse only (no code), format/app-id validation, values only written to own `riddles:*` keys, explicit confirmation |
+| Malicious backup file on import                     | size limit (5 MB, checked before reading), JSON parse only (no code), format/app-id validation, data must be an object with safe key names, values only written to own `riddles:*` keys and validated field by field when read, all-or-nothing import with rollback, explicit confirmation |
+| Clickjacking (the app inside another site's frame)  | GitHub Pages cannot send `X-Frame-Options`/`frame-ancestors` (ignored in `<meta>`), so the app checks `window.top` itself and, when framed, does not start but shows a link to open it in its own window (`src/core/framing.ts`, no inline script) |
+| Other sites on the same origin                      | see *Known limitations* below                                                                   |
+| Hostile link starting a new game                    | `?new=` links opened from outside lead to the lobby; a saved game is never discarded without a tap in the app |
 | Leaking data to third parties                       | no third-party resources, `connect-src 'self'`, `Referrer-Policy: no-referrer`                  |
 | Secrets in the repository                           | none needed; GitHub secret scanning with push protection; gitleaks over the full history in CI  |
 
@@ -38,8 +41,28 @@ Relevant threats and mitigations:
   axe); weekly scheduled re-check of `main`.
 - Dependencies: few runtime dependencies (Vue, Vue Router); runtime licenses restricted to
   permissive ones; weekly Dependabot updates.
-- Secure defaults in the app: no permissions requested, works offline, data stays local,
-  reduced attack surface (no backend, no forms, no external links except the source code).
+- Secure defaults in the app: no permission prompts at start-up (persistent storage is
+  requested only after the first finished game of a session or a backup export – Firefox may
+  then ask; declining changes nothing), no orientation lock, works offline, data stays local,
+  reduced attack surface (no backend, no forms; the only external links are the source code,
+  GitHub's privacy statement and the bundled `licenses.txt`).
+
+### Known limitations and accepted risks
+
+- **Shared origin.** All GitHub Pages sites of the account are served from the same origin
+  `https://stefanniedermaier.github.io`, and `localStorage`, the service worker scope checks
+  and the CSP `'self'` work per origin. Script running on any other Pages site of the account
+  could read or change Riddles' local data. Mitigation today: no other Pages site of the
+  account loads third-party scripts, and the data held is non-sensitive game state. The
+  recommended fix is an own (sub)domain for Riddles, which gives it an origin of its own.
+- **Tag signature, not signer identity.** The release check (`deploy.yml`, job *Release
+  check*) requires the tag's signature to be *valid* for GitHub (`verification.verified`); it
+  does not pin which key or person signed it. Any account with push rights and a verified key
+  could sign a release tag. With a single maintainer (the only account with push rights, tags
+  protected by a ruleset) this is accepted; with more maintainers the check should compare the
+  signer against an allow-list.
+- **No HTTP security headers.** GitHub Pages cannot send headers; the CSP is a `<meta>` tag
+  (without `frame-ancestors`, see the framebuster above).
 
 ## 3. SBOM and build provenance
 
@@ -121,7 +144,7 @@ good practice:
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | I.1 Appropriate level of cybersecurity based on risk                    | threat model §1; minimal architecture without backend                        |
 | I.2(a) No known exploitable vulnerabilities on release                  | `npm audit` gates, dependency review, CodeQL; deploy blocked otherwise       |
-| I.2(b) Secure by default configuration                                  | no permissions, no network beyond self, strict CSP, local data only          |
+| I.2(b) Secure by default configuration                                  | no permission prompts at start (persistent storage only after a user action), no network beyond self, strict CSP, local data only |
 | I.2(c) Security updates, automatic where possible                       | service worker update banner; Dependabot security updates                    |
 | I.2(d) Protection against unauthorised access                           | no accounts or remote interfaces; repository and deployment protected (§4)   |
 | I.2(e) Confidentiality of data                                          | data never leaves the device; HTTPS only                                     |
@@ -130,7 +153,7 @@ good practice:
 | I.2(h) Availability / resilience                                        | fully offline-capable after first load                                      |
 | I.2(i) Minimise impact on other services                                | no requests to third parties                                                 |
 | I.2(j) Limit attack surfaces                                            | static site, few dependencies, no `eval`/`v-html`, no inline scripts except one hashed |
-| I.2(k) Reduce impact of incidents (exploitation mitigation)             | CSP, origin isolation of the PWA                                             |
+| I.2(k) Reduce impact of incidents (exploitation mitigation)             | CSP, framebuster; origin shared with other Pages sites of the account (see known limitations) |
 | I.2(l) Security monitoring / logging                                    | not applicable client-side (no backend); CI and alert logs on GitHub         |
 | I.2(m) Secure removal of data                                           | *Settings → Delete all data*; uninstall clears storage                       |
 | II.1 Identify and document components (SBOM)                            | CycloneDX SBOM per deployment + attestation (§3)                             |
