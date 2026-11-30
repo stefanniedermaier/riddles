@@ -31,8 +31,11 @@ const MAX_RISE = 6.5
 export const MAX_VY = Math.max(MAX_FALL, MAX_RISE)
 /** Points per glow drop (plus one per metre). */
 export const DROP_POINTS = 10
-/** Dark flight: a glow drop widens the light for this long (s). */
-export const GLOW_TIME = 4
+/**
+ * Dark flight: a glow drop widens the light for this long (s); the light shrinks back steadily
+ * over that time, so the grotto gets dark again soon after an arc of drops.
+ */
+export const GLOW_TIME = 2
 
 // ---------------------------------------------------------------------------
 // State

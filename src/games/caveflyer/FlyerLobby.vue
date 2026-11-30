@@ -4,16 +4,15 @@ import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
+import GameSettingsButton from '@/components/GameSettingsButton.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import RulesCard from '@/components/RulesCard.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { useChallengeVariant } from '@/core/share'
 import { getVariantStats } from '@/core/stats'
 import FlyerRules from './FlyerRules.vue'
 import { VARIANTS, type Variant } from './index'
-import { chosenSpeed, speedOptions } from './speeds'
 import { bestSpeeds, loadRun } from './store'
 
 const router = useRouter()
@@ -63,16 +62,16 @@ function select(id: string): void {
 </script>
 
 <template>
-  <AppBar :title="t('caveflyer.name')" back-to="/" />
+  <AppBar :title="t('caveflyer.name')" back-to="/">
+    <template #actions>
+      <GameSettingsButton game="caveflyer" />
+    </template>
+  </AppBar>
   <main class="page lobby" style="--lobby-accent: var(--game-caveflyer)" :class="{ 'lobby--played': hasPlayed }">
     <LobbyHero game="caveflyer" />
     <RulesCard class="intro" :title="t('caveflyer.lobby.howToTitle')" accent="var(--game-caveflyer)">
       <FlyerRules />
     </RulesCard>
-    <section class="card speed">
-      <span class="speed__label">{{ t('caveflyer.lobby.speed') }}</span>
-      <SegmentedControl v-model="chosenSpeed" :options="speedOptions" :label="t('caveflyer.lobby.speed')" />
-    </section>
     <ChoiceList class="variants" :items="items" :highlight="challenge" @select="select" />
   </main>
 </template>
@@ -87,17 +86,5 @@ function select(id: string): void {
 /* Returning players: the mode first, instructions at the bottom. */
 .lobby--played .intro {
   order: 2;
-}
-
-.speed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
-.speed__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 </style>

@@ -12,16 +12,18 @@ import { COLOR_KEYS, ORB_COLORS } from './colors'
 import { BOARD_HEIGHT, CELLS, centre, COLS, DANGER_Y, isCell, SHOOTER_X, SHOOTER_Y, type Parity, type Point } from './logic/grid'
 import { angleTowards, trace } from './logic/trace'
 import { BOMB, EMPTY, isColor, RAINBOW, STONE, type Shot } from './logic/types'
-import type { AimLine } from './settings'
+import type { AimLine, Controls } from './settings'
 
 /**
  * The field as a holo panel: energy orbs in their hex grid, glowing side walls (the bounce
  * rails), a laser at the danger line and a turret with the current orb in its chamber and the
  * next one in a pod beside it.
  *
- * Input: like a slingshot – press anywhere on the field and pull down to aim; the shot goes
- * the opposite way of the pull, the turret turns and a laser sight shows the real flight (the
- * same `trace` as the shot). Let go to shoot. Pushing back up above the press point cancels.
+ * Input (`controls`): `below` – like a slingshot, press anywhere on the field and pull down to
+ * aim; the shot goes the opposite way of the pull, and pushing back up above the press point
+ * cancels. `above` – touch the field above the turret: the shot goes towards the finger, and
+ * moving the finger down to the turret cancels. Either way the turret turns, a laser sight
+ * shows the real flight (the same `trace` as the shot) and letting go shoots.
  * The pod on the right is a button: tap it to swap. The slot on the left holds a bubble for
  * later: tap it to put the current bubble aside, or to take the held one back.
  *
@@ -59,6 +61,8 @@ const props = defineProps<{
   held: Shot | null
   symbols: boolean
   aimMode: AimLine
+  /** How a touch aims (default `below`, the slingshot). */
+  controls?: Controls
   /** Show the aim line without dragging (keyboard aiming). */
   showAim: boolean
   /** No aiming or shooting (shot in flight, paused, game over). */
@@ -164,9 +168,18 @@ let start: Point | null = null
 /** Not pulled down (or pushed back up above the start): let go there to cancel. */
 const cancelling = ref(false)
 
+/** `above`: a finger this close above the turret (or below it) cancels (board units). */
+const ABOVE_CANCEL = 0.6
+
 function track(event: PointerEvent): void {
   const point = boardPoint(event)
   if (!point || !start) return
+  if (props.controls === 'above') {
+    // Point at the target: aim towards the finger.
+    cancelling.value = point.y > SHOOTER_Y - ABOVE_CANCEL
+    if (!cancelling.value) angle.value = angleTowards(point)
+    return
+  }
   const dx = point.x - start.x
   const dy = point.y - start.y
   cancelling.value = dy < PULL
@@ -193,6 +206,8 @@ function onPointerDown(event: PointerEvent): void {
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', onPointerCancel)
+  // Pointing above: the touch itself already aims (a tap shoots right there).
+  if (props.controls === 'above') track(event)
 }
 
 function onPointerMove(event: PointerEvent): void {

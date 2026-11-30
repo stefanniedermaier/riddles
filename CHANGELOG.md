@@ -6,6 +6,45 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Bubbles – choice of controls** (*Settings → Bubbles → Aiming*): *Pull down* is the
+  slingshot as before (press, pull down, the bubble flies the opposite way); *Point above*
+  aims where the finger touches the field above the turret – a tap shoots right there,
+  sliding down to the turret cancels. Rules and the hint below the field follow the choice.
+
+- **What's new after an update:** once the app has updated, a dialog lists the new
+  features of every version since the one that was running before (in English and German).
+  It shows once per update – not on a fresh install – and can be opened again under
+  *Settings → What's new*. The player-facing notes live in `src/core/releaseNotes.ts`;
+  `npm run release:check` and a test require an entry for every released version.
+
+### Changed
+
+- **Bubbles Endless:** a new row also comes in when the field is almost empty (fewer than
+  five bubbles left), and clearing the field brings in a single new row instead of six.
+- **Cave Flyer – Dark flight:** a glow drop's wider light lasts 2 instead of 4 seconds and
+  shrinks steadily over that time, so the grotto gets dark again soon. The firefly's lantern
+  blazes white right after a drop and dims as the light runs out.
+- **Bubbles lobby:** a *Continue* button for the running game played last (like Blocks), and
+  the levels entry reads just "Level 12" instead of "Levels · Level 12".
+- **Snake, Bubbles, Cave Flyer:** the speed is chosen in the game settings only (gear button
+  in the lobby's top bar, now also in Snake and Cave Flyer), no longer in the lobby.
+
+### Security
+
+- Dependencies: Vue 3.5.46, knip 6.48.0, npm-run-all2 9.1.0, CodeQL Action 4.39.4, zizmor
+  1.33.1 (Dependabot).
+- CI: `npm audit signatures` retries a registry fetch error (the attestation endpoint
+  sometimes answers "OK" instead of JSON) up to twice; a signature that does not verify still
+  fails at once.
+
+### Fixed
+
+- **Bubbles on narrow phones** (e.g. Galaxy S21 FE): the page could be scrolled in every
+  direction. The particle layer reaches 40 px past the board and widened the page, so the
+  browser zoomed out; the app now cuts off anything wider than the screen.
+
 ## [0.17.0] – 2026-11-29
 
 Cave Flyer gets the Dark flight, spiders, spider webs on threads and wind currents, a gentler

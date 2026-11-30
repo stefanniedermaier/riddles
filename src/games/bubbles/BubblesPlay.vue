@@ -39,7 +39,7 @@ import { BOARD_HEIGHT, centre, COLS, LIMIT, type Parity } from './logic/grid'
 import { getLevel } from './logic/levels'
 import { clampAngle } from './logic/trace'
 import { BOMB } from './logic/types'
-import { chosenAimLine, chosenSpeed } from './options'
+import { chosenAimLine, chosenControls, chosenSpeed } from './options'
 import { bubblesSettings } from './settings'
 import { clearRun, levelProgress, loadRun, recordBestSpeed, recordLevelWin, saveRun } from './store'
 import { useCeilingClock } from './useCeilingClock'
@@ -567,6 +567,7 @@ onBeforeUnmount(() => {
         :held="run.held"
         :symbols="bubblesSettings.symbols"
         :aim-mode="chosenAimLine"
+        :controls="chosenControls"
         :show-aim="keyboardAim"
         :locked="locked"
         :flight="flight"
@@ -596,7 +597,7 @@ onBeforeUnmount(() => {
       </Transition>
     </div>
 
-    <p class="hint bx-panel">{{ t('bubbles.play.hint') }} · {{ t('bubbles.play.keys') }}</p>
+    <p class="hint bx-panel">{{ t(`bubbles.play.hint.${chosenControls}`) }} · {{ t('bubbles.play.keys') }}</p>
     <p class="visually-hidden" aria-live="polite">{{ summary }}</p>
   </main>
 

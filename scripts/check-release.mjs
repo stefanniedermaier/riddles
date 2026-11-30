@@ -5,6 +5,7 @@
  * 1. The tag has the form vMAJOR.MINOR.PATCH (optionally -prerelease).
  * 2. It matches the version in package.json and package-lock.json.
  * 3. CHANGELOG.md has a section "## [MAJOR.MINOR.PATCH]" with content.
+ * 4. src/core/releaseNotes.ts has an entry for the version (the in-app *What's new* dialog).
  *
  * Usage:
  *   node scripts/check-release.mjs v1.2.3            # check a tag name
@@ -48,6 +49,11 @@ function changelogSection(changelog, wanted) {
 const notes = match ? changelogSection(read('CHANGELOG.md'), version) : null
 if (match && !notes) errors.push(`CHANGELOG.md has no (non-empty) section "## [${version}]"`)
 
+const { releaseNotes } = await import('../src/core/releaseNotes.ts')
+if (match && !releaseNotes.some((note) => note.version === version)) {
+  errors.push(`src/core/releaseNotes.ts has no entry for ${version} (the in-app "What's new" dialog)`)
+}
+
 if (errors.length > 0) {
   console.error(`✖ Release check failed for ${tag}:`)
   for (const error of errors) console.error(`  - ${error}`)
@@ -55,4 +61,4 @@ if (errors.length > 0) {
 }
 
 if (printNotes) console.log(notes)
-else console.log(`✔ ${tag} matches package.json, package-lock.json and CHANGELOG.md`)
+else console.log(`✔ ${tag} matches package.json, package-lock.json, CHANGELOG.md and the release notes`)

@@ -79,7 +79,12 @@ test('page changes move focus to the heading and set the title', async ({ page }
 
 test('Snake: the calm speed moves one step per key, saves, resumes and ends at the wall', async ({ page }) => {
   await page.goto('./snake/')
-  await page.getByRole('radio', { name: 'Calm' }).click()
+  // The speed lives in the game settings (gear button in the lobby's top bar).
+  await page.getByRole('button', { name: 'Snake settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Snake settings' })
+  await settings.getByRole('radio', { name: 'Calm' }).click()
+  await settings.getByRole('button', { name: 'Close' }).click()
+  await expect(settings).toBeHidden()
   await page.getByRole('button', { name: /^Classic/ }).click()
   await expect(page.locator('.snake-board')).toBeVisible()
   await expectAccessible(page)
