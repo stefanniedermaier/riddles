@@ -31,6 +31,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Snake, Bubbles, Cave Flyer:** the speed is chosen in the game settings only (gear button
   in the lobby's top bar, now also in Snake and Cave Flyer), no longer in the lobby.
 
+### Security
+
+- Dependencies: Vue 3.5.46, knip 6.48.0, npm-run-all2 9.1.0, CodeQL Action 4.39.4, zizmor
+  1.33.1 (Dependabot).
+- CI: `npm audit signatures` retries a registry fetch error (the attestation endpoint
+  sometimes answers "OK" instead of JSON) up to twice; a signature that does not verify still
+  fails at once.
+
 ### Fixed
 
 - **Bubbles on narrow phones** (e.g. Galaxy S21 FE): the page could be scrolled in every
