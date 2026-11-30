@@ -20,6 +20,13 @@ engine: [cards.md](cards.md)). Deals are our own seeded shuffles – no deal num
 
 +10 to a foundation · −1 per move. Plus the common rules.
 
+## Shared deals & daily deal
+
+A won deal can be shared as a link to the same deal; the **daily deal** is *4 free cells*
+(generator version 1). Its daily toggle: **Daily puzzle on the home screen** (*Settings → Game
+settings → FreeCell*, or the settings button in the game's menu). See
+[cards.md](cards.md#shared-deals-and-the-daily-deal).
+
 ## Storage
 
 `freecell:current:v1`, `freecell:pool:v1`, `freecell:settings`.

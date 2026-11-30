@@ -47,8 +47,9 @@ Revealing a mine shows all mines (wrong flags crossed out) and a dialog:
 There is no general undo: revealed cells are information, taking them back would make the
 puzzle trivial.
 
-Settings (Settings → Mines): **Long press for the other action** (on), **Tap a number to
-reveal around it** (on), **Show wrong flags right away** (off).
+Settings (*Settings → Game settings → Mines*, or the settings button in the game's menu):
+**Long press for the other action** (on), **Tap a number to reveal around it** (on), **Show
+wrong flags right away** (off).
 
 ## Difficulties
 
@@ -92,6 +93,18 @@ Hints use the same function on the player's board (correct flags count as known 
 
 Deterministic per seed, runs in a worker behind a puzzle pool. Generation takes a few ms for
 Easy/Medium, ≈ 80 ms for Hard and ≈ 350 ms for Expert (desktop, Node).
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Mines*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. The start
+cell is part of the puzzle, so a shared board opens at the same place. Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage
 

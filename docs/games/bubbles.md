@@ -20,7 +20,8 @@ each won level and the level to play next (`bubbles:progress:v1`). Levels give n
 
 ### Speeds (time mode)
 
-A setting (lobby and *Settings → Bubbles*); a run keeps the speed it was started with.
+A setting (*Settings → Game settings → Bubbles*, or the settings button in the game's menu); a
+run keeps the speed it was started with.
 
 | Speed  | Ceiling drop at the start → fastest |
 | ------ | ----------------------------------- |

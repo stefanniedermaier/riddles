@@ -8,7 +8,7 @@ Pages, and all state lives in the browser's `localStorage`.
 ┌──────────────────────────────── Browser ────────────────────────────────┐
 │                                                                         │
 │  App shell (src/App.vue, router.ts, views/)                             │
-│    ├─ Home · Settings · Statistics                                      │
+│    ├─ Home · Settings · Statistics · Privacy · Imprint                  │
 │    └─ Game routes ── src/games/<id>/routes.ts (lazy-loaded chunks)      │
 │                                                                         │
 │  Games (src/games/<id>/)                                                │
@@ -16,8 +16,11 @@ Pages, and all state lives in the browser's `localStorage`.
 │    ├─ logic/           pure TypeScript: rules, generators, solvers      │
 │    └─ *.worker.ts      generator running in a Web Worker                │
 │                                                                         │
-│  Core (src/core/)  rng · storage · settings · i18n · theme · stats      │
-│                    timer · worker RPC · puzzle pool · toast · format    │
+│  Core (src/core/)  game state: rng · storage · settings · stats · pool  │
+│                      · worker RPC · timer · save slots · history        │
+│                    sharing & daily: seeded · daily · share · records    │
+│                    UI & focus · effects · platform (i18n, theme, PWA)   │
+│                    cards/: shared engine of the card games              │
 │                                                                         │
 │  localStorage  "riddles:*"          Service worker (Workbox precache)   │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -32,7 +35,7 @@ Pages, and all state lives in the browser's `localStorage`.
 | `src/router.ts`         | Core routes + routes contributed by the games (history mode, see *Addresses*) |
 | `src/core/`             | Framework-light building blocks shared by all games             |
 | `src/components/`       | Shared UI components (app bar, buttons, dialogs, icons …)       |
-| `src/views/`            | Home, settings, statistics, not-found                           |
+| `src/views/`            | Home, settings, statistics, privacy, imprint, not-found         |
 | `src/i18n/`             | Shell texts (`en.ts`, `de.ts`) and the merged message catalogue |
 | `src/games/`            | One folder per game + `modules.ts` (the list) + `registry.ts`   |
 | `src/styles/`           | Design tokens (CSS custom properties) and base styles           |
@@ -41,19 +44,86 @@ Pages, and all state lives in the browser's `localStorage`.
 
 ## Core modules
 
-| Module            | Responsibility                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------- |
-| `rng.ts`          | Seeded PRNG (mulberry32). `createRng(seed)`, serialisable state, `hashSeed(...)` to derive seeds.    |
-| `storage.ts`      | Prefixed JSON storage, `usePersistentRef`, export/import of all data, persistent-storage request.   |
-| `settings.ts`     | Global settings (language, theme, motion) and `useGameSettings()` for per-game options.             |
-| `i18n.ts`         | Typed `t(key, params)`; locale from settings, page or device language; loads only that language's texts; keeps `<html lang>` in sync. |
-| `theme.ts`        | Resolves light/dark and reduced motion; sets `data-theme` / `data-motion` and the theme-color meta. |
-| `stats.ts`        | Started/finished counters, best and total times, best scores per game and variant.                  |
-| `timer.ts`        | `useStopwatch` / `useCountdown`, automatically paused while the app is hidden.                      |
-| `worker.ts`       | Promise-based Web Worker RPC with main-thread fallback.                                             |
-| `pool.ts`         | Keeps one pre-generated puzzle per difficulty so new games start instantly.                         |
-| `toast.ts`        | Short non-blocking notifications.                                                                   |
-| `format.ts`       | Durations, numbers and dates, locale-aware.                                                         |
+One line per module, from its header comment. Grouped by purpose:
+
+**Game state**
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `rng.ts`             | Seeded PRNG (mulberry32). `createRng(seed)`, serialisable state, `hashSeed(...)` to derive seeds. |
+| `storage.ts`         | Prefixed, fault-tolerant JSON storage, `usePersistentRef`, export/import of all data, persistent-storage request. |
+| `settings.ts`        | Global settings (language, theme, motion) and `useGameSettings()` for per-game options.          |
+| `migrations.ts`      | One-off, idempotent migrations of stored data at start-up; games add steps via `GameDescriptor.migrate`. |
+| `saveSlot.ts`        | A storage slot for one running game: key and validation in one place (home, lobby, play view).   |
+| `stats.ts`           | Started/finished counters, best and total times, best scores per game and variant; days played.  |
+| `pool.ts`            | Keeps one pre-generated puzzle per difficulty so new games start instantly.                      |
+| `worker.ts`          | Promise-based Web Worker RPC with main-thread fallback.                                          |
+| `timer.ts`           | `useStopwatch` / `useCountdown`, automatically paused while the app is hidden.                   |
+| `history.ts`         | Undo history for cell boards (only the changed cells per step, small enough to persist).         |
+| `usePuzzleSession.ts`| The life cycle of a puzzle game's play view: new / resume / shared seed, saving, timer, win, daily result.         |
+| `grid.ts`, `bits.ts` | Square-grid helpers (rows, columns, neighbours) and bit helpers for candidate masks.             |
+| `guards.ts`          | Small type guards for validating persisted data.                                                 |
+| `check.ts`           | Toast text after *Check*: no mistakes, one or several.                                           |
+
+**Sharing and the daily puzzle**
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `seeded.ts`          | Shared puzzles: seeds in links (base 36) with the generator version, the origin of the running puzzle. |
+| `daily.ts`           | The daily puzzle: seed from the local date, results and streaks, the home screen's row.          |
+| `share.ts`           | Sharing the app link and a result as a challenge link (Web Share API or clipboard).              |
+| `useResultShare.ts`  | Sharing a result with text, challenge link and image (result dialog, lobby's daily card).        |
+| `records.ts`         | Personal records of a game (best time / high score per variant) from the statistics.             |
+| `useRecordsShare.ts` | Sharing the personal records as an image in the game's look.                                     |
+| `shareImage.ts`      | Renders the 1080 × 1080 result / records image in the game's look.                               |
+| `resultThemes.ts`    | The look of a game's result (dialog and image): colours, scene and motif tile per game.          |
+
+**UI and focus**
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `dialogs.ts`         | Stack of open modal dialogs: Escape closes the topmost, focus trap, page `inert` behind.               |
+| `routeFocus.ts`      | After a route change: focus the new page's heading and set the document title.                   |
+| `rovingFocus.ts`     | Arrow-key navigation for radio groups and tab lists (roving tabindex).                           |
+| `navigation.ts`      | Returns to a target route without piling up history entries.                                     |
+| `dragScroll.ts`      | Horizontal strips usable with a mouse (wheel scrolls sideways, drag to scroll).                  |
+| `touchGuard.ts`      | Counts fingers on a board, so a two-finger gesture (pinch to zoom) never counts as a move.       |
+| `gameAccent.ts`      | The app's accent colour follows the game while its lobby or play view is shown.                  |
+| `toast.ts`           | Short non-blocking notifications (rendered by `ToastHost.vue`).                                  |
+| `format.ts`          | Durations, numbers and dates, locale-aware.                                                      |
+
+**Effects**
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `particles.ts`       | A tiny 2D particle system on a `<canvas>`: juice drops, sparks, stars, confetti.                 |
+| `ripple.ts`          | Material ripple for the app's UI controls (one delegated listener).                              |
+| `stillness.ts`       | "Still" mode (`<html data-still>`) that pauses decorative endless animations while a dialog is open or the player is idle. |
+| `svgDefs.ts`         | Shared SVG gradients defined once in the document and referenced by id.                          |
+
+**Platform**
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `i18n.ts`            | Typed `t(key, params)`; locale from settings, page or device language; loads only that language's texts; keeps `<html lang>` in sync. |
+| `theme.ts`           | Resolves light/dark and reduced motion; sets `data-theme` / `data-motion` and the theme-color meta. |
+| `orientation.ts`     | Screen orientation: portrait at start-up where locking is allowed; card games allow any.           |
+| `install.ts`         | *Install app*: keeps `beforeinstallprompt` (Chromium), instructions elsewhere (iOS).             |
+| `update.ts`          | App updates via the service worker (prompt strategy, *Check for updates*).                       |
+| `whatsNew.ts`        | Remembers the last seen version and lists the release notes since then.                         |
+| `releaseNotes.ts`    | Player-facing release notes per version, newest first.                                          |
+| `site.ts`            | The public structure of the site: base path, language prefix, links of older versions.           |
+| `pageMeta.ts`        | Keeps title, description, canonical and `hreflang` in step while navigating.                     |
+| `legal.ts`           | Provider details shown in the privacy notice and the imprint.                                    |
+
+**Card games** (`core/cards/`, see [cards.md](games/cards.md))
+
+| Module               | Responsibility                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `cards/cards.ts`     | Playing cards: decks, seeded shuffle, compact pile slots (face up / face down).                  |
+| `cards/game.ts`      | The `CardRules` contract: a game is a pure state machine `deal → apply(move)`; save key, replay, points. |
+| `cards/solver.ts`    | Generic patience solver: depth-first search with transposition table and node budget.           |
+| `cards/worker.ts`    | Worker requests of all card games: a solvable deal, a solution from the current position.       |
 
 ## How a game plugs in
 
@@ -89,7 +159,14 @@ games/<id>/module.ts ──▶ games/modules.ts ──┬─▶ GameId type
 ```
 
 The home screen, statistics and settings views are generated from the registry – they
-contain no game-specific code. Message keys stay fully typed (`t('sudoku.name')`), and
+contain no game-specific code. A game's settings are rendered by
+`components/GameSettingsPanel.vue`: the game's own panel (`settingsComponent` in the
+descriptor) followed by the options every game shares – today the *Daily puzzle on the home
+screen* toggle for games with `seeded`. `games/settingsPanels.ts` loads the panel
+(`ownSettingsPanelOf`) and decides whether a game has settings at all (`hasSettings`: an own
+panel or `seeded`); the settings view (*Settings → Game settings*) and the settings button in
+each lobby (`GameSettingsButton.vue`) both use it, so Pipes shows a settings button although it
+has no options of its own. Message keys stay fully typed (`t('sudoku.name')`), and
 `defineGame` rejects German texts whose keys differ from the English ones. The text
 catalogue is built on first use, because game descriptors import `t` (building it while
 the modules load would be an import cycle). `src/games/__tests__/modules.test.ts` checks
@@ -142,8 +219,10 @@ puzzle and the play route of a given puzzle.
   keeps the best of the day, both with the puzzle's seed – for card games the final deal – so
   the lobby's daily card can still share it later); streaks for the statistics view; the home
   screen lists the games whose daily is still open, the longest current streak first, without
-  the games whose daily is switched off in their settings (`daily:home:v1`). Card games grow the daily seed into a solvable deal with
-  their solver (`dealFrom`), deterministically, so everyone gets the same deal.
+  the games whose daily is switched off in their settings (`daily:home:v1`; the toggle is added
+  to every seeded game's settings by `GameSettingsPanel.vue`). Card games grow the daily seed
+  into a solvable deal with their solver (`dealFrom`), deterministically, so everyone gets the
+  same deal.
 - **Sharing** (`core/useResultShare.ts`): text, challenge link and result image, used by the
   result dialog and the lobby's daily card. **Personal records** (`core/records.ts`: best time /
   high score per variant from the statistics) are shared as an image in the game's look – the
@@ -163,11 +242,17 @@ incompatible format change instead of crashing the app.
 | ---------------------------- | ------------------------------------------- |
 | `settings`                   | Language, theme, motion                     |
 | `stats:v1`                   | Statistics of all games                     |
+| `activity:v1`                | Days with at least one game (streaks in the statistics, at most 400 days) |
 | `gameLayout:v1`              | Order of the games and hidden games         |
+| `daily:v1`                   | Daily puzzle results per game and day (with seed and generator version) |
+| `daily:home:v1`              | Games whose daily is not listed on the home screen |
+| `shared:origin:v1`           | Origin of the puzzle being played (friend's result, daily date, Cave Flyer speed), matched by seed |
+| `app:seenVersion`            | Last app version the player saw (*What's new*) |
 | `<game>:settings`            | Game-specific options                       |
 | `sudoku:current:v1`          | Running Sudoku game                         |
 | `sudoku:pool:v1`             | Pre-generated Sudoku puzzles                |
-| `crowns:current:v1`          | Running Stars game (formerly Crowns)        |
+| `sudoku:mini:current:v1`     | Running Mini-Sudoku game (pool: `sudoku:mini:pool:v1`) |
+| `crowns:current:v1`          | Running Stars game (formerly Crowns; the keys keep the id `crowns`) |
 | `crowns:pool:v1`             | Pre-generated Stars puzzles                 |
 | `links:current:v1`           | Running Links game                          |
 | `links:pool:v1`              | Pre-generated Links puzzles                 |
@@ -177,15 +262,14 @@ incompatible format change instead of crashing the app.
 | `blocks:current:v1`          | Running Blocks game                         |
 | `snake:current:<mode>:v1`    | Running Snake game per mode; `snake:records:v1` = speed of the best score, settings: `snake:settings` |
 | `caveflyer:current:<mode>:v3` | Running Cave Flyer flight (saved on every pause); `caveflyer:records:v1` = speed of the best score, settings: `caveflyer:settings` |
-| `bubbles:current:<mode>:v1` | Running Bubbles game per mode; `bubbles:progress:v1` = next level and stars, `bubbles:records:v1` = speed of the best time score, settings: `bubbles:settings` |
+| `bubbles:current:<mode>:v1` | Running Bubbles game per mode; `bubbles:progress:v1` = next level, `bubbles:records:v1` = speed of the best time score, settings: `bubbles:settings` |
 | `mines:current:v1`           | Running Mines game (pool: `mines:pool:v1`, settings: `mines:settings`) |
 | `pipes:current:v1`           | Running Pipes game                          |
 | `watersort:current:v1`       | Running Water Sort game (settings: `watersort:settings`) |
 | `codebreaker:current:v1`     | Running Code Breaker game (settings: `codebreaker:settings`) |
 | `<card game>:current:v1`     | Running Solitaire / Spider / FreeCell / TriPeaks game: seed, variant, moves (pool: `<game>:pool:v1`, settings: `<game>:settings`) |
-| `shapes:current:<mode>:v1`   | Running Shapes game per mode (levels: `v2`) |
-| `shapes:progress:v2`         | Current (highest unlocked) level            |
-| `sudoku:mini:current:v1`     | Running Mini-Sudoku game (pool: `sudoku:mini:pool:v1`) |
+| `shapes:current:levels:v3`   | Running Shapes level (other modes: `shapes:current:<mode>:v1`, settings: `shapes:settings`) |
+| `shapes:progress:v3`         | Shapes: the level to play next              |
 
 Settings → *Your data* exports all keys into one JSON file and imports it again
 (see [privacy](privacy.md)).

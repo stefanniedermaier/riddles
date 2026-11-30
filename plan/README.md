@@ -6,34 +6,37 @@ all data on the device. Every level is generated on the fly.
 
 ## Plans
 
-| #  | Plan                                         | Scope                                                         |
-| -- | -------------------------------------------- | ------------------------------------------------------------- |
-| 01 | [Foundation](01-foundation.md)               | Tooling, app shell, PWA, routing, i18n, theming, storage, CI  |
-| 02 | [Sudoku](02-sudoku.md)                       | Generator, technique-based grader, hints, notes, UI           |
-| 03 | [Crowns](03-crowns.md)                       | Region puzzle (one crown per row/column/region), generator, UI |
-| 04 | [Shapes](04-shapes.md)                       | Match-3 engine, Zen / Time / Levels modes, animations         |
-| 05 | [Documentation & release](05-docs-release.md) | README, docs, license, icons, deployment, QA checklist        |
-| 06 | [Links](06-links.md)                         | Path-connection puzzle (Numberlink genre), added after v0.2.0 |
-| 07 | [Nonogram](07-nonogram.md)                   | Nonogram with line-logic generator, added after v0.3.1        |
-| 08 | [Game management](08-game-management.md)     | Show/hide and reorder games (settings, drag & drop)           |
-| 09 | [Merge](09-merge.md)                         | Sliding number game (3×3, 4×4, 5×5)                           |
-| 10 | [Arrows](10-arrows.md)                       | Ordering puzzle: tap arrows so they slide out                 |
-| 11 | [Game plugins](11-game-plugins.md)           | Game API (one module list) done; repos / plugins in backlog   |
-| 12 | [Blocks](12-blocks.md)                       | Block-placing puzzle: three pieces, clear rows and columns     |
-| 13 | [Mines](13-minesweeper.md)                   | Minesweeper without guessing: pre-opened start, logic solver  |
-| 14 | [Pipes](14-pipes.md)                         | Rotation puzzle: spanning tree, flow, locks                   |
-| 18 | [Pipes: several sources](18-pipes-colors.md) | Expert with three sources, spanning forest, mixed water       |
-| 15 | [Water Sort](15-water-sort.md)               | Colour sorting with a solver-checked generator and hints      |
-| 16 | [Code Breaker](16-code-breaker.md)           | Code breaking with consistent-code hints                      |
-| 17 | [Card games](17-card-games.md)               | Solitaire, Spider, FreeCell, TriPeaks on a shared engine; points, pass limits |
-| 19 | [Shared puzzles](19-shared-puzzles.md)         | Evaluation: seed links for the same puzzle, deal or grotto (Cave Flyer), versioning, daily puzzle with streaks |
-| 20 | [QA & cleanup](20-qa-cleanup.md)             | App-wide review: shared lobby/session, a11y, performance, tooling, tests |
-| 21 | [Search engines & previews](21-seo.md)       | History routing, prerendered pages per game, link previews, structured data, sitemap |
-| 22 | [Snake](22-snake.md)                         | First real-time game: game loop, three modes, speeds and a calm step-by-step mode |
-| 23 | [Bubbles](23-bubbles.md)                     | Bubble shooter: hex grid, analytic aim and bounces, Endless / Levels (bot-checked) / Time |
-| 24 | [Cave Flyer](24-cave-flyer.md)               | One-button flight through a firefly grotto: seeded fair cave, canvas, portrait and landscape |
-| 25 | [Shapes: shaped boards](25-shapes-boards.md) | Variable board sizes with void cells, Frost bed, Flower pot, Weeds, Beehive, Conveyor belt |
-| 26 | [Cave Flyer: biomes](26-cave-flyer-biomes.md) | Themed stretches in one flight: cavern, waterfalls, ice cave, lava, night forest with cave mouths |
+Status as stated in each plan's header; plans 01–10 and 12–18 have no status line and are fully
+implemented.
+
+| #  | Plan                                          | Status                              | Scope                                                         |
+| -- | --------------------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| 01 | [Foundation](01-foundation.md)                | done                                | Tooling, app shell, PWA, routing, i18n, theming, storage, CI |
+| 02 | [Sudoku](02-sudoku.md)                        | done                                | Generator, technique-based grader, hints, notes, UI |
+| 03 | [Crowns](03-crowns.md) (now Stars)            | done                                | Region puzzle (one crown per row/column/region), generator, UI |
+| 04 | [Shapes](04-shapes.md)                        | done                                | Match-3 engine, Zen / Time / Levels modes, animations |
+| 05 | [Documentation & release](05-docs-release.md) | done                                | README, docs, license, icons, deployment, QA checklist |
+| 06 | [Links](06-links.md)                          | done                                | Path-connection puzzle (Numberlink genre), added after v0.2.0 |
+| 07 | [Nonogram](07-nonogram.md)                    | done                                | Nonogram with line-logic generator, added after v0.3.1 |
+| 08 | [Game management](08-game-management.md)      | done                                | Show/hide and reorder games (settings, drag & drop) |
+| 09 | [Merge](09-merge.md)                          | done                                | Sliding number game (3×3, 4×4, 5×5) |
+| 10 | [Arrows](10-arrows.md)                        | done                                | Ordering puzzle: tap arrows so they slide out |
+| 11 | [Game plugins](11-game-plugins.md)            | partial – option A only             | Game API (one module list) done; repos / plugins in backlog |
+| 12 | [Blocks](12-blocks.md)                        | done                                | Block-placing puzzle: three pieces, clear rows and columns |
+| 13 | [Mines](13-minesweeper.md)                    | done                                | Minesweeper without guessing: pre-opened start, logic solver |
+| 14 | [Pipes](14-pipes.md)                          | done                                | Rotation puzzle: spanning tree, flow, locks |
+| 15 | [Water Sort](15-water-sort.md)                | done                                | Colour sorting with a solver-checked generator and hints |
+| 16 | [Code Breaker](16-code-breaker.md)            | done                                | Code breaking with consistent-code hints |
+| 17 | [Card games](17-card-games.md)                | done                                | Solitaire, Spider, FreeCell, TriPeaks on a shared engine; points, pass limits |
+| 18 | [Pipes: several sources](18-pipes-colors.md)  | done                                | Extends plan 14: Expert with three sources, spanning forest, mixed water |
+| 19 | [Shared puzzles](19-shared-puzzles.md)        | done                                | Seed links for the same puzzle, deal or grotto (Cave Flyer), versioning, daily puzzle with streaks |
+| 20 | [QA & cleanup](20-qa-cleanup.md)              | done, open: 4.10, parts of 6.3/6.5  | App-wide review: shared lobby/session, a11y, performance, tooling, tests |
+| 21 | [Search engines & previews](21-seo.md)        | done, open: phases 5–6 (owner)      | History routing, prerendered pages per game, link previews, structured data, sitemap |
+| 22 | [Snake](22-snake.md)                          | done                                | First real-time game: game loop, three modes, speeds and a calm step-by-step mode |
+| 23 | [Bubbles](23-bubbles.md)                      | done                                | Bubble shooter: hex grid, analytic aim and bounces, Endless / Levels (bot-checked) / Time |
+| 24 | [Cave Flyer](24-cave-flyer.md)                | done                                | One-button flight through a firefly grotto: seeded fair cave, canvas, portrait and landscape |
+| 25 | [Shapes: shaped boards](25-shapes-boards.md)  | done                                | Variable board sizes with void cells, Frost bed, Flower pot, Weeds, Beehive, Conveyor belt |
+| 26 | [Cave Flyer: biomes](26-cave-flyer-biomes.md) | done                                | Themed stretches in one flight: cavern, waterfalls, ice cave, lava, night forest with cave mouths |
 
 ## Decisions (from the kick-off wizard)
 
@@ -43,9 +46,9 @@ all data on the device. Every level is generated on the fly.
 | UI language        | German + English, defaults to device language, switchable in settings                       |
 | Docs language      | English (README, `docs/`, plans)                                                            |
 | License            | MIT                                                                                         |
-| App / game names   | **Riddles** with **Sudoku**, **Crowns** (row/column/region puzzle), **Shapes** (match-3)     |
+| App / game names   | **Riddles** with **Sudoku**, **Crowns** (renamed to **Stars**; row/column/region puzzle), **Shapes** (match-3) |
 | Sudoku             | 4 difficulties (Easy/Medium/Hard/Expert), unique solution, notes/candidates, explained hints |
-| Crowns             | Difficulty determines size: Easy 6×6, Medium 7×7–8×8, Hard 9×9, Expert 10×10; logic-graded  |
+| Crowns (Stars)     | Difficulty determines size: Easy 6×6, Medium 7×7–8×8, Hard 9×9, Expert 10×10; logic-graded  |
 | Shapes             | Modes: Zen (endless), Time, Levels with goals; fruit & garden SVG pieces (colour + shape)        |
 | Persistence        | Resume running games, statistics & best values, JSON export/import – all local              |
 | Presentation       | Dark mode (system + manual), animations (respect "reduce motion")                           |

@@ -37,6 +37,11 @@ Every puzzle and level is generated on the fly.
 - **Endless content** – puzzles are generated on the device, each with a unique solution
   and a difficulty rating based on the logic techniques it requires
 - **Resume** any running game, **statistics** and personal bests
+- **Daily puzzles** – one puzzle per game and day, the same for everyone, with **streaks**
+  (*Today's puzzles* on the home screen; each game can leave it out)
+- **Share links to the same puzzle** – a friend plays exactly your puzzle and sees your time
+  or score to beat (no account, no server)
+- **Share your personal records** as an image in the game's look
 - **Backup**: export all data as a JSON file and import it on another device
 - **Your selection**: show, hide and reorder games (drag & drop in the settings)
 - **German and English**, light and dark theme, reduced-motion support
@@ -65,16 +70,13 @@ npm run dev        # http://localhost:5173/riddles/ (also reachable from your ph
 | Script               | Purpose                                             |
 | -------------------- | --------------------------------------------------- |
 | `npm run dev`        | Development server with hot reload                  |
-| `npm test`           | Unit tests (Vitest); `npm run test:watch` to watch  |
-| `npm run test:e2e`   | E2E + accessibility tests (Playwright, axe) of the production build |
-| `npm run lint`       | ESLint                                              |
-| `npm run type-check` | TypeScript / Vue type-check                         |
-| `npm run build`      | Type-check and production build into `dist/`        |
+| `npm test`           | Unit tests (Vitest); `npm run test:e2e` for E2E + accessibility (Playwright, axe) |
+| `npm run lint`       | ESLint (`npm run lint:fix` to fix)                  |
+| `npm run build`      | Type-check and production build into `dist/` (`build-only` skips the type-check) |
 | `npm run preview`    | Serve the production build (incl. service worker)   |
-| `npm run icons`      | Regenerate app icons from `public/logo.svg`         |
-| `npm run release:check` | Tag/version/changelog consistency before tagging a release |
-| `npm run check:deps` / `audit:ci` | Supply-chain checks (lockfile, licenses, signatures, audit) |
-| `npm run knip` / `check:dist` | Unused files/dependencies; build output checks (CSP, size budgets) |
+
+All scripts – type-check, icons, link preview images (`og-images`), supply-chain and build
+output checks, `release:check` – are listed in [docs/development.md](docs/development.md#scripts).
 
 Tech stack: Vue 3, TypeScript, Vite, vite-plugin-pwa (Workbox), Vitest, Playwright.
 

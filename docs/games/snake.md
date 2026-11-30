@@ -19,7 +19,8 @@ next to it (`snake:records:v1`) and shown in the lobby.
 
 ## Speeds
 
-A setting (lobby and *Settings → Snake*); a run keeps the speed it was started with.
+A setting (*Settings → Game settings → Snake*, or the settings button in the game's menu); a
+run keeps the speed it was started with.
 
 | Speed  | Step at the start → fastest | Points per fruit |
 | ------ | --------------------------- | ---------------- |

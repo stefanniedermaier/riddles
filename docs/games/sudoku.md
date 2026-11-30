@@ -47,6 +47,8 @@ Each grid has its own running game, puzzle pool and statistics.
 
 ### Settings
 
+In *Settings → Game settings → Sudoku* or the settings button in the game's menu:
+
 | Setting                         | Default |
 | ------------------------------- | ------- |
 | Highlight row, column and box   | on      |
@@ -151,6 +153,19 @@ in the background, so a new game usually starts instantly.
    the cell with the fewest candidates.
 
 Every requested hint is counted and shown in the result dialog.
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is a *Medium*
+classic 9×9 grid: the same for everyone on the same date; the first finished attempt of the day
+counts towards the daily streak. It sits in the game's menu and – unless switched off with
+**Daily puzzle on the home screen** (*Settings → Game settings → Sudoku*, or the settings
+button in the game's menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the
+home screen. Mini 6×6 puzzles can be shared as well (variant `mini-<difficulty>`; `seeded.play`
+opens them with `?mode=mini`). Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage keys
 
