@@ -210,6 +210,7 @@ const en = {
     row: 'Daily puzzle',
   },
   records: {
+    title: 'Personal records',
     share: 'Share personal records',
     shareGame: 'Share your {game} records',
     intro: 'My personal records in {game}:',

@@ -52,7 +52,8 @@ contains only the game, the difficulty and the time or points (no name, no devic
 games with shared puzzles also the puzzle's seed and the generator version (and, for the daily
 puzzle, its date), so the friend can play the very same puzzle; the lobby's daily card can
 share the solved daily the same way later. *Share personal records* (lobby and statistics)
-hands over the game's best times or high scores per difficulty and a link to the game. The app
+hands over an image of the game's best times or high scores per difficulty and a link to the
+game. The app
 does not learn whether or with whom it was shared.
 
 The **daily puzzle** is derived from the date on the device; no server is asked and nothing is

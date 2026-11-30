@@ -215,6 +215,7 @@ const de: Messages<typeof en> = {
     row: 'Tagesrätsel',
   },
   records: {
+    title: 'Persönliche Rekorde',
     share: 'Persönliche Rekorde teilen',
     shareGame: 'Deine Rekorde in {game} teilen',
     intro: 'Meine persönlichen Rekorde in {game}:',

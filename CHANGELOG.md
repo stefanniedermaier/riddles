@@ -14,7 +14,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Daily puzzles on the home screen** can be switched off per game (*Settings → Daily
   puzzles*); the daily stays in the game's menu.
 - **Share personal records:** the trophy button in each game's menu and *Share personal records*
-  in the statistics send your best times or high scores per difficulty with a link to the game.
+  in the statistics share an image in the game's look with your best times or high scores per
+  difficulty, plus "Can you beat them?" and a link to the game. Where the device cannot share
+  images, the records go into the text.
 
 ### Changed
 

@@ -1,14 +1,12 @@
 /**
  * Personal records of a game – the best time and/or the high score per variant, from the
- * statistics – and sharing them as a text with a link to the game ("Can you beat them?").
- * Offered in each lobby's app bar and per game in the statistics view.
+ * statistics. Shared as an image (`core/useRecordsShare.ts`) from each lobby's app bar and
+ * per game in the statistics view; `recordsText` is the text where no image can be shared.
  */
 import type { GameDescriptor } from '@/games/types'
 import { formatDuration, formatNumber } from './format'
 import { gameName, t } from './i18n'
-import { gameUrl, shareLink } from './share'
 import { getStats } from './stats'
-import { showToast } from './toast'
 
 export interface PersonalRecord {
   variant: string
@@ -41,14 +39,4 @@ export function recordsText(game: GameDescriptor, records: readonly PersonalReco
     return `${record.label}: ${values.filter(Boolean).join(' · ')}`
   })
   return [t('records.intro', { game: gameName(game.id) }), ...lines, t('records.beat')].join('\n')
-}
-
-/** Shares the records of a game (share sheet, or copies text and link). */
-export async function shareRecords(game: GameDescriptor): Promise<void> {
-  const records = personalRecords(game)
-  if (records.length === 0) return
-  const url = gameUrl(game.id)
-  const outcome = await shareLink(url, gameName(game.id), recordsText(game, records))
-  if (outcome === 'copied') showToast(t('share.copied'))
-  else if (outcome === 'failed') showToast(t('share.failed', { url }), 6000)
 }

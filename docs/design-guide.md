@@ -212,6 +212,9 @@ Line icons in `src/components/icons.ts`: 24 × 24, 2 px stroke, round caps and j
   horizon, the medal on rays, the title, a panel (white, or the scene's colours) with the
   logo, name, difficulty and result, a "personal best" badge and the app address. It is
   only shared, not shown in the dialog (the dialog must fit a phone screen without scrolling).
+- *Share personal records* uses the same card: title "Personal records", a taller panel with
+  logo and game name and one row per difficulty (label left, best time / high score right,
+  one font size for all rows); medal, title and panel stay centred as a group.
 
 - **Win** (trophy icon, or `celebrate`): confetti cannons and rain in the game's colours
   (`CelebrationBurst`), the medal on rotating rays, stars and rows pop in one after another.

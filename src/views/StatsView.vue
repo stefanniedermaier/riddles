@@ -5,11 +5,10 @@ import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameArt from '@/components/GameArt.vue'
+import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import { dailySummary } from '@/core/daily'
 import { formatDate, formatDuration, formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
-import { isApplePlatform } from '@/core/share'
-import { personalRecords, shareRecords } from '@/core/records'
 import { getActivity, getStats, resetStats, type VariantStats } from '@/core/stats'
 import { visibleGames } from '@/games/layout'
 import type { GameDescriptor, GameId } from '@/games/types'
@@ -107,7 +106,7 @@ const sections = computed(() =>
             { label: t('daily.longest'), value: formatNumber(summary.longest) },
           ]
         : null
-    return { game, totals, kpis, daily, rows: rowsFor(game, stats), hasRecords: personalRecords(game).length > 0 }
+    return { game, totals, kpis, daily, rows: rowsFor(game, stats) }
   }),
 )
 
@@ -134,9 +133,6 @@ const overview = computed(() => {
     hasData: started > 0,
   }
 })
-
-/** Share icon in the style of the user's operating system. */
-const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
 
 const resetTarget = ref<GameId | null>(null)
 
@@ -171,7 +167,7 @@ function confirmReset(): void {
       </template>
     </section>
 
-    <section v-for="{ game, totals, kpis, daily, rows, hasRecords } in sections" :key="game.id" class="game">
+    <section v-for="{ game, totals, kpis, daily, rows } in sections" :key="game.id" class="game">
       <header class="game__header">
         <GameArt :game="game.id" class="game__art" />
         <div class="game__title">
@@ -226,9 +222,7 @@ function confirmReset(): void {
           </dl>
         </template>
         <div class="stats__actions">
-          <AppButton v-if="hasRecords" variant="ghost" :icon="shareIcon" @click="shareRecords(game)">
-            {{ t('records.share') }}
-          </AppButton>
+          <ShareRecordsButton :game="game.id" look="text" />
           <AppButton variant="ghost" icon="trash" @click="resetTarget = game.id">
             {{ t('stats.reset') }}
           </AppButton>

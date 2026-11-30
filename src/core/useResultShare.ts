@@ -11,12 +11,54 @@
  */
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch, type Ref } from 'vue'
 
-import type { GameDescriptor } from '@/games/types'
+import type { GameDescriptor, GameId } from '@/games/types'
 import { gameName, t } from './i18n'
 import { resultTheme } from './resultThemes'
 import { appUrl, challengeUrl, shareLink, type ResultShare } from './share'
-import { renderResultCard, svgToImage } from './shareImage'
+import { renderResultCard, svgToImage, type ResultCard } from './shareImage'
 import { showToast } from './toast'
+
+/**
+ * What every shared image takes from the page: the game's logo (from `artSource`), its colour
+ * in the light look, the app's address, the font and the game's theme.
+ */
+export async function cardLook(
+  artSource: HTMLElement | null,
+  game: GameId,
+): Promise<Pick<ResultCard, 'logo' | 'accent' | 'footer' | 'fontFamily' | 'theme'>> {
+  const svg = artSource?.querySelector('svg')
+  const logo = svg ? await svgToImage(svg) : null
+  // The image always uses the light look (logo and game colour), whatever the app theme:
+  // the logo source sits in a `.theme-light` element, which also gives the light colour.
+  const light = artSource ? getComputedStyle(artSource) : getComputedStyle(document.documentElement)
+  const address = appUrl().replace(/^https?:\/\//, '').replace(/\/$/, '')
+  return {
+    logo,
+    accent: light.getPropertyValue(`--game-${game}`).trim() || '#5b4bdb',
+    footer: `${t('app.name')} · ${address}`,
+    fontFamily: getComputedStyle(document.body).fontFamily,
+    theme: resultTheme(game),
+  }
+}
+
+/** Shares a file with text where the device can; `false` if it cannot (or failed). */
+export async function shareFile(file: File | null, title: string, text: string): Promise<boolean | 'cancelled'> {
+  if (!file || typeof navigator.canShare !== 'function' || !navigator.canShare({ files: [file] })) return false
+  try {
+    await navigator.share({ files: [file], title, text })
+    return true
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled'
+    return false
+  }
+}
+
+/** Shares a link (share sheet or clipboard) and tells how it went. */
+export async function shareLinkWithToast(url: string, title: string, text: string): Promise<void> {
+  const outcome = await shareLink(url, title, text)
+  if (outcome === 'copied') showToast(t('share.copied'))
+  else if (outcome === 'failed') showToast(t('share.failed', { url }), 6000)
+}
 
 interface Options {
   /** What to share (`undefined`: nothing). */
@@ -75,24 +117,14 @@ export function useResultShare(options: Options) {
     const current = info.value
     if (!share || !current) return
     await nextTick()
-    const svg = artSource.value?.querySelector('svg')
-    const logo = svg ? await svgToImage(svg) : null
-    // The image always uses the light look (logo and game colour), whatever the app theme:
-    // the logo source sits in a `.theme-light` element, which also gives the light colour.
-    const light = artSource.value ? getComputedStyle(artSource.value) : getComputedStyle(document.documentElement)
-    const address = appUrl().replace(/^https?:\/\//, '').replace(/\/$/, '')
     const blob = await renderResultCard({
+      ...(await cardLook(artSource.value, share.game)),
       title: options.title(),
       game: current.game,
       variant: current.variant,
       result: share.result,
       resultLabel: share.result ? t(share.kind === 'score' ? 'common.score' : 'common.time') : undefined,
       badge: share.newBest ? t('common.newBest') : undefined,
-      accent: light.getPropertyValue(`--game-${share.game}`).trim() || '#5b4bdb',
-      logo,
-      footer: `${t('app.name')} · ${address}`,
-      fontFamily: getComputedStyle(document.body).fontFamily,
-      theme: resultTheme(share.game),
     })
     // Sharing may have ended (or the game changed) while drawing.
     if (!blob || !options.active() || options.share()?.game !== share.game) return
@@ -117,19 +149,8 @@ export function useResultShare(options: Options) {
     const current = info.value
     if (!current) return
     // The link goes into the text, as some apps drop the separate URL when a file is attached.
-    const file = imageFile.value
-    if (file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: current.game, text: `${current.text} ${current.url}` })
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-        // fall back to sharing the link
-      }
-    }
-    const outcome = await shareLink(current.url, current.game, current.text)
-    if (outcome === 'copied') showToast(t('share.copied'))
-    else if (outcome === 'failed') showToast(t('share.failed', { url: current.url }), 6000)
+    const shared = await shareFile(imageFile.value, current.game, `${current.text} ${current.url}`)
+    if (shared === false) await shareLinkWithToast(current.url, current.game, current.text)
   }
 
   return { info, send }

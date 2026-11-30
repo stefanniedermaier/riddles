@@ -4,6 +4,9 @@
  * scene with its motif, the medal on rays at the top, the title, a panel with the game logo,
  * name, difficulty and the result, an optional "personal best" badge and the app's address.
  *
+ * With `records` (sharing the personal records) the panel is taller and lists one row per
+ * difficulty or mode – label on the left, best time / high score on the right.
+ *
  * Drawn on a canvas, so it works offline and needs no server. The game logo is an inline
  * SVG from the page (see {@link svgToImage}); the motif and the horizon are the theme's SVGs.
  */
@@ -19,6 +22,8 @@ export interface ResultCard {
   result?: string
   /** Text of the badge, only when it was a personal best. */
   badge?: string
+  /** Personal records instead of a single result: one row per variant. */
+  records?: { label: string; value: string }[]
   /** Game colour as a CSS colour (resolved, e.g. `rgb(58, 114, 214)`). */
   accent: string
   logo: HTMLImageElement | null
@@ -145,6 +150,61 @@ function drawTile(ctx: CanvasRenderingContext2D, tile: HTMLImageElement, scale: 
   ctx.fillRect(0, 0, SIZE, SIZE)
 }
 
+/** Height of a records row, at most (fewer rows are not stretched). */
+const RECORD_ROW = 88
+/** The records panel: header and padding above and below the rows. */
+const RECORDS_HEADER = 200
+const RECORDS_PADDING = 25
+const RECORDS_MAX_HEIGHT = 580
+
+/**
+ * Where things go: a single result, or the records – a panel as tall as its rows (at most
+ * 580 px, then the rows get lower); medal, title and panel stay centred as a group.
+ */
+function layoutOf(rows: number | undefined) {
+  if (rows === undefined) return { medalY: 220, titleY: 470, panel: { x: 90, y: 520, w: 900, h: 430 } }
+  const h = Math.min(RECORDS_MAX_HEIGHT, RECORDS_HEADER + RECORDS_PADDING + Math.max(1, rows) * RECORD_ROW)
+  const shift = Math.round((RECORDS_MAX_HEIGHT - h) / 2)
+  return { medalY: 180 + shift, titleY: 380 + shift, panel: { x: 90, y: 410 + shift, w: 900, h } }
+}
+
+/** The records: one row per variant below the header, label left, value right. */
+function drawRecords(
+  ctx: CanvasRenderingContext2D,
+  records: readonly { label: string; value: string }[],
+  area: { x: number; y: number; w: number; h: number },
+  colors: { text: string; muted: string; line: string },
+  family: string,
+): void {
+  const rowH = Math.min(RECORD_ROW, area.h / Math.max(1, records.length))
+  // One size for all rows: as large as the row allows, smaller until every row fits.
+  let size = Math.round(Math.min(46, rowH * 0.56))
+  const fits = (px: number) =>
+    records.every((record) => {
+      ctx.font = `900 ${px}px ${family}`
+      const value = ctx.measureText(record.value).width
+      ctx.font = `700 ${px}px ${family}`
+      return ctx.measureText(record.label).width + value + 30 <= area.w
+    })
+  while (size > 24 && !fits(size)) size -= 2
+  records.forEach((record, i) => {
+    const top = area.y + i * rowH
+    const baseline = top + rowH / 2 + size * 0.36
+    if (i > 0) {
+      ctx.fillStyle = colors.line
+      ctx.fillRect(area.x, top, area.w, 2)
+    }
+    ctx.textAlign = 'right'
+    ctx.fillStyle = colors.text
+    ctx.font = `900 ${size}px ${family}`
+    const valueWidth = Math.min(area.w * 0.55, ctx.measureText(record.value).width)
+    fitText(ctx, record.value, area.x + area.w, baseline, area.w * 0.55, 900, size, family)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = colors.muted
+    fitText(ctx, record.label, area.x, baseline, area.w - valueWidth - 30, 700, size, family)
+  })
+}
+
 function drawTrophy(ctx: CanvasRenderingContext2D, cx: number, cy: number, medal: MedalColors): void {
   // Rays.
   ctx.save()
@@ -248,14 +308,17 @@ export async function renderResultCard(card: ResultCard): Promise<Blob | null> {
       }
     }
   }
+  const records = card.records
+  const layout = layoutOf(records?.length)
   // The horizon (hills and fence, the grotto floor, the neon floor, cards) behind the title.
+  const horizonY = layout.titleY - 160
   if (horizon && theme?.horizon) {
     // Stretched across, unless it keeps its shape (the card fan: bottom left, true to size).
-    if (theme.horizon.includes('preserveAspectRatio="none"')) ctx.drawImage(horizon, 0, 310, SIZE, 200)
-    else ctx.drawImage(horizon, 0, 310, (200 * 400) / 120, 200)
+    if (theme.horizon.includes('preserveAspectRatio="none"')) ctx.drawImage(horizon, 0, horizonY, SIZE, 200)
+    else ctx.drawImage(horizon, 0, horizonY, (200 * 400) / 120, 200)
   }
 
-  drawTrophy(ctx, SIZE / 2, 220, theme?.medal ?? DEFAULT_MEDAL)
+  drawTrophy(ctx, SIZE / 2, layout.medalY, theme?.medal ?? DEFAULT_MEDAL)
 
   // --- Title.
   ctx.textAlign = 'center'
@@ -271,16 +334,16 @@ export async function renderResultCard(card: ResultCard): Promise<Blob | null> {
     ctx.strokeStyle = '#ffffff'
     ctx.lineJoin = 'round'
     ctx.font = `900 84px ${family}`
-    ctx.strokeText(card.title, SIZE / 2, 470, 900)
+    ctx.strokeText(card.title, SIZE / 2, layout.titleY, 900)
     ctx.fillStyle = scene.accent
   }
-  fitText(ctx, card.title, SIZE / 2, 470, 900, 900, 84, family)
+  fitText(ctx, card.title, SIZE / 2, layout.titleY, 900, 900, 84, family)
   ctx.shadowColor = 'transparent'
   ctx.shadowBlur = 0
   ctx.shadowOffsetY = 0
 
   // --- Panel: white on the game colour, the scene's own colours in a scene.
-  const panel = { x: 90, y: 520, w: 900, h: 430 }
+  const panel = layout.panel
   const colors = scene
     ? { panel: scene.bgTop, text: scene.text, muted: scene.muted, line: scene.line, edge: scene.edge, accent: scene.accent }
     : { panel: '#ffffff', text: '#1d1b26', muted: '#636070', line: '#e4e1ea', edge: card.accent, accent: card.accent }
@@ -301,8 +364,41 @@ export async function renderResultCard(card: ResultCard): Promise<Blob | null> {
   ctx.fillStyle = colors.accent
   ctx.fillRect(panel.x, panel.y, 14, panel.h)
 
+  if (records) {
+    // A smaller header: logo and game name, then the rows.
+    if (card.logo) {
+      ctx.save()
+      ctx.translate(panel.x + 110, panel.y + 95)
+      ctx.rotate(-0.08)
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.3)'
+      ctx.shadowBlur = 12
+      ctx.shadowOffsetY = 4
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(-64, -64, 128, 128)
+      ctx.shadowColor = 'transparent'
+      ctx.drawImage(card.logo, -56, -56, 112, 112)
+      ctx.restore()
+    }
+    ctx.textAlign = 'left'
+    ctx.fillStyle = colors.text
+    fitText(ctx, card.game, panel.x + 205, panel.y + (card.variant ? 88 : 116), panel.w - 245, 900, 60, family)
+    if (card.variant) {
+      ctx.fillStyle = colors.muted
+      fitText(ctx, card.variant, panel.x + 205, panel.y + 140, panel.w - 245, 600, 36, family)
+    }
+    ctx.fillStyle = colors.line
+    ctx.fillRect(panel.x + 50, panel.y + 185, panel.w - 100, 3)
+    drawRecords(
+      ctx,
+      records,
+      { x: panel.x + 50, y: panel.y + RECORDS_HEADER, w: panel.w - 100, h: panel.h - RECORDS_HEADER - RECORDS_PADDING },
+      colors,
+      family,
+    )
+  }
+
   // Logo, game name and difficulty.
-  if (card.logo) {
+  if (card.logo && !records) {
     // A white mat under the logo, tilted like the banner badge.
     ctx.save()
     ctx.translate(panel.x + 135, panel.y + 125)
@@ -316,16 +412,19 @@ export async function renderResultCard(card: ResultCard): Promise<Blob | null> {
     ctx.drawImage(card.logo, -85, -85, 170, 170)
     ctx.restore()
   }
-  ctx.textAlign = 'left'
-  ctx.fillStyle = colors.text
-  fitText(ctx, card.game, panel.x + 260, panel.y + 115, panel.w - 300, 900, 64, family)
-  ctx.fillStyle = colors.muted
-  fitText(ctx, card.variant, panel.x + 260, panel.y + 172, panel.w - 300, 600, 40, family)
+  if (!records) {
+    ctx.textAlign = 'left'
+    ctx.fillStyle = colors.text
+    fitText(ctx, card.game, panel.x + 260, panel.y + 115, panel.w - 300, 900, 64, family)
+    ctx.fillStyle = colors.muted
+    fitText(ctx, card.variant, panel.x + 260, panel.y + 172, panel.w - 300, 600, 40, family)
+    // Divider.
+    ctx.fillStyle = colors.line
+    ctx.fillRect(panel.x + 50, panel.y + 255, panel.w - 100, 3)
+  }
 
-  // Divider and result.
-  ctx.fillStyle = colors.line
-  ctx.fillRect(panel.x + 50, panel.y + 255, panel.w - 100, 3)
-  if (card.result) {
+  // The result.
+  if (card.result && !records) {
     ctx.fillStyle = colors.muted
     fitText(ctx, card.resultLabel ?? '', panel.x + 50, panel.y + 315, 400, 700, 36, family)
     ctx.fillStyle = colors.text
@@ -333,7 +432,7 @@ export async function renderResultCard(card: ResultCard): Promise<Blob | null> {
   }
 
   // Personal best badge: gold on the game colour, the accent in a scene.
-  if (card.badge) {
+  if (card.badge && !records) {
     ctx.font = `800 34px ${family}`
     const width = Math.min(430, ctx.measureText(card.badge).width + 60)
     const bx = panel.x + panel.w - 50 - width
