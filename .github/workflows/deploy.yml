@@ -219,18 +219,25 @@ jobs:
       - name: Verify registry signatures
         run: |
           cat << 'EOF' > "$RUNNER_TEMP/bypass-cf-cache.cjs"
-          const origFetch = globalThis.fetch;
-          globalThis.fetch = (url, opts = {}) => {
-            if (String(url).includes('/-/npm/v1/attestations/')) {
-              const headers = new Headers(opts.headers || {});
-              headers.set('Accept', 'application/json, application/vnd.dev.sigstore.bundle+json;q=0.9');
-              opts = { ...opts, headers };
+          const https = require('https');
+          const origRequest = https.request;
+          
+          https.request = function(url, options, cb) {
+            if (typeof options === 'function') {
+              cb = options;
+              options = {};
             }
-            return origFetch(url, opts);
+            const target = typeof url === 'string' ? url : (url && url.href) || (options && options.path) || '';
+            if (target.includes('/-/npm/v1/attestations/')) {
+              options = options || {};
+              options.headers = options.headers || {};
+              options.headers['accept'] = 'application/json, application/vnd.dev.sigstore.bundle+json;q=0.9';
+            }
+            return origRequest.call(this, url, options, cb);
           };
           EOF
           
-          NODE_OPTIONS="--require=$RUNNER_TEMP/bypass-cf-cache.cjs" npm audit signatures  
+          NODE_OPTIONS="--require=$RUNNER_TEMP/bypass-cf-cache.cjs" npm audit signatures
 
       # Shipped code must be free of known vulnerabilities of any severity ≥ moderate.
       - name: Audit runtime dependencies
