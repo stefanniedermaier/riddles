@@ -74,13 +74,13 @@ describe('search engine pages', async () => {
       expect(privacy).toContain(locale === 'de' ? 'Widerspruchsrecht' : 'Right to object')
       expect(privacy).toContain('<address>')
     }
-    const prefix = (locale: string) => (locale === 'de' ? '/riddles/de/' : '/riddles/')
+    const prefix = (locale: string) => (locale === 'de' ? '/de/' : '/')
     for (const page of pages) {
       const body = bodyOf(page, games)
       expect(body).toContain(`href="${prefix(page.locale)}imprint/"`)
       expect(body).toContain(`href="${prefix(page.locale)}privacy/"`)
     }
-    expect(renderNotFound(TEMPLATE, games)).toContain('href="/riddles/privacy/"')
+    expect(renderNotFound(TEMPLATE, games)).toContain('href="/privacy/"')
   })
 
   it('lists exactly the indexable pages in the sitemap', () => {

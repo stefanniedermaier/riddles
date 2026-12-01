@@ -312,7 +312,7 @@ jobs:
         run: git diff --exit-code && test -z "$(git status --porcelain)"
 
       # Software bill of materials of everything shipped to users, published with the site
-      # at /riddles/sbom.cdx.json.
+      # at /sbom.cdx.json.
       - name: Generate SBOM (CycloneDX)
         run: npm sbom --omit=dev --sbom-format=cyclonedx --sbom-type=application > dist/sbom.cdx.json
 

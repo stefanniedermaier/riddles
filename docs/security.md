@@ -67,12 +67,12 @@ Relevant threats and mitigations:
 ## 3. SBOM and build provenance
 
 Every deployment publishes a CycloneDX SBOM of all shipped components at
-<https://stefanniedermaier.github.io/riddles/sbom.cdx.json> and creates signed
+<https://riddles.niedermaier.bayern/sbom.cdx.json> and creates signed
 attestations (Sigstore, GitHub Artifact Attestations) for every deployed file:
 
 ```bash
 # Verify that a deployed file was built from this repository by the CI workflow
-curl -sO https://stefanniedermaier.github.io/riddles/index.html
+curl -sO https://riddles.niedermaier.bayern/index.html
 gh attestation verify index.html --repo stefanniedermaier/riddles
 
 # Also check the SBOM attestation
@@ -175,5 +175,5 @@ good practice:
 | Intended purpose                       | casual puzzle games for personal use                                     |
 | Support period                         | latest version only, best effort while maintained (see SECURITY.md)      |
 | Installing security updates            | automatic; tap *Update* when the banner appears                          |
-| SBOM                                   | `/riddles/sbom.cdx.json` on the deployed site                            |
+| SBOM                                   | `/sbom.cdx.json` on the deployed site                            |
 | Secure decommissioning                 | *Settings → Delete all data*, then remove the app                        |
