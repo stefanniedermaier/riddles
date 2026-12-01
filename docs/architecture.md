@@ -276,10 +276,10 @@ Settings → *Your data* exports all keys into one JSON file and imports it agai
 
 ## Addresses and search engines
 
-- **Real paths** (`createWebHistory`): `/riddles/` (home), `/riddles/<slug>/` (game lobby),
-  `/riddles/<slug>/play`, `/riddles/settings` … The slug is the game id unless the game was
+- **Real paths** (`createWebHistory`): `/` (home), `/<slug>/` (game lobby),
+  `/<slug>/play`, `/settings` … The slug is the game id unless the game was
   renamed (`src/games/slugs.ts`: Stars lives at `/stars`, id `crowns`; `/crowns` redirects).
-- **German pages** run the same app under `/riddles/de/…` (`core/site.ts`: router base per
+- **German pages** run the same app under `/de/…` (`core/site.ts`: router base per
   page). While the language setting is *system*, the page language decides the app language
   (`i18n.ts`), so search engines get German content there; otherwise the setting wins.
 - **Old hash links** (`#/sudoku?challenge=…`, used up to v0.13) are rewritten to paths in
@@ -320,7 +320,7 @@ Settings → *Your data* exports all keys into one JSON file and imports it agai
 - Keys are dotted paths and typed (`MessageKey`), e.g. `t('difficulty.hard')`.
 - Templates import `t` directly; because `t` reads the reactive locale, switching the
   language re-renders immediately.
-- The active language: the setting; with *system* the page language (`/riddles/de/…`),
+- The active language: the setting; with *system* the page language (`/de/…`),
   otherwise the device language.
 
 ## Theming

@@ -33,7 +33,7 @@ class FakeWorker extends EventTarget {
 
 function register(registration: Partial<ServiceWorkerRegistration>) {
   initUpdates()
-  pwa.options!.onRegisteredSW!('/riddles/sw.js', registration as ServiceWorkerRegistration)
+  pwa.options!.onRegisteredSW!('/sw.js', registration as ServiceWorkerRegistration)
 }
 
 describe('app updates', () => {

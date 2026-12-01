@@ -6,7 +6,7 @@ import HomeView from '@/views/HomeView.vue'
 
 // Real paths (one address per page for search engines). Every public page exists as a
 // prerendered file (`scripts/prerender.mjs`); other paths reach the app through 404.html
-// or, once installed, the service worker. German pages run under `/riddles/de/`.
+// or, once installed, the service worker. German pages run under `/de/`.
 export function createAppRouter() {
   return createRouter({
     history: createWebHistory(routerBase(window.location.pathname)),

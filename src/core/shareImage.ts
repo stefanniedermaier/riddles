@@ -27,7 +27,7 @@ export interface ResultCard {
   /** Game colour as a CSS colour (resolved, e.g. `rgb(58, 114, 214)`). */
   accent: string
   logo: HTMLImageElement | null
-  /** Footer, e.g. "Riddles · example.org/riddles". */
+  /** Footer, e.g. "Riddles · riddles.example.org". */
   footer: string
   fontFamily: string
   /** The game's look; without one, the plain card in the game colour. */

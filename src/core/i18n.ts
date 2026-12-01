@@ -30,7 +30,7 @@ export function detectLocale(language: string): Locale {
   return language.toLowerCase().startsWith('de') ? 'de' : 'en'
 }
 
-/** Language of the page (`/riddles/de/…` is German), `null` on the default pages. */
+/** Language of the page (`/de/…` is German), `null` on the default pages. */
 const pageLocale = typeof window !== 'undefined' ? pageLocaleOf(window.location.pathname) : null
 
 /**
