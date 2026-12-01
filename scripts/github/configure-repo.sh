@@ -67,10 +67,13 @@ JSON
   api -X PATCH "repos/$REPO/code-scanning/default-setup" -f state=not-configured >/dev/null \
     && echo "  ✔ CodeQL default setup disabled (advanced setup in deploy.yml)"
 
-  step "GitHub Actions (GitHub-owned actions only, SHA pinning, read-only token)"
+  step "GitHub Actions (GitHub-owned actions + SonarQube Cloud's two actions, SHA pinning, read-only token)"
   api -X PUT "repos/$REPO/actions/permissions" -F enabled=true -f allowed_actions=selected >/dev/null
+  # Third-party actions only by name (SHA-pinned in the workflow): the SonarQube Cloud analysis.
   api -X PUT "repos/$REPO/actions/permissions/selected-actions" \
-    -F github_owned_allowed=true -F verified_allowed=false >/dev/null
+    -F github_owned_allowed=true -F verified_allowed=false \
+    -f 'patterns_allowed[]=SonarSource/sonarqube-auth-action@*' \
+    -f 'patterns_allowed[]=SonarSource/sonarqube-scan-action@*' >/dev/null
   optional sha_pinning_required api -X PUT "repos/$REPO/actions/permissions" -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true
   api -X PUT "repos/$REPO/actions/permissions/workflow" \
     -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false >/dev/null

@@ -20,7 +20,7 @@ Relevant threats and mitigations:
 | Threat                                              | Mitigation                                                                                      |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Malicious/compromised npm package in the build      | lockfile from registry only with sha512, `npm ci --ignore-scripts`, registry signature + provenance check, `npm audit`, dependency review, Dependabot with cooldown, `min-release-age` |
-| Compromised GitHub Action / CI token misuse         | actions pinned to commit SHAs, only GitHub-owned actions allowed, read-only default token, no persisted credentials, no caches in release builds, workflows audited by actionlint/zizmor, CI tools pinned with checksums |
+| Compromised GitHub Action / CI token misuse         | actions pinned to commit SHAs, only GitHub-owned actions allowed (plus SonarQube Cloud's auth and scan action, by name), read-only default token, no persisted credentials, no caches in release builds, workflows audited by actionlint/zizmor, CI tools pinned with checksums |
 | Tampered deployment                                 | deploy only from signed release tags on `main` after all checks; signed build-provenance and SBOM attestations, created in a tag-only job (the job that runs pull-request code has a read-only token) |
 | Unreviewed or forged changes on `main`              | branch ruleset: pull request required, required status checks, signed commits, linear history, no force-push/deletion |
 | Cross-site scripting / injected scripts             | Vue template escaping, no `v-html`, no `eval`; strict Content-Security-Policy (`script-src 'self'` + hash, `object-src 'none'`, `base-uri 'self'`) |
@@ -97,7 +97,7 @@ The GitHub repository settings are documented as code and can be (re-)applied wi
 | Branch `main` (ruleset) | PR required (squash only, conversations resolved, stale approvals dismissed), required checks *Workflow & repository lint*, *Secret scan*, *Supply chain*, *CodeQL*, *Unit test coverage*, *SonarQube Cloud*, *Lint, test & build*, *E2E & accessibility*, *Dependency review*, code-scanning results (no high/critical alerts), signed commits, linear history, no force-push, no deletion, **no bypass** |
 | Tags `v*` (ruleset)     | signed, immutable (no update, no deletion, no force-push)                                 |
 | Security features       | private vulnerability reporting, Dependabot alerts + security updates, secret scanning + push protection, CodeQL advanced setup (`security-extended` in CI; GitHub's default setup disabled) |
-| Actions                 | only GitHub-owned actions, SHA pinning required, read-only default `GITHUB_TOKEN`, Actions cannot approve PRs, approval required for all external contributors' workflow runs |
+| Actions                 | only GitHub-owned actions and `SonarSource/sonarqube-auth-action` / `sonarqube-scan-action`, SHA pinning required, read-only default `GITHUB_TOKEN`, Actions cannot approve PRs, approval required for all external contributors' workflow runs |
 | Environment             | `github-pages` deployable from release tags `v*` only                                    |
 | Pages                   | built by GitHub Actions, HTTPS enforced                                                  |
 | Repository              | squash merge only, branches deleted after merge, wiki and projects disabled              |
