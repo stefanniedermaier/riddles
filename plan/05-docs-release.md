@@ -31,14 +31,7 @@
 
 ## 4. Manual QA checklist (before each release)
 
-- [ ] Android Chrome: install banner / "Add to home screen", standalone launch, icon.
-- [ ] iOS Safari: Share → "Add to Home Screen", standalone launch, status bar, safe areas.
-- [ ] Offline: airplane mode → app and all three games open; new puzzles generate.
-- [ ] Update: deploy a new version → update banner appears → reload keeps running games.
-- [ ] Each game: new game per difficulty/mode, resume after reload, win/finish dialog,
-      statistics updated.
-- [ ] Settings: language, theme, motion; export → reset → import.
-- [ ] 360 px width, landscape on tablet, dark mode contrast.
+Moved to [docs/deployment.md](../docs/deployment.md#manual-qa-before-a-release) and kept up to date there.
 
 ## 5. Versioning
 

@@ -26,6 +26,29 @@ Pages, and all state lives in the browser's `localStorage`.
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
+## Guiding principles
+
+From the kick-off (plan 01) and still in force:
+
+1. **Pure, testable game logic.** Everything in `src/games/*/logic/` is framework-free
+   TypeScript with unit tests (Vitest). Vue components only render state and forward input.
+2. **Deterministic generation.** All generators take a seed (`core/rng.ts`). The same seed
+   gives the same puzzle – bugs are reproducible, tests stable, and shared links and the daily
+   puzzle work without a server.
+3. **Never block the UI.** Expensive generation runs in a Web Worker, and the next puzzle per
+   difficulty is prefetched (`core/pool.ts`), so *New game* is instant.
+4. **Mobile first.** Touch targets of at least 44 px, safe-area insets, no accidental zoom or
+   pull-to-refresh, offline after the first visit.
+5. **Small footprint.** Few runtime dependencies (Vue, Vue Router), no UI kit, no web fonts,
+   no external assets; icons and game art are inline SVG. Size budgets are checked in CI.
+6. **Local data only.** `localStorage` with namespaced, versioned keys; export/import as JSON.
+   No accounts, no backend, no tracking.
+
+Lasting decisions: the app speaks German and English (device language by default, switchable);
+code comments and all documentation are in English; MIT licence. The games use well-known,
+generic puzzle mechanics – names, artwork, colours and layouts are original, nothing is copied
+from commercial titles.
+
 ## Directory layout
 
 | Path                    | Content                                                         |

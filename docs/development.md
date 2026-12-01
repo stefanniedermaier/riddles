@@ -148,6 +148,11 @@ loader to `catalogueLoaders` (`src/i18n/index.ts`), extend `Locale` and `detectL
    [shared puzzles](architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 8. Document it in `docs/games/<id>.md`.
 
+A larger feature – a new game, a big extension – may start with a plan in
+`plan/NN-<name>.md` (questions, options, decisions). Once it is merged, the plan is archived as
+it is; what stays true goes into `docs/` (architecture, the game's page) and anything left open
+into [open items](open-items.md).
+
 ## Icons
 
 `public/logo.svg` is the master. `npm run icons` regenerates favicon, PWA icons, the

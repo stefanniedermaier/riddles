@@ -1,5 +1,11 @@
 # Riddles – Implementation Plan
 
+> **Archive.** The plans record the design and the decisions as they were when each one was
+> implemented; they are not kept up to date and may differ from the code. Current documentation:
+> [`docs/`](../docs/) (architecture, development, deployment, one page per game). Open items:
+> [docs/open-items.md](../docs/open-items.md). A new, larger feature may still start with a plan
+> here; once it is merged, the plan is part of the archive and its lasting parts belong in `docs/`.
+
 Riddles is an installable, offline-capable Progressive Web App (PWA) with simple puzzle
 games for phones (iOS and Android). It is hosted on GitHub Pages, has no backend and keeps
 all data on the device. Every level is generated on the fly.
@@ -92,12 +98,8 @@ the shell through its own `module.ts` (descriptor, routes, texts) listed in `src
 
 ## Backlog
 
-Ideas that are evaluated but deliberately postponed:
-
-| Idea                                   | Notes                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| Games as workspace packages            | Plan 11, option B – only if games should be versioned or published   |
-| External games from a URL (plugins)    | Plan 11, option C – only with an iframe sandbox and a small SDK; wait for a concrete external game |
+Moved to [docs/open-items.md](../docs/open-items.md), together with the items left open in the
+plans.
 
 ## Definition of done (per milestone)
 

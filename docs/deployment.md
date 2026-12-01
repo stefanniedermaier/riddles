@@ -159,12 +159,26 @@ installed, the service worker serves the shell for every path. See
 
 ## Release checklist
 
-See the QA checklist in [plan/05-docs-release.md](../plan/05-docs-release.md#4-manual-qa-checklist-before-each-release).
 Bump `version` in `package.json` (shown in Settings → About), update the
 [changelog](../CHANGELOG.md) and add the player-facing entry for the version (English and
 German) to `src/core/releaseNotes.ts` – the *What's new* dialog. `npm run release:check`
 (`scripts/check-release.mjs`, also run by CI for tag builds) fails if the tag, `package.json`,
 `package-lock.json`, the changelog section or the release notes entry disagree.
+
+### Manual QA before a release
+
+Automated checks cover a lot (unit and e2e tests, accessibility scans, build output). By hand,
+before larger releases – a hotfix needs only the part it touches:
+
+- [ ] Android Chrome: install banner / "Add to home screen", standalone launch, icon.
+- [ ] iOS Safari: Share → "Add to Home Screen", standalone launch, status bar, safe areas.
+- [ ] Offline: airplane mode → the app and every game open; new puzzles generate.
+- [ ] Update: deploy a new version → update banner appears → reload keeps running games;
+      *What's new* shows the release notes.
+- [ ] Each changed game: new game per difficulty/mode, resume after reload, win/finish dialog,
+      statistics updated; sensor games (Tilt Maze) on a real phone.
+- [ ] Settings: language, theme, motion, show/hide and order of games; export → reset → import.
+- [ ] 360 px width, landscape on a tablet, dark mode contrast.
 
 ## Troubleshooting
 

@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Internal
+
+- Docs: the implementation plans (`plan/`) are an archive now. Open items from the plans and the
+  backlog are collected in `docs/open-items.md`; the release QA checklist moved to
+  `docs/deployment.md`, the guiding principles to `docs/architecture.md`.
+
 ## [0.20.2] – 2026-12-01
 
 The right label on the share button in the statistics.
