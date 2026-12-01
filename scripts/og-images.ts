@@ -22,7 +22,7 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, dev
 try {
   for (const [lang, game] of ['en', 'de'].flatMap((l) => ['app', ...gameOrder()].map((g) => [l, g]))) {
     mkdirSync(`public/og/${lang}`, { recursive: true })
-    await page.goto(`http://localhost:5188/riddles/scripts/og-images/index.html?game=${game}&lang=${lang}`)
+    await page.goto(`http://localhost:5188/scripts/og-images/index.html?game=${game}&lang=${lang}`)
     await page.locator('.card').waitFor()
     await page.evaluate(() => document.fonts.ready)
     const file = `public/og/${lang}/${game}.jpg`

@@ -54,8 +54,8 @@ describe('search engine pages', async () => {
     const page = pages.find((p) => p.locale === 'en' && p.path === 'mines/')!
     const body = bodyOf(page, games)
     expect(body).toContain('<h1>Mines</h1>')
-    expect(body).toContain('href="/riddles/stars/"')
-    expect(body).not.toContain('href="/riddles/mines/"')
+    expect(body).toContain('href="/stars/"')
+    expect(body).not.toContain('href="/mines/"')
     expect(body).toContain('hreflang="de"')
     const html = renderPage(TEMPLATE, page, games)
     expect(html).toContain('<html lang="en"')

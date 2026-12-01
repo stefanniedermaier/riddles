@@ -6,7 +6,7 @@ this policy describes how to report vulnerabilities and what you can expect.
 ## Supported versions
 
 Only the **latest released version** – the one currently deployed at
-<https://stefanniedermaier.github.io/riddles/> – receives security fixes. Installed apps
+<https://riddles.niedermaier.bayern/> – receives security fixes. Installed apps
 update themselves (an *Update* banner appears), so there is no need to support older
 versions. Support is provided on a best-effort basis as long as the project is maintained;
 the end of maintenance will be announced in the README at least 3 months in advance.

@@ -26,8 +26,8 @@ import { gameSlug } from '../src/games/slugs.ts'
 type Locale = 'en' | 'de'
 const LOCALES: readonly Locale[] = ['en', 'de']
 
-const SITE_ORIGIN = 'https://stefanniedermaier.github.io'
-const BASE = '/riddles/'
+const SITE_ORIGIN = 'https://riddles.niedermaier.bayern'
+const BASE = '/'
 const PREFIX: Record<Locale, string> = { en: '', de: 'de/' }
 const OG_LOCALE: Record<Locale, string> = { en: 'en_US', de: 'de_DE' }
 
@@ -135,7 +135,7 @@ export function urlOf(path: string, locale: Locale): string {
   return `${SITE_ORIGIN}${BASE}${PREFIX[locale]}${path}`
 }
 
-/** Site-relative href (`/riddles/de/stars/`). */
+/** Site-relative href (`/de/stars/`). */
 function hrefOf(path: string, locale: Locale): string {
   return `${BASE}${PREFIX[locale]}${path}`
 }

@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Riddles now lives at its own address, <https://riddles.niedermaier.bayern/> (base path `/`
+  instead of `/riddles/`). Canonical URLs, sitemap, share links and the share image show
+  the new address; `robots.txt` points to the sitemap. The old address redirects there.
+  Saved games stay with the old address: export a backup there (*Settings → Backup*) and
+  import it at the new one; installed apps need to be installed again from the new address.
+
 ## [0.18.3] – 2026-11-30
 
 The release of the 0.18.2 changes: the release workflow of `v0.18.2` failed at the registry

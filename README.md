@@ -7,7 +7,7 @@ Simple puzzle games for your phone – as an installable, offline-capable
 **Progressive Web App**. No account, no backend, no tracking: everything stays on your device.
 Every puzzle and level is generated on the fly.
 
-**Play:** <https://stefanniedermaier.github.io/riddles/> · auf Deutsch: <https://stefanniedermaier.github.io/riddles/de/>
+**Play:** <https://riddles.niedermaier.bayern/> · auf Deutsch: <https://riddles.niedermaier.bayern/de/>
 
 | Game       | What it is                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------ |
@@ -59,7 +59,7 @@ Requirements: **Node.js 26** (current LTS, see [`.nvmrc`](.nvmrc)) and npm.
 ```bash
 nvm use            # or install Node 26 in any other way
 npm ci
-npm run dev        # http://localhost:5173/riddles/ (also reachable from your phone in the same network)
+npm run dev        # http://localhost:5173/ (also reachable from your phone in the same network)
 ```
 
 | Script               | Purpose                                             |

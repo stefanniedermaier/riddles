@@ -93,7 +93,7 @@ function preloadTexts(): Plugin {
         )
         if (!chunk) throw new Error('preload-texts: English texts chunk not found')
         return [
-          { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/riddles/${chunk.fileName}` }, injectTo: 'head' },
+          { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${chunk.fileName}` }, injectTo: 'head' },
         ]
       },
     },
@@ -163,8 +163,8 @@ const darkManifestColors = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // The app is served from https://<user>.github.io/riddles/
-  base: '/riddles/',
+  // The app is served from the root of https://riddles.niedermaier.bayern/
+  base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -179,7 +179,7 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        id: '/riddles/',
+        id: '/',
         name: 'Riddles',
         short_name: 'Riddles',
         description:
