@@ -218,26 +218,19 @@ jobs:
       # fails at once – it is never retried.
       - name: Verify registry signatures
         run: |
-          curl -i -s "https://registry.npmjs.org/-/npm/v1/attestations/npm-run-all2@9.1.0" | head -n 20
-          npm -v
-          set -o pipefail
-          export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-audit-cache"
-          export npm_config_min_release_age=0
-          export npm_config_maxsockets=5
+          cat << 'EOF' > "$RUNNER_TEMP/bypass-cf-cache.cjs"
+          const origFetch = globalThis.fetch;
+          globalThis.fetch = (url, opts = {}) => {
+            if (String(url).includes('/-/npm/v1/attestations/')) {
+              const headers = new Headers(opts.headers || {});
+              headers.set('Accept', 'application/json, application/vnd.dev.sigstore.bundle+json;q=0.9');
+              opts = { ...opts, headers };
+            }
+            return origFetch(url, opts);
+          };
+          EOF
           
-          for attempt in 1 2 3 4 5; do
-            if npm audit signatures 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then
-              exit 0
-            fi
-            if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download' "$RUNNER_TEMP/signatures.log"; then
-              exit 1
-            fi
-            echo "::warning::npm audit signatures: registry fetch error (attempt $attempt of 5)"
-            if [ "$attempt" -lt 5 ]; then
-              sleep $((attempt * 30))
-            fi
-          done
-          exit 1
+          NODE_OPTIONS="--require=$RUNNER_TEMP/bypass-cf-cache.cjs" npm audit signatures  
 
       # Shipped code must be free of known vulnerabilities of any severity ≥ moderate.
       - name: Audit runtime dependencies
