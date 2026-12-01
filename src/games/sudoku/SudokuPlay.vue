@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
@@ -13,13 +12,11 @@ import LoadingOverlay from '@/components/LoadingOverlay.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
-import { decodeSeed } from '@/core/seeded'
 import { checkMessage } from '@/core/check'
 import { showToast } from '@/core/toast'
 
 import { describeHint } from './explain'
-import { isDifficulty, isMode, statVariant, type Difficulty, type SudokuMode } from './logic/types'
+import { isMode, statVariant, type Difficulty, type SudokuMode } from './logic/types'
 import NumberPad from './NumberPad.vue'
 import { sudokuSettings } from './settings'
 import SudokuBoard from './SudokuBoard.vue'
@@ -29,18 +26,16 @@ import type { PlayRouteProps } from '../routes'
 
 const props = defineProps<PlayRouteProps & { requestedMode?: string }>()
 
-const router = useRouter()
-const sudoku = useSudokuGame()
-const { game, status, mode, geo, notesMode, hint, result, stopwatch, digitCounts, canUndo, checkedWrong } =
+/** Mode requested by the route (`?mode=mini`, the `requestedMode` prop); classic otherwise. */
+const routeMode = computed<SudokuMode>(() => (isMode(props.requestedMode) ? props.requestedMode : 'classic'))
+
+const sudoku = useSudokuGame({ mode: () => routeMode.value, newGame: () => props.newGame, seed: () => props.seed })
+const { game, status, mode, geo, notesMode, hint, result, showResult, stopwatch, digitCounts, canUndo, checkedWrong } =
   sudoku
 
 function check(): void {
   showToast(checkMessage(sudoku.check()))
 }
-
-/** Mode requested by the route (`?mode=mini`, the `requestedMode` prop); classic otherwise. */
-const routeMode = computed<SudokuMode>(() => (isMode(props.requestedMode) ? props.requestedMode : 'classic'))
-const playQuery = (playMode: SudokuMode) => (playMode === 'mini' ? { mode: 'mini' } : {})
 
 const menuOpen = ref(false)
 const confirm = ref<'restart' | 'new' | null>(null)
@@ -67,20 +62,12 @@ const hintAction = computed(() => {
 
 // --- start / resume -------------------------------------------------------
 
-async function startNew(level: Difficulty, playMode: SudokuMode = mode.value, seed?: number): Promise<void> {
-  // Drop `?new=` right away (not after the await), so that a reload resumes the saved game and
-  // a late navigation can never cancel a "back" the player tapped while the puzzle is created.
-  if (props.newGame !== undefined) {
-    void router.replace({ name: 'sudoku-play', query: playQuery(playMode) })
-  }
-  await sudoku.startNew(level, playMode, seed)
+function startNew(level: Difficulty): void {
+  void sudoku.startNew(level)
 }
 
-onMounted(() => {
-  const requested = props.newGame
-  if (isDifficulty(requested)) void startNew(requested, routeMode.value, decodeSeed(props.seed))
-  else if (!sudoku.resume(routeMode.value)) void router.replace({ name: 'sudoku' })
-})
+// `?new=<difficulty>` (and `?seed=`) starts a game, otherwise the saved one is resumed.
+sudoku.init()
 
 // Pause the clock while a dialog covers the board.
 const showRules = ref(false)
@@ -102,16 +89,16 @@ function onConfirm(): void {
   const kind = confirm.value
   confirm.value = null
   if (kind === 'restart') sudoku.restart()
-  else if (kind === 'new') void startNew(difficulty.value)
+  else if (kind === 'new') startNew(difficulty.value)
 }
 
 function toLobby(): void {
   menuOpen.value = false
-  void returnTo(router, { name: 'sudoku' })
+  sudoku.goToMenu()
 }
 
 function toHome(): void {
-  void returnTo(router, { name: 'home' })
+  sudoku.goHome()
 }
 
 // --- keyboard (desktop) -----------------------------------------------------
@@ -184,7 +171,7 @@ const resultRows = computed(() =>
 
   <main class="page play">
     <GameBackdrop game="sudoku" />
-    <LoadingOverlay v-if="status === 'loading' || status === 'idle'" :label="t('common.generating')" />
+    <LoadingOverlay v-if="status === 'loading'" :label="t('common.generating')" />
 
     <template v-else-if="game">
       <div class="board-wrap">
@@ -285,7 +272,7 @@ const resultRows = computed(() =>
     :on-menu="toLobby"
     :menu-label="t('sudoku.play.backToLobby')"
     :on-home="toHome"
-    :open="status === 'won' && result !== null"
+    :open="showResult && result !== null"
     :title="t('common.solved')"
     :share="
       result && game

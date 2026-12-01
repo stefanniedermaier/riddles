@@ -545,6 +545,9 @@ session.init()
   );
   /* Cells stay at least 26 px wide (WCAG 2.5.8); on short screens the page scrolls instead. */
   min-width: min(100%, calc(var(--cols) * 28px + 8px));
+  max-width: 100%;
+  /* On very narrow screens the board (cells ≥ 24 px, see MinesBoard) scrolls sideways here. */
+  overflow-x: auto;
 }
 
 .toolbar {

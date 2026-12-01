@@ -76,4 +76,20 @@ describe('NonogramBoard', () => {
     expect(wrapper.emitted('move')).toEqual([[8]])
     expect(wrapper.emitted('end')).toHaveLength(2)
   })
+
+  it('labels cells and points screen readers to the cursor cell inside rows', async () => {
+    const cells = new Array<CellMark>(9).fill(UNKNOWN)
+    cells[2] = CROSSED
+    const wrapper = mountBoard(cells)
+    const board = wrapper.find('.board')
+    expect(wrapper.findAll('[role="row"]')).toHaveLength(3)
+    expect(wrapper.find('[data-cell="2"]').attributes('aria-label')).toBe(
+      'Row 1, column 3, crossed out, wrong, row clue 1, column clue 1',
+    )
+    expect(board.attributes('aria-activedescendant')).toBeUndefined()
+    await board.trigger('focus')
+    await board.trigger('keydown', { key: 'ArrowRight' })
+    const active = board.attributes('aria-activedescendant')!
+    expect(wrapper.find(`[id="${active}"]`).attributes('data-cell')).toBe('1')
+  })
 })

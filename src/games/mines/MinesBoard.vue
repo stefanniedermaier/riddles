@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 
+import { gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
 import { resolvedTheme } from '@/core/theme'
-import { createTouchGuard } from '@/core/touchGuard'
+import { useGridPress } from '@/core/useGridPointer'
 import { FLAGGED, REVEALED, type CellState } from './logic/types'
 import { numberColor } from './palette'
-
-/** How long a press must be held for the other action (ms). */
-const LONG_PRESS_MS = 350
 
 const props = defineProps<{
   width: number
@@ -103,101 +101,16 @@ const view = computed<CellView[]>(() => {
 
 // --- Pointer input: tap, long press, right click -----------------------------------
 
-let downCell = -1
-let downId: number | null = null
-let pressTimer: ReturnType<typeof setTimeout> | undefined
-/** The long press already fired – the release must not tap as well. */
-let consumed = false
-const pressing = ref(-1)
-
-function cellAt(event: PointerEvent): number {
-  const el = board.value
-  if (!el) return -1
-  const hit =
-    typeof document.elementFromPoint === 'function'
-      ? document.elementFromPoint(event.clientX, event.clientY)
-      : null
-  const cellEl = hit?.closest<HTMLElement>('[data-cell]')
-  if (cellEl && el.contains(cellEl)) return Number(cellEl.dataset.cell)
-
-  const rect = el.getBoundingClientRect()
-  const width = el.clientWidth || rect.width
-  const height = el.clientHeight || rect.height
-  const x = event.clientX - rect.left - el.clientLeft
-  const y = event.clientY - rect.top - el.clientTop
-  if (x < 0 || y < 0 || x >= width || y >= height) return -1
-  return Math.floor((y / height) * props.height) * props.width + Math.floor((x / width) * props.width)
-}
-
-function cancelPress(): void {
-  clearTimeout(pressTimer)
-  pressTimer = undefined
-  pressing.value = -1
-}
-
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    // A second finger: neither the first one's tap nor its long press counts.
-    downId = null
-    downCell = -1
-    cancelPress()
-    return
-  }
-  if (props.disabled) return
-  const cell = cellAt(event)
-  if (cell < 0) return
-  cursor.value = cell
-  if (event.pointerType === 'mouse' && event.button === 2) {
-    emit('alt', cell)
-    return
-  }
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  downCell = cell
-  downId = event.pointerId
-  consumed = false
-  cancelPress()
-  if (props.longPress && props.cells[cell] !== REVEALED) {
-    pressing.value = cell
-    pressTimer = setTimeout(() => {
-      pressTimer = undefined
-      pressing.value = -1
-      consumed = true
-      emit('alt', cell)
-    }, LONG_PRESS_MS)
-  }
-}
-
-function onPointerMove(event: PointerEvent): void {
-  if (downId === null || event.pointerId !== downId) return
-  // Moving to another cell cancels the press (the player is probably scrolling or aiming).
-  if (cellAt(event) !== downCell) {
-    cancelPress()
-    consumed = true
-  }
-}
-
-function onPointerUp(event: PointerEvent): void {
-  touches.up(event)
-  if (downId === null || event.pointerId !== downId) return
-  const cell = cellAt(event)
-  const start = downCell
-  downId = null
-  downCell = -1
-  cancelPress()
-  if (!consumed && cell === start && cell >= 0) emit('tap', cell)
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  touches.up(event)
-  downId = null
-  downCell = -1
-  cancelPress()
-}
-
-onBeforeUnmount(cancelPress)
+const { pressing, ...pointer } = useGridPress({
+  board,
+  columns: () => props.width,
+  rows: () => props.height,
+  disabled: () => props.disabled,
+  onPress: (cell) => (cursor.value = cell),
+  onTap: (cell) => emit('tap', cell),
+  onAlt: (cell) => emit('alt', cell),
+  longPress: (cell) => Boolean(props.longPress) && props.cells[cell] !== REVEALED,
+})
 
 // --- Keyboard --------------------------------------------------------------------
 
@@ -206,21 +119,7 @@ const cursor = ref(-1)
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled || event.ctrlKey || event.metaKey || event.altKey) return
   if (cursor.value < 0) cursor.value = 0
-  let row = Math.floor(cursor.value / props.width)
-  let col = cursor.value % props.width
   switch (event.key) {
-    case 'ArrowUp':
-      row = Math.max(0, row - 1)
-      break
-    case 'ArrowDown':
-      row = Math.min(props.height - 1, row + 1)
-      break
-    case 'ArrowLeft':
-      col = Math.max(0, col - 1)
-      break
-    case 'ArrowRight':
-      col = Math.min(props.width - 1, col + 1)
-      break
     case 'Enter':
     case ' ':
       event.preventDefault()
@@ -231,11 +130,11 @@ function onKeydown(event: KeyboardEvent): void {
       event.preventDefault()
       emit('flag', cursor.value)
       return
-    default:
-      return
   }
+  const next = gridCursorTarget(event, cursor.value, props.width, props.height)
+  if (next === null) return
   event.preventDefault()
-  cursor.value = row * props.width + col
+  cursor.value = next
 }
 </script>
 
@@ -249,10 +148,10 @@ function onKeydown(event: KeyboardEvent): void {
     :aria-activedescendant="cursor >= 0 ? `${idPrefix}-${cursor}` : undefined"
     :aria-label="t('mines.play.board', { width, height })"
     tabindex="0"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerCancel"
+    @pointerdown="pointer.onPointerDown"
+    @pointermove="pointer.onPointerMove"
+    @pointerup="pointer.onPointerUp"
+    @pointercancel="pointer.onPointerCancel"
     @keydown="onKeydown"
     @focus="cursor < 0 && (cursor = 0)"
     @contextmenu.prevent
@@ -333,6 +232,8 @@ function onKeydown(event: KeyboardEvent): void {
   grid-template-rows: repeat(var(--h), minmax(0, 1fr));
   gap: var(--gap);
   width: 100%;
+  /* Cells never shrink below 24 px (WCAG 2.5.8): 24 px + gap per column, plus frame. */
+  min-width: calc(var(--w) * (24px + var(--gap)) + var(--gap) + 6px);
   aspect-ratio: var(--w) / var(--h);
   padding: var(--gap);
   border: 3px solid var(--frame);

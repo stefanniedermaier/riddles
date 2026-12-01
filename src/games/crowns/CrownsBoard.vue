@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref, useId } from 'vue'
 
+import { gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
 import { resolvedTheme } from '@/core/theme'
-import { createTouchGuard } from '@/core/touchGuard'
+import { useGridStroke } from '@/core/useGridPointer'
 import StarGlyph from './StarGlyph.vue'
 import { CROWN, EMPTY, MARK, type CellState } from './logic/types'
 import { regionColor } from './palette'
@@ -32,7 +33,6 @@ const emit = defineEmits<{
 }>()
 
 const board = ref<HTMLElement | null>(null)
-const total = computed(() => props.size * props.size)
 
 // --- Appearance --------------------------------------------------------------
 
@@ -61,6 +61,9 @@ function cellStyle(cell: number): Record<string, string> {
   }
 }
 
+/** The cells of row `row` (0-based). */
+const cellsOfRow = (row: number): number[] => Array.from({ length: props.size }, (_, col) => row * props.size + col)
+
 function cellLabel(cell: number): string {
   const n = props.size
   const state = props.cells[cell]
@@ -72,142 +75,64 @@ function cellLabel(cell: number): string {
 
 // --- Pointer input: tap or drag-to-mark ----------------------------------------
 
-interface Stroke {
-  pointerId: number
-  startCell: number
-  lastCell: number
-  /** Value painted while dragging, `null` when the stroke started on a crown. */
-  value: CellState | null
-  painted: Set<number>
-  moved: boolean
-}
-
-let stroke: Stroke | null = null
-
-/**
- * Cell under the pointer. Uses the browser's hit testing (the element actually rendered at
- * that point), so it is always consistent with what the user sees. Falls back to geometry
- * of the board's content box (without its border) where hit testing is unavailable.
- */
-function cellAt(event: PointerEvent): number {
-  const el = board.value
-  if (!el) return -1
-
-  const hit =
-    typeof document.elementFromPoint === 'function'
-      ? document.elementFromPoint(event.clientX, event.clientY)
-      : null
-  const cellEl = hit?.closest<HTMLElement>('[data-cell]')
-  if (cellEl && el.contains(cellEl)) return Number(cellEl.dataset.cell)
-
-  const rect = el.getBoundingClientRect()
-  const width = el.clientWidth || rect.width
-  const height = el.clientHeight || rect.height
-  const x = event.clientX - rect.left - el.clientLeft
-  const y = event.clientY - rect.top - el.clientTop
-  if (x < 0 || y < 0 || x >= width || y >= height) return -1
-  const col = Math.floor((x / width) * props.size)
-  const row = Math.floor((y / height) * props.size)
-  return row * props.size + col
-}
+/** Value painted while dragging, `null` when the stroke started on a crown. */
+let paintValue: CellState | null = null
+let painted = new Set<number>()
 
 function paintCell(cell: number): void {
-  if (!stroke || stroke.value === null || stroke.painted.has(cell)) return
-  stroke.painted.add(cell)
+  if (paintValue === null || painted.has(cell)) return
+  painted.add(cell)
   const current = props.cells[cell]
-  if (stroke.value === MARK && current === EMPTY) emit('paint', cell, MARK)
-  else if (stroke.value === EMPTY && current === MARK) emit('paint', cell, EMPTY)
+  if (paintValue === MARK && current === EMPTY) emit('paint', cell, MARK)
+  else if (paintValue === EMPTY && current === MARK) emit('paint', cell, EMPTY)
 }
 
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
+let strokeStart = -1
+let strokeMoved = false
 
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    // A second finger: end the stroke of the first one (a tap does not count).
-    if (stroke?.moved) emit('strokeEnd')
-    stroke = null
-    return
-  }
-  if (props.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
-  const cell = cellAt(event)
-  if (cell < 0) return
-  try {
-    board.value?.setPointerCapture(event.pointerId)
-  } catch {
-    // Not supported (e.g. synthetic events) – dragging still works within the board.
-  }
-  const state = props.cells[cell]
-  stroke = {
-    pointerId: event.pointerId,
-    startCell: cell,
-    lastCell: cell,
-    value: state === EMPTY ? MARK : state === MARK ? EMPTY : null,
-    painted: new Set(),
-    moved: false,
-  }
-  focusCell.value = cell
-}
-
-function onPointerMove(event: PointerEvent): void {
-  if (!stroke || event.pointerId !== stroke.pointerId) return
-  const cell = cellAt(event)
-  if (cell < 0 || cell === stroke.lastCell) return
-  if (!stroke.moved) {
-    stroke.moved = true
-    paintCell(stroke.startCell)
-  }
-  stroke.lastCell = cell
-  paintCell(cell)
-}
-
-function onPointerUp(event: PointerEvent): void {
-  touches.up(event)
-  if (!stroke || event.pointerId !== stroke.pointerId) return
-  const finished = stroke
-  stroke = null
-  if (finished.moved) emit('strokeEnd')
-  else emit('tap', finished.startCell)
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  touches.up(event)
-  if (stroke?.moved) emit('strokeEnd')
-  stroke = null
-}
+const pointer = useGridStroke({
+  board,
+  columns: () => props.size,
+  rows: () => props.size,
+  disabled: () => props.disabled,
+  onStart: (cell) => {
+    const state = props.cells[cell]
+    paintValue = state === EMPTY ? MARK : state === MARK ? EMPTY : null
+    painted = new Set()
+    strokeStart = cell
+    strokeMoved = false
+    focusCell.value = cell
+  },
+  onMove: (cell) => {
+    if (!strokeMoved) {
+      strokeMoved = true
+      paintCell(strokeStart)
+    }
+    paintCell(cell)
+  },
+  onEnd: ({ start, moved, cancelled }) => {
+    if (moved) emit('strokeEnd')
+    else if (!cancelled) emit('tap', start)
+  },
+})
 
 // --- Keyboard input -------------------------------------------------------------
 
+/** Prefix for cell ids (the focused grid points screen readers to the cursor cell). */
+const idPrefix = useId()
 const focusCell = ref(0)
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
-  const n = props.size
-  let r = Math.floor(focusCell.value / n)
-  let c = focusCell.value % n
-  switch (event.key) {
-    case 'ArrowUp':
-      r = Math.max(0, r - 1)
-      break
-    case 'ArrowDown':
-      r = Math.min(n - 1, r + 1)
-      break
-    case 'ArrowLeft':
-      c = Math.max(0, c - 1)
-      break
-    case 'ArrowRight':
-      c = Math.min(n - 1, c + 1)
-      break
-    case ' ':
-    case 'Enter':
-      emit('tap', focusCell.value)
-      event.preventDefault()
-      return
-    default:
-      return
+  if ((event.key === 'Enter' || event.key === ' ') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    emit('tap', focusCell.value)
+    event.preventDefault()
+    return
   }
+  const next = gridCursorTarget(event, focusCell.value, props.size)
+  if (next === null) return
   event.preventDefault()
-  focusCell.value = r * n + c
+  focusCell.value = next
 }
 </script>
 
@@ -219,51 +144,55 @@ function onKeydown(event: KeyboardEvent): void {
     :style="{ '--n': size }"
     role="grid"
     :aria-label="t('crowns.name')"
+    :aria-activedescendant="`${idPrefix}-${focusCell}`"
     tabindex="0"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerCancel"
-    @lostpointercapture="onPointerCancel"
+    @pointerdown="pointer.onPointerDown"
+    @pointermove="pointer.onPointerMove"
+    @pointerup="pointer.onPointerUp"
+    @pointercancel="pointer.onPointerCancel"
+    @lostpointercapture="pointer.onPointerCancel"
     @keydown="onKeydown"
     @contextmenu.prevent
   >
-    <div
-      v-for="cell in total"
-      :key="cell - 1"
-      class="cell"
-      role="gridcell"
-      :data-cell="cell - 1"
-      :aria-label="cellLabel(cell - 1)"
-      :class="{
-        'cell--tint': highlight?.tint.has(cell - 1),
-        'cell--focus': highlight?.focus.has(cell - 1),
-        'cell--cursor': focusCell === cell - 1,
-        'cell--wrong': wrong?.has(cell - 1),
-      }"
-      :style="cellStyle(cell - 1)"
-    >
-      <span
-        v-if="cells[cell - 1] === CROWN"
-        class="cell__crown"
-        :class="{ 'cell__crown--conflict': conflicts?.[cell - 1] }"
-        :style="{ '--i': cell - 1 }"
+    <div v-for="row in size" :key="row" class="row" role="row">
+      <div
+        v-for="cell in cellsOfRow(row - 1)"
+        :id="`${idPrefix}-${cell}`"
+        :key="cell"
+        class="cell"
+        role="gridcell"
+        :data-cell="cell"
+        :aria-label="cellLabel(cell)"
+        :class="{
+          'cell--tint': highlight?.tint.has(cell),
+          'cell--focus': highlight?.focus.has(cell),
+          'cell--cursor': focusCell === cell,
+          'cell--wrong': wrong?.has(cell),
+        }"
+        :style="cellStyle(cell)"
       >
-        <StarGlyph :conflict="Boolean(conflicts?.[cell - 1]) || wrong?.has(cell - 1)" />
-      </span>
-      <svg v-else-if="cells[cell - 1] === MARK" class="cell__mark" viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M2 2l6 6M8 2l-6 6" />
-      </svg>
-      <span v-else-if="blocked?.[cell - 1]" class="cell__dot" aria-hidden="true" />
-
-      <template v-if="highlight?.ghost.has(cell - 1) && cells[cell - 1] === EMPTY">
-        <span v-if="highlight.ghost.get(cell - 1) === 'crown'" class="cell__crown cell__ghost">
-          <StarGlyph ghost />
+        <span
+          v-if="cells[cell] === CROWN"
+          class="cell__crown"
+          :class="{ 'cell__crown--conflict': conflicts?.[cell] }"
+          :style="{ '--i': cell }"
+        >
+          <StarGlyph :conflict="Boolean(conflicts?.[cell]) || wrong?.has(cell)" />
         </span>
-        <svg v-else class="cell__mark cell__ghost" viewBox="0 0 10 10" aria-hidden="true">
+        <svg v-else-if="cells[cell] === MARK" class="cell__mark" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M2 2l6 6M8 2l-6 6" />
         </svg>
-      </template>
+        <span v-else-if="blocked?.[cell]" class="cell__dot" aria-hidden="true" />
+
+        <template v-if="highlight?.ghost.has(cell) && cells[cell] === EMPTY">
+          <span v-if="highlight.ghost.get(cell) === 'crown'" class="cell__crown cell__ghost">
+            <StarGlyph ghost />
+          </span>
+          <svg v-else class="cell__mark cell__ghost" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M2 2l6 6M8 2l-6 6" />
+          </svg>
+        </template>
+      </div>
     </div>
   </div>
 </template>
@@ -293,6 +222,10 @@ function onKeydown(event: KeyboardEvent): void {
 
 .crowns-board--disabled {
   cursor: default;
+}
+
+.row {
+  display: contents;
 }
 
 .cell {

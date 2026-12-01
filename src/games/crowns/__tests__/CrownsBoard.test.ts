@@ -108,4 +108,16 @@ describe('CrownsBoard', () => {
       [4, 0],
     ])
   })
+
+  it('points screen readers to the cursor cell inside rows', async () => {
+    const wrapper = mountBoard(new Array<CellState>(16).fill(0))
+    const board = wrapper.find('.crowns-board')
+    expect(wrapper.findAll('[role="row"]')).toHaveLength(4)
+    expect(wrapper.findAll('[role="row"]')[0]!.findAll('[role="gridcell"]')).toHaveLength(4)
+    await board.trigger('keydown', { key: 'ArrowRight' })
+    await board.trigger('keydown', { key: 'ArrowDown' })
+    await board.trigger('keydown', { key: 'ArrowDown', ctrlKey: true }) // left to the browser
+    const active = board.attributes('aria-activedescendant')!
+    expect(wrapper.find(`[id="${active}"]`).attributes('data-cell')).toBe('5')
+  })
 })

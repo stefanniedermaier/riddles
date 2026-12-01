@@ -13,7 +13,7 @@ export const en = {
     goal: 'Connect every pair of dots of the same colour with a line.',
     fill: 'Lines may not cross or branch – and every cell of the board has to be filled.',
     controls:
-      'Drag from a dot to draw. Drag back to shorten a line; drawing through another line cuts it.',
+      'Drag from a dot to draw – or tap a dot, then the cells to go through, and tap the last one again to finish. Drag back to shorten a line; drawing through another line cuts it.',
   },
   play: {
     connected: 'Links',

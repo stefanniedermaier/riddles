@@ -31,6 +31,12 @@ export const de: Messages<typeof en> = {
     board: 'Nonogram-Spielfeld, {width} Spalten mal {height} Zeilen',
     noHint: 'Hier lässt sich nichts mehr ableiten.',
     clueEmpty: 'leer',
+    cell: 'Zeile {row}, Spalte {col}',
+    cellFilled: 'gefüllt',
+    cellCrossed: 'durchgekreuzt',
+    cellEmpty: 'leer',
+    cellWrong: 'falsch',
+    cellClues: 'Zeilenhinweis {row}, Spaltenhinweis {col}',
   },
   hint: {
     wrongTitle: 'Prüfe deine Markierungen',

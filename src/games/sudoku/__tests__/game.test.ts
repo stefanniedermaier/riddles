@@ -1,24 +1,38 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getVariantStats, resetStats } from '@/core/stats'
 import { has } from '@/core/storage'
-import { MINI_SAVE_KEY, SAVE_KEY } from '../index'
+import { MINI_SAVE_KEY, SAVE_KEY, saveSlotOf } from '../index'
 import { PEERS } from '../logic/board'
-import { loadSavedGame, useSudokuGame } from '../useSudokuGame'
+import type { SudokuMode } from '../logic/types'
+import { useSudokuGame } from '../useSudokuGame'
 
-function mountGame() {
+const loadSavedGame = (mode: SudokuMode = 'classic') => saveSlotOf(mode).load()
+
+function mountGame(mode: SudokuMode = 'classic') {
+  const Empty = { template: '<div />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: Empty },
+      { path: '/sudoku', name: 'sudoku', component: Empty },
+      { path: '/sudoku/play', name: 'sudoku-play', component: Empty },
+    ],
+  })
   let api!: ReturnType<typeof useSudokuGame>
   const wrapper = mount(
     defineComponent({
       setup() {
-        api = useSudokuGame()
+        api = useSudokuGame({ mode: () => mode })
         return () => null
       },
     }),
+    { global: { plugins: [router] } },
   )
-  return { api, wrapper }
+  return { api, wrapper, router }
 }
 
 /** A first action (a note set and cleared again): the game now counts as started and is saved. */
@@ -35,6 +49,35 @@ describe('useSudokuGame', () => {
   beforeEach(() => {
     localStorage.clear()
     resetStats()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the grid in the play route when a new game drops ?new=', async () => {
+    const { api, wrapper, router } = mountGame('mini')
+    await router.push({ name: 'sudoku-play', query: { mode: 'mini', new: 'easy' } })
+    await api.startNew('easy')
+    await router.isReady()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'mini' })
+    wrapper.unmount()
+  })
+
+  it('autosaves only while the time runs on', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const { api, wrapper } = mountGame()
+    await api.startNew('easy')
+    touch(api)
+    const save = vi.spyOn(saveSlotOf('classic'), 'save')
+    api.stopwatch.pause()
+    vi.advanceTimersByTime(5000) // the time since the last save
+    save.mockClear()
+    vi.advanceTimersByTime(15000)
+    expect(save).not.toHaveBeenCalled()
+    api.erase() // a move is saved right away
+    expect(save).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 
   it('plays a game from start to win', async () => {
@@ -216,8 +259,8 @@ describe('useSudokuGame', () => {
   })
 
   it('plays the 6×6 mini mode with its own save and statistics', async () => {
-    const { api, wrapper } = mountGame()
-    await api.startNew('easy', 'mini')
+    const { api, wrapper } = mountGame('mini')
+    await api.startNew('easy')
     const game = api.game.value!
     expect(api.mode.value).toBe('mini')
     expect(game.values).toHaveLength(36)
@@ -244,15 +287,15 @@ describe('useSudokuGame', () => {
     await classic.api.startNew('easy')
     touch(classic.api)
     classic.wrapper.unmount()
-    const mini = mountGame()
-    await mini.api.startNew('medium', 'mini')
+    const mini = mountGame('mini')
+    await mini.api.startNew('medium')
     touch(mini.api)
     mini.wrapper.unmount()
 
     expect(loadSavedGame('classic')?.values).toHaveLength(81)
     expect(loadSavedGame('mini')?.values).toHaveLength(36)
-    const resumed = mountGame()
-    expect(resumed.api.resume('mini')).toBe(true)
+    const resumed = mountGame('mini')
+    expect(resumed.api.resume()).toBe(true)
     expect(resumed.api.game.value!.puzzle.difficulty).toBe('medium')
     resumed.wrapper.unmount()
   })
