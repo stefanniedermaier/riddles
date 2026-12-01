@@ -6,6 +6,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Tilt Maze** – a new game: tilt your phone and roll a steel ball through a wooden maze into
+  the goal. Four sizes (always landscape), holes from Medium on that send the ball back to the
+  last flag, a new maze every time, shared mazes and a daily maze. Without tilting: drag on
+  the board or use the arrow keys. Settings: control, tilt sensitivity, vibration (can be
+  switched off). Where the screen stays upright, the board is drawn turned so the phone is
+  held sideways.
+
+### Changed
+
+- **Size budget** for all JavaScript and CSS: 455 kB gzip (Tilt Maze, about 16 kB).
+
 ## [0.18.3] – 2026-11-30
 
 The release of the 0.18.2 changes: the release workflow of `v0.18.2` failed at the registry

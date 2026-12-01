@@ -17,7 +17,7 @@ function orientation(): Lockable | undefined {
   return typeof screen === 'undefined' ? undefined : (screen.orientation as unknown as Lockable | undefined)
 }
 
-function tryLock(value: 'portrait' | 'any'): void {
+function tryLock(value: 'portrait' | 'landscape' | 'any'): void {
   try {
     orientation()
       ?.lock?.(value)
@@ -35,5 +35,11 @@ export function preferPortrait(): void {
 /** Allows any orientation; returns the function that goes back to portrait. */
 export function allowAnyOrientation(): () => void {
   tryLock('any')
+  return preferPortrait
+}
+
+/** Landscape (Tilt Maze, best effort); returns the function that goes back to portrait. */
+export function preferLandscape(): () => void {
+  tryLock('landscape')
   return preferPortrait
 }

@@ -7,7 +7,7 @@ const en = {
   /** Search engines, link previews and the prerendered pages (scripts/prerender.mjs). */
   seo: {
     title: 'Riddles – free puzzle games, offline and without ads',
-    description: 'Sudoku, Nonograms, Solitaire, Minesweeper and 15 more puzzle games – free, offline as an app, without ads, account or tracking.',
+    description: 'Sudoku, Nonograms, Solitaire, Minesweeper and 16 more puzzle games – free, offline as an app, without ads, account or tracking.',
     intro: 'Free puzzle games for your phone and browser. Install them as an app and play offline – no ads, no account, no tracking. Every puzzle is generated on your device.',
     gameTitle: '{game} – free online and offline · Riddles',
     games: 'All games',
@@ -223,7 +223,7 @@ const en = {
     summaryTitle: 'In short',
     summary: 'Riddles does not collect any personal data. There are no accounts, no advertising, no analytics or tracking and no cookies.',
     storedTitle: 'What is stored – only on your device',
-    stored: 'Your settings, running games, statistics (incl. the days you played), records and pre-generated puzzles are kept in the local storage of this browser/app. The app files are cached for offline use. None of this is sent anywhere. Storing them is strictly necessary for the app to work (§ 25(2) no. 2 TDDDG), so no consent is required. The data stays until you delete it (see below).',
+    stored: 'Your settings, running games, statistics (incl. the days you played), records and pre-generated puzzles are kept in the local storage of this browser/app. The app files are cached for offline use. None of this is sent anywhere. Storing them is strictly necessary for the app to work (§ 25(2) no. 2 TDDDG), so no consent is required. The data stays until you delete it (see below). Tilt Maze reads your device’s motion sensor only while you play it, if you allow it; the values are used at once to roll the ball and are neither stored nor sent.',
     hostingTitle: 'Hosting',
     hosting: 'The app is delivered by GitHub Pages (GitHub, Inc., USA). When the files are downloaded (first visit, update checks), GitHub processes technically necessary connection data such as your IP address. The legal basis is the legitimate interest in delivering the app securely and reliably (Art. 6(1)(f) GDPR). The data may be processed in the USA; GitHub transfers it on the basis of the EU–US Data Privacy Framework and the EU standard contractual clauses (Art. 45 and 46 GDPR). How long GitHub keeps this data is described in its privacy statement. The app itself makes no other network requests.',
     githubPrivacy: 'GitHub Privacy Statement',

@@ -1,0 +1,67 @@
+/** English texts of the Tilt Maze game (namespace `tiltmaze`). */
+export const en = {
+  name: 'Tilt Maze',
+  tagline: 'Tilt your phone and roll the ball through the maze into the goal.',
+  /** Search engines and link previews: what the game is, in one or two sentences. */
+  seo: {
+    about: 'Tilt your phone to roll a steel ball through a wooden maze, around the holes, into the goal – or steer by touch. Four sizes, new mazes, daily maze.',
+  },
+  sizeLabel: '{cols} × {rows}',
+  withHoles: '{size} · with holes',
+  rules: {
+    title: 'How to play',
+    goal: 'Roll the ball from the start into the goal – the hole with the glowing ring – as fast as you can.',
+    tilt: 'Hold your phone sideways (turned to the left) and tilt it: the ball rolls downhill. The way you hold it when you start counts as level.',
+    holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed, and the clock runs on.',
+    controls: 'Without tilting: drag on the board – the ball rolls the way you drag – or use the arrow keys. The control can be chosen in the settings.',
+  },
+  play: {
+    board: 'Maze',
+    time: 'Time',
+    falls: 'Falls',
+    best: 'Best',
+    friend: 'To beat',
+    startTilt: 'Turn your phone to the left, hold it comfortably and tap – then tilt to roll',
+    startTouch: 'Drag on the board to roll the ball',
+    startKeys: 'Drag on the board or use the arrow keys',
+    resume: 'Paused – tap to roll on',
+    resumeTilt: 'Paused – hold your phone comfortably and tap to roll on',
+    hintTilt: 'Tilt to roll · tap ⏸ to pause',
+    hintTouch: 'Drag on the board or use the arrow keys · P pauses',
+    noSensor: 'No tilt sensor – drag on the board instead.',
+    denied: 'Motion access was not allowed – drag on the board instead. You can allow it in the browser’s site settings.',
+    recalibrate: 'Level here',
+    recalibrated: 'This is level now.',
+    checkpoint: 'Flag {n} reached',
+    fell: 'Fell into a hole',
+    toMenu: 'Tilt Maze menu',
+  },
+  pause: {
+    title: 'Paused',
+    restart: 'Start this maze again',
+    newGame: 'New maze',
+    confirmNew: 'Leave this maze and start a new one?',
+  },
+  result: {
+    title: 'In the goal!',
+    falls: 'Falls',
+    newMaze: 'New maze',
+  },
+  settings: {
+    control: 'Control',
+    controls: {
+      auto: 'Automatic',
+      tilt: 'Tilt',
+      touch: 'Touch & keys',
+    },
+    controlDesc: 'Automatic tilts where the device has a motion sensor; otherwise you drag on the board.',
+    sensitivity: 'Tilt sensitivity',
+    sensitivities: {
+      low: 'Low',
+      normal: 'Normal',
+      high: 'High',
+    },
+    vibration: 'Vibration',
+    vibrationDesc: 'A short buzz when the ball hits a wall, falls into a hole or reaches the goal (not on every device).',
+  },
+}

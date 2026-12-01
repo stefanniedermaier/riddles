@@ -105,6 +105,15 @@ const theme = computed(() => (CARD_GAMES.has(props.game) ? 'cards' : props.game)
     radial-gradient(circle, var(--ink) 1.5px, transparent 2px) 12px 40px / 46px 58px;
 }
 
+/* Tilt Maze: wood grain and maze walls – short wall pieces and small holes. */
+.game-backdrop[data-theme-game='tiltmaze']::after {
+  background:
+    linear-gradient(var(--ink) 3px, transparent 3px) 0 0 / 56px 56px no-repeat,
+    linear-gradient(90deg, var(--ink) 3px, transparent 3px) 28px 0 / 56px 28px,
+    linear-gradient(var(--ink) 3px, transparent 3px) 0 28px / 28px 56px,
+    radial-gradient(circle, var(--ink) 4px, transparent 4.5px) 42px 42px / 56px 56px;
+}
+
 /* Water Sort: rising bubbles. */
 .game-backdrop[data-theme-game='watersort']::after {
   background:
