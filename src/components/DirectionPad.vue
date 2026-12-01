@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { t } from '@/core/i18n'
-import type { Direction } from './logic/types'
+import type { Direction } from '@/core/input'
+import type { GameId } from '@/games/types'
 
 /**
- * Four large direction buttons below the board – for players who find swiping hard, and
- * the main control of the calm speed. Each press is one turn (calm: one step).
+ * Four large direction buttons below the board, in the game's colour – for players who find
+ * swiping hard (Snake: also the main control of the calm speed; Merge: one slide per press).
+ * A press acts on pointerdown (no delay); keyboard activation on click.
  */
+withDefaults(defineProps<{ game: GameId; label?: string }>(), { label: undefined })
+
 const emit = defineEmits<{ turn: [direction: Direction] }>()
 
 const BUTTONS: { direction: Direction; points: string }[] = [
@@ -17,14 +21,14 @@ const BUTTONS: { direction: Direction; points: string }[] = [
 </script>
 
 <template>
-  <div class="pad" role="group" :aria-label="t('snake.play.pad')">
+  <div class="pad" role="group" :aria-label="label ?? t('common.arcade.pad')" :style="{ '--pad-accent': `var(--game-${game})` }">
     <button
       v-for="button in BUTTONS"
       :key="button.direction"
       type="button"
       class="pad__button md-ripple-target"
       :class="`pad__button--${button.direction}`"
-      :aria-label="t(`snake.play.${button.direction}`)"
+      :aria-label="t(`common.arcade.${button.direction}`)"
       @pointerdown.prevent="emit('turn', button.direction)"
       @click="$event.detail === 0 && emit('turn', button.direction)"
     >
@@ -50,10 +54,10 @@ const BUTTONS: { direction: Direction; points: string }[] = [
   place-items: center;
   width: 60px;
   height: 52px;
-  border: 1px solid color-mix(in srgb, var(--game-snake) 30%, var(--color-border));
+  border: 1px solid color-mix(in srgb, var(--pad-accent) 30%, var(--color-border));
   border-radius: 0;
-  background: color-mix(in srgb, var(--game-snake) 12%, var(--color-surface));
-  color: var(--game-snake);
+  background: color-mix(in srgb, var(--pad-accent) 12%, var(--color-surface));
+  color: var(--pad-accent);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
 }

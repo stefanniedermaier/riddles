@@ -21,7 +21,6 @@ export const de: Messages<typeof en> = {
   lobby: {
     howTo:
       'Wische über einen Stein – oder tippe zwei Nachbarn an – um sie zu tauschen. Bilde Reihen aus drei oder mehr gleichen. Größere Reihen ergeben Raketen, Dynamit und Regenbogenkugeln.',
-    howToTitle: 'So geht’s',
     howToLevels:
       'In den Leveln gibt es Hindernisse: Sprenge Ketten, Kisten und Blumentöpfe, räume die markierten Felder ab, jäte das Unkraut, bevor es wuchert, fülle die Bienenstöcke und bringe die Eicheln in den Korb ganz unten in ihrer Spalte. Die Spielfelder haben viele Formen – Steine fallen einfach durch die Lücken.',
     continue: 'Fortsetzen · {score} Punkte',
@@ -83,11 +82,8 @@ export const de: Messages<typeof en> = {
     belt: 'Förderband: schiebt seine Steine nach jedem Zug weiter',
   },
   pause: {
-    title: 'Pause',
-    newGame: 'Neues Spiel',
     restartLevel: 'Level neu starten',
     endGame: 'Spiel beenden',
-    quit: 'Zurück zum Menü',
   },
   result: {
     timeUp: 'Zeit abgelaufen!',
@@ -97,7 +93,6 @@ export const de: Messages<typeof en> = {
     levelFailedText: 'Nicht alle Ziele wurden erreicht.',
     moveBonus: 'Zug-Bonus',
     total: 'Gesamt',
-    playAgain: 'Nochmal spielen',
     nextLevel: 'Nächstes Level',
     retry: 'Nochmal versuchen',
     menu: 'Menü',

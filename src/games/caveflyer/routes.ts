@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+import { keyedBy } from '../keyedView'
 import { playProps } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
@@ -13,6 +14,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/caveflyer/play/:variant(endless|dark)',
     props: playProps,
     name: 'caveflyer-play',
-    component: () => import('./FlyerPlayRoute.vue'),
+    component: keyedBy('variant', () => import('./FlyerPlay.vue')),
   },
 ]

@@ -63,6 +63,19 @@ const de: Messages<typeof en> = {
     checkMany: '{count} Fehler gefunden – sie sind markiert.',
     mistakes: 'Fehler',
     gameSettings: 'Einstellungen: {game}',
+    /** Die Arcade-Spiele (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
+    arcade: {
+      title: '{game} · {variant}',
+      paused: 'Pause',
+      backToMenu: 'Zurück zum Menü',
+      playAgain: 'Nochmal spielen',
+      howToPlay: 'So wird gespielt',
+      pad: 'Richtung',
+      up: 'Hoch',
+      down: 'Runter',
+      left: 'Links',
+      right: 'Rechts',
+    },
   },
   difficulty: {
     easy: 'Leicht',

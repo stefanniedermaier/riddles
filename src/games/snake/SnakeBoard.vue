@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useId } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 
-import { createTouchGuard } from '@/core/touchGuard'
 import { t } from '@/core/i18n'
+import { useSwipe } from '@/core/input'
 import { motionEnabled } from '@/core/theme'
 import type { Direction } from './logic/types'
 
 /**
  * The board: a checkered field, stones, the fruit and the snake as one rounded path through
  * its segments. Between two steps the head and the tail end glide along that path
- * (`progress` from the loop); with reduced motion the snake moves cell by cell.
+ * (`setProgress`, called by the play view every frame); with reduced motion the snake moves
+ * cell by cell.
+ *
+ * Per frame nothing reactive changes: the path through the body is built once per step, and
+ * a frame only writes the two gliding ends into the path and moves the heads (DOM attributes),
+ * so neither this board nor the play view re-renders at the frame rate.
  *
  * Input: a swipe turns as soon as it is long enough (not on lift), and keeps turning when
  * the finger changes direction; a tap without a swipe emits `tap` (start / continue).
@@ -20,8 +25,6 @@ const props = defineProps<{
   body: readonly number[]
   /** The tail cell given up by the last step (`null` after growing). */
   leftTail: number | null
-  /** 0…1 between the last step and the next. */
-  progress: number
   direction: Direction
   food: number
   stones: readonly number[]
@@ -33,11 +36,6 @@ const props = defineProps<{
 const emit = defineEmits<{ turn: [direction: Direction]; tap: []; multitouch: [] }>()
 
 const patternId = `snake-grid-${useId()}`
-
-/** Minimum swipe distance in px (on the dominant axis). */
-const SWIPE_THRESHOLD = 18
-/** While the finger moves, one axis must clearly dominate (a curved thumb starts diagonally). */
-const DOMINANCE = 1.4
 
 type Point = [number, number]
 
@@ -55,24 +53,19 @@ function stepVector(a: number, b: number): Point {
   return [dx, dy]
 }
 
-const shownProgress = computed(() => (motionEnabled.value ? props.progress : 1))
+const fmt = (value: number): string => value.toFixed(3)
 
 /**
- * The snake as one continuous line, head first, in "unrolled" board coordinates: a snake
- * passing through the border (open mode) simply continues beyond the edge. The head and the
- * tail end glide between two cells by `progress` (the drawing is one step behind the engine).
+ * The snake of the current step as one continuous line in "unrolled" board coordinates (a
+ * snake passing through the border simply continues beyond the edge): the head, the vector
+ * the head glides along (from the cell behind it), the points of the body behind the head and
+ * – while the tail end glides out of the cell it gave up – the vector of the tail end.
  */
-const line = computed<Point[]>(() => {
+const shape = computed(() => {
   const body = props.body
-  const f = shownProgress.value
   const head = centre(body[0]!)
+  const headStep: Point = body.length > 1 ? stepVector(body[1]!, body[0]!) : [0, 0]
   const points: Point[] = []
-  if (body.length > 1) {
-    const [dx, dy] = stepVector(body[1]!, body[0]!)
-    points.push([head[0] - dx * (1 - f), head[1] - dy * (1 - f)])
-  } else {
-    points.push(head)
-  }
   let [x, y] = head
   for (let i = 1; i < body.length; i++) {
     const [dx, dy] = stepVector(body[i]!, body[i - 1]!)
@@ -80,22 +73,23 @@ const line = computed<Point[]>(() => {
     y -= dy
     points.push([x, y])
   }
-  if (props.leftTail !== null && f < 1) {
-    const [dx, dy] = stepVector(props.leftTail, body[body.length - 1]!)
-    points.push([x - dx * (1 - f), y - dy * (1 - f)])
-  }
-  return points
+  const tailStep: Point | null = props.leftTail !== null ? stepVector(props.leftTail, body[body.length - 1]!) : null
+  const tail: Point = [x, y]
+  return { head, headStep, points, tail, tailStep }
 })
 
 /**
  * Where the line is drawn: on the board, and – where it runs over an edge – once more shifted
  * by the board size, so the part beyond the edge appears on the other side (the SVG clips the
- * rest).
+ * rest). Decided once per step for the whole glide (both ends at either end of their way).
  */
 const copies = computed<Point[]>(() => {
   const size = props.size
-  const xs = line.value.map((point) => point[0])
-  const ys = line.value.map((point) => point[1])
+  const { head, headStep, points, tail, tailStep } = shape.value
+  const all: Point[] = [head, [head[0] - headStep[0], head[1] - headStep[1]], ...points]
+  if (tailStep) all.push([tail[0] - tailStep[0], tail[1] - tailStep[1]])
+  const xs = all.map((point) => point[0])
+  const ys = all.map((point) => point[1])
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const result: Point[] = []
   for (const ox of [-size, 0, size]) {
@@ -110,23 +104,24 @@ const copies = computed<Point[]>(() => {
   return result
 })
 
-const path = computed(() =>
-  copies.value
-    .map(([ox, oy]) =>
-      line.value.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${(x + ox).toFixed(3)} ${(y + oy).toFixed(3)}`).join(''),
-    )
-    .join(''),
+/** The body behind the head of every copy as path segments (`L x y …`), once per step. */
+const middles = computed(() =>
+  copies.value.map(([ox, oy]) => shape.value.points.map(([x, y]) => `L${fmt(x + ox)} ${fmt(y + oy)}`).join('')),
 )
 
-/** Heads that are (partly) on the board – two while the head passes through the border. */
+/**
+ * Heads that can show during this step – two while the head passes through the border – at
+ * their place in the cell (the glide moves them all by the same vector, see `paint`).
+ */
 const heads = computed(() => {
-  const [hx, hy] = line.value[0]!
+  const { head, headStep } = shape.value
   const forward: Record<Direction, Point> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
   const [fx, fy] = forward[props.direction]
   const side: Point = [-fy, fx]
+  const near = (x: number, y: number) => x > -0.5 && x < props.size + 0.5 && y > -0.5 && y < props.size + 0.5
   return copies.value
-    .map(([ox, oy]): Point => [hx + ox, hy + oy])
-    .filter(([x, y]) => x > -0.5 && x < props.size + 0.5 && y > -0.5 && y < props.size + 0.5)
+    .map(([ox, oy]): Point => [head[0] + ox, head[1] + oy])
+    .filter(([x, y]) => near(x, y) || near(x - headStep[0], y - headStep[1]))
     .map(([x, y]) => ({
       x,
       y,
@@ -143,70 +138,58 @@ const heads = computed(() => {
 const foodPoint = computed(() => (props.food >= 0 ? centre(props.food) : null))
 const stonePoints = computed(() => props.stones.map(centre))
 
+// --- Drawing the glide --------------------------------------------------------------
+
+const bodyPath = ref<SVGPathElement | null>(null)
+const stripePath = ref<SVGPathElement | null>(null)
+const headGroup = ref<SVGGElement | null>(null)
+
+/** 0…1 between the last step and the next (1 at rest); not reactive. */
+let progress = 1
+
+/** Writes the line and the head offset for the current progress into the DOM. */
+function paint(): void {
+  const f = motionEnabled.value ? progress : 1
+  const { head, headStep, tail, tailStep } = shape.value
+  const back = 1 - f
+  const hx = head[0] - headStep[0] * back
+  const hy = head[1] - headStep[1] * back
+  const tailEnd = tailStep && f < 1 ? ([tail[0] - tailStep[0] * back, tail[1] - tailStep[1] * back] as Point) : null
+  const middle = middles.value
+  let d = ''
+  copies.value.forEach(([ox, oy], i) => {
+    d += `M${fmt(hx + ox)} ${fmt(hy + oy)}${middle[i]}`
+    if (tailEnd) d += `L${fmt(tailEnd[0] + ox)} ${fmt(tailEnd[1] + oy)}`
+  })
+  bodyPath.value?.setAttribute('d', d)
+  stripePath.value?.setAttribute('d', d)
+  headGroup.value?.setAttribute('transform', `translate(${fmt(-headStep[0] * back)} ${fmt(-headStep[1] * back)})`)
+}
+
+/** Moves the head and the tail end to `value` (0…1) of their way to the next cell. */
+function setProgress(value: number): void {
+  progress = value
+  paint()
+}
+
+// A new step (or board) is drawn after the render that brought it.
+watch([shape, copies], paint, { flush: 'post' })
+watch(motionEnabled, paint)
+onMounted(paint)
+
+defineExpose({ setProgress })
+
 // --- Swipe and tap ------------------------------------------------------------------
 
-/** A second finger (pinch to zoom) never turns the snake: it pauses the game. */
-const touches = createTouchGuard()
-
-let start: { id: number; x: number; y: number; turned: boolean } | null = null
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    stopTracking()
-    emit('multitouch')
-    return
-  }
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  start = { id: event.pointerId, x: event.clientX, y: event.clientY, turned: false }
-  window.addEventListener('pointermove', onPointerMove)
-  window.addEventListener('pointerup', onPointerUp)
-  window.addEventListener('pointercancel', onPointerCancel)
-}
-
-/** The direction of a movement, or `null` when it is too short or (with `ratio`) too diagonal. */
-function directionOf(dx: number, dy: number, ratio = 1): Direction | null {
-  const [ax, ay] = [Math.abs(dx), Math.abs(dy)]
-  if (Math.max(ax, ay) < SWIPE_THRESHOLD) return null
-  if (ax >= ay * ratio) return dx > 0 ? 'right' : 'left'
-  if (ay >= ax * ratio) return dy > 0 ? 'down' : 'up'
-  return null
-}
-
-function onPointerMove(event: PointerEvent): void {
-  if (!start || event.pointerId !== start.id || touches.multi) return
-  const direction = directionOf(event.clientX - start.x, event.clientY - start.y, DOMINANCE)
-  if (!direction) return
-  emit('turn', direction)
-  // Measure the next turn from here: one long swipe can turn twice ("up, then left").
-  start = { ...start, x: event.clientX, y: event.clientY, turned: true }
-}
-
-function stopTracking(): void {
-  start = null
-  window.removeEventListener('pointermove', onPointerMove)
-  window.removeEventListener('pointerup', onPointerUp)
-  window.removeEventListener('pointercancel', onPointerCancel)
-}
-
-function onPointerUp(event: PointerEvent): void {
-  touches.up(event)
-  if (!start || event.pointerId !== start.id) return
-  const { x, y, turned } = start
-  const multi = touches.multi
-  stopTracking()
-  if (multi) return
-  // A quick flick may end before a move event crossed the threshold: judge it on release.
-  const direction = directionOf(event.clientX - x, event.clientY - y)
-  if (direction) emit('turn', direction)
-  else if (!turned) emit('tap')
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  touches.up(event)
-  stopTracking()
-}
-
-onBeforeUnmount(stopTracking)
+const { onPointerDown } = useSwipe({
+  threshold: 18,
+  // While the finger moves, one axis must clearly dominate (a curved thumb starts diagonally).
+  dominance: 1.4,
+  onSwipe: (direction) => emit('turn', direction),
+  onTap: () => emit('tap'),
+  // A second finger (pinch to zoom) never turns the snake: it pauses the game.
+  onMultitouch: () => emit('multitouch'),
+})
 </script>
 
 <template>
@@ -246,13 +229,15 @@ onBeforeUnmount(stopTracking)
       </g>
 
       <g class="snake">
-        <path class="snake__body" :d="path" />
-        <path class="snake__stripe" :d="path" />
-        <g v-for="(head, h) in heads" :key="h">
-          <circle class="snake__head" :cx="head.x" :cy="head.y" r="0.47" />
-          <g v-for="(eye, i) in head.eyes" :key="i">
-            <circle class="snake__eye" :cx="eye.x" :cy="eye.y" r="0.13" />
-            <circle class="snake__pupil" :cx="eye.px" :cy="eye.py" r="0.065" />
+        <path ref="bodyPath" class="snake__body" />
+        <path ref="stripePath" class="snake__stripe" />
+        <g ref="headGroup">
+          <g v-for="(head, h) in heads" :key="h">
+            <circle class="snake__head" :cx="head.x" :cy="head.y" r="0.47" />
+            <g v-for="(eye, i) in head.eyes" :key="i">
+              <circle class="snake__eye" :cx="eye.x" :cy="eye.y" r="0.13" />
+              <circle class="snake__pupil" :cx="eye.px" :cy="eye.py" r="0.065" />
+            </g>
           </g>
         </g>
       </g>

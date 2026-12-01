@@ -62,6 +62,21 @@ const en = {
     checkMany: '{count} mistakes found – they are highlighted.',
     mistakes: 'Mistakes',
     gameSettings: '{game} settings',
+    /** The arcade games (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
+    arcade: {
+      /** Page title of a play view: game and mode. */
+      title: '{game} · {variant}',
+      paused: 'Paused',
+      backToMenu: 'Back to menu',
+      playAgain: 'Play again',
+      howToPlay: 'How to play',
+      /** On-screen direction buttons. */
+      pad: 'Direction',
+      up: 'Up',
+      down: 'Down',
+      left: 'Left',
+      right: 'Right',
+    },
   },
   difficulty: {
     easy: 'Easy',

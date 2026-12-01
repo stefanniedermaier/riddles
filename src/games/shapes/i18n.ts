@@ -18,7 +18,6 @@ export const en = {
   },
   lobby: {
     howTo: 'Swipe a piece – or tap two neighbours – to swap them. Line up three or more of the same kind. Bigger matches build rockets, dynamite and rainbow balls.',
-    howToTitle: 'How to play',
     howToLevels:
       'Levels add obstacles: break chains, crates and flower pots, clear the marked tiles, pull the weeds before they spread, fill the beehives and bring the acorns down to the basket at the bottom of their column. Boards come in many shapes – pieces simply fall through the gaps.',
     continue: 'Continue · {score} points',
@@ -80,11 +79,8 @@ export const en = {
     belt: 'Conveyor belt: moves its pieces one step after every move',
   },
   pause: {
-    title: 'Paused',
-    newGame: 'New game',
     restartLevel: 'Restart level',
     endGame: 'End game',
-    quit: 'Back to menu',
   },
   result: {
     timeUp: "Time's up!",
@@ -94,7 +90,6 @@ export const en = {
     levelFailedText: 'Not all goals were reached.',
     moveBonus: 'Move bonus',
     total: 'Total',
-    playAgain: 'Play again',
     nextLevel: 'Next level',
     retry: 'Try again',
     menu: 'Menu',

@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type ShallowRef } from 'vue'
 
-import AppBar from '@/components/AppBar.vue'
-import GameBackdrop from '@/components/GameBackdrop.vue'
 import AppButton from '@/components/AppButton.vue'
-import AppDialog from '@/components/AppDialog.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ArcadeBar from '@/components/ArcadeBar.vue'
+import ArcadeHud from '@/components/ArcadeHud.vue'
+import ArcadeMain from '@/components/ArcadeMain.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
 import { randomSeed } from '@/core/rng'
-import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
+import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import BlockPiece from './BlockPiece.vue'
 import BlocksBoard from './BlocksBoard.vue'
@@ -28,45 +25,44 @@ import {
   type BlocksRun,
   type PlaceResult,
 } from './logic/engine'
-import { clearRun, loadRun, saveRun } from './store'
+import { runSlot } from './store'
 import BlocksRules from './BlocksRules.vue'
 import { useBlocksPlacement } from './useBlocksPlacement'
 
 const props = defineProps<PlayRouteProps>()
 
-const router = useRouter()
+interface GameOverResult {
+  score: number
+  best: number
+  lines: number
+  moves: number
+  newBest: boolean
+}
 
 // ---------------------------------------------------------------------------
-// Run: a new one (`?new=1`) or the saved one.
+// Session: a new run (`?new=1`) or the saved one; saved after every piece.
 
-const isNew = props.newGame === '1'
-const run = shallowRef<BlocksRun | null>(isNew ? newRun(randomSeed()) : loadRun())
-if (isNew) void router.replace({ name: 'blocks-play' })
+const session = useArcadeSession<BlocksRun, GameOverResult>({
+  gameId: 'blocks',
+  variant: 'classic',
+  slot: runSlot,
+  newGame: props.newGame,
+  create: () => newRun(randomSeed()),
+  snapshot: (): BlocksRun | null => (run.value && !run.value.over ? run.value : null),
+  hasMoves: (current) => current.moves > 0,
+  abandon: () => session.finish(run.value!.score),
+  restart,
+  onKeydown: onWindowKeydown,
+})
+const { menuOpen, showRules, confirmNew, result } = session
 
-const best = computed(() =>
-  Math.max(getVariantStats('blocks', 'classic').bestScore ?? 0, run.value?.score ?? 0),
-)
+const run: ShallowRef<BlocksRun | null> = shallowRef(session.initial)
 
-function persist(): void {
-  const current = run.value
-  if (!current || current.over) return
-  if (current.moves === 0) clearRun()
-  else saveRun(current)
-}
-
-function onVisibilityChange(): void {
-  if (document.hidden) persist()
-}
+const best = session.best(() => run.value?.score ?? 0)
 
 // ---------------------------------------------------------------------------
 // Dialogs
 
-const menuOpen = ref(false)
-const showRules = ref(false)
-const confirmNew = ref(false)
-const result = ref<{ score: number; best: number; lines: number; moves: number; newBest: boolean } | null>(
-  null,
-)
 const finished = ref(false)
 const locked = computed(
   () => !run.value || finished.value || menuOpen.value || showRules.value || confirmNew.value,
@@ -116,15 +112,6 @@ const scoreKey = ref(0)
 const banner = ref<{ key: number; points: string; text: string } | null>(null)
 let bannerKey = 0
 const announcement = ref('')
-const timers = new Set<ReturnType<typeof setTimeout>>()
-
-function later(ms: number, action: () => void): void {
-  const timer = setTimeout(() => {
-    timers.delete(timer)
-    action()
-  }, ms)
-  timers.add(timer)
-}
 
 function describe(outcome: PlaceResult): string {
   const lines = outcome.clearedRows.length + outcome.clearedCols.length
@@ -139,10 +126,10 @@ function commit(slot: number, anchor: number): void {
   if (!current || locked.value) return
   const outcome = place(current, slot, anchor)
   if (!outcome) return
-  if (current.moves === 0) recordStart('blocks', 'classic')
+  session.countStart(current)
   run.value = outcome.run
   selected.value = null
-  persist()
+  session.persist()
 
   const motion = motionEnabled.value
   placedCells.value = new Set(outcome.placed.filter((cell) => outcome.run.board[cell] !== 0))
@@ -163,39 +150,32 @@ function commit(slot: number, anchor: number): void {
         }))
       : []
     clearKey.value++
-    later(900, () => (clearing.value = []))
+    session.later(() => (clearing.value = []), 900)
   }
 
   const text = describe(outcome)
   if (outcome.clearedCells.length > 0 || text) {
     banner.value = { key: ++bannerKey, points: `+${formatNumber(outcome.gained)}`, text }
     const key = bannerKey
-    later(1100, () => {
+    session.later(() => {
       if (banner.value?.key === key) banner.value = null
-    })
+    }, 1100)
   }
   announcement.value = [`+${outcome.gained}`, text].filter(Boolean).join(' · ')
 
   if (outcome.run.over) {
     finished.value = true
     announcement.value = t('blocks.play.noSpace')
-    later(motion ? 900 : 0, finishRun)
+    session.later(finishRun, motion ? 900 : 0)
   }
 }
 
 function finishRun(): void {
   const current = run.value
   if (!current) return
-  clearRun()
-  const previousBest = getVariantStats('blocks', 'classic').bestScore ?? 0
-  const { newBestScore } = recordFinish('blocks', 'classic', { score: current.score })
-  result.value = {
-    score: current.score,
-    best: Math.max(previousBest, current.score),
-    lines: current.lines,
-    moves: current.moves,
-    newBest: newBestScore,
-  }
+  runSlot.clear()
+  const { newBest, best } = session.finish(current.score)
+  result.value = { score: current.score, best, lines: current.lines, moves: current.moves, newBest }
 }
 
 const resultRows = computed(() => {
@@ -210,43 +190,24 @@ const resultRows = computed(() => {
 })
 
 // ---------------------------------------------------------------------------
-// Menu
+// New run
 
-function startNew(): void {
-  const current = run.value
-  if (current && current.moves > 0 && !current.over && !finished.value) {
-    recordFinish('blocks', 'classic', { score: current.score })
-  }
-  for (const timer of timers) clearTimeout(timer)
-  timers.clear()
-  menuOpen.value = false
-  confirmNew.value = false
-  result.value = null
+function restart(next: BlocksRun): void {
   finished.value = false
   selected.value = null
   clearing.value = []
   banner.value = null
-  run.value = newRun(randomSeed())
-  persist()
+  run.value = next
 }
 
-function requestNew(): void {
-  if (run.value && run.value.moves > 0 && !finished.value) {
-    menuOpen.value = false
-    confirmNew.value = true
-  } else {
-    startNew()
-  }
-}
-
-function toMenu(): void {
-  menuOpen.value = false
-  void returnTo(router, { name: 'blocks' })
-}
-
-function toHome(): void {
-  void returnTo(router, { name: 'home' })
-}
+const hud = computed(() =>
+  run.value
+    ? [
+        { label: t('common.score'), value: formatNumber(run.value.score), bump: scoreKey.value },
+        { label: t('blocks.play.best'), value: formatNumber(best.value) },
+      ]
+    : [],
+)
 
 // ---------------------------------------------------------------------------
 // Keyboard: 1–3 select a piece, arrows move the cursor, Enter places.
@@ -293,62 +254,32 @@ function onWindowKeydown(event: KeyboardEvent): void {
 let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
-  if (!run.value) {
-    void router.replace({ name: 'blocks' })
-    return
-  }
-  if (isNew) persist()
   measure()
   if (typeof ResizeObserver !== 'undefined' && boardEl.value) {
     resizeObserver = new ResizeObserver(measure)
     resizeObserver.observe(boardEl.value)
   }
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('keydown', onWindowKeydown)
 })
 
 onBeforeUnmount(() => {
-  persist()
-  for (const timer of timers) clearTimeout(timer)
   resizeObserver?.disconnect()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('keydown', onWindowKeydown)
 })
 </script>
 
 <template>
-  <AppBar :title="t('blocks.name')" :back-to="{ name: 'blocks' }">
-    <template #actions>
-      <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
-        <AppIcon name="info" />
-      </button>
-      <button
-        v-if="run"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('common.pause')"
-        :disabled="finished"
-        @click="menuOpen = true"
-      >
-        <AppIcon name="pause" />
-      </button>
-    </template>
-  </AppBar>
+  <ArcadeBar
+    v-model:rules-open="showRules"
+    :title="t('blocks.name')"
+    :back-to="{ name: 'blocks' }"
+    :can-pause="run !== null"
+    :pause-disabled="finished"
+    @pause="menuOpen = true"
+  >
+    <BlocksRules />
+  </ArcadeBar>
 
-  <main v-if="run" class="play">
-    <GameBackdrop game="blocks" />
-    <section class="hud">
-      <div class="hud__stat">
-        <span class="hud__label">{{ t('common.score') }}</span>
-        <strong :key="scoreKey" class="hud__value hud__value--bump tabular" data-score>
-          {{ formatNumber(run.score) }}
-        </strong>
-      </div>
-      <div class="hud__stat">
-        <span class="hud__label">{{ t('blocks.play.best') }}</span>
-        <strong class="hud__value tabular">{{ formatNumber(best) }}</strong>
-      </div>
-    </section>
+  <ArcadeMain v-if="run" backdrop="blocks">
+    <ArcadeHud game="blocks" :stats="hud" max-width="480px" />
 
     <div class="board-wrap">
       <BlocksBoard
@@ -392,13 +323,13 @@ onBeforeUnmount(() => {
         >
           <BlockPiece :piece="piece" :cell="trayCell" />
         </button>
-        <span v-else class="tray__empty" :aria-label="t('blocks.play.piecePlaced', { n: slot + 1 })" />
+        <span v-else class="tray__empty"><span class="visually-hidden">{{ t('blocks.play.piecePlaced', { n: slot + 1 }) }}</span></span>
       </li>
     </ul>
 
     <p class="hint muted">{{ t('blocks.play.keyboardHint') }}</p>
     <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
-  </main>
+  </ArcadeMain>
 
   <div
     v-if="dragBox && drag?.moved"
@@ -409,28 +340,19 @@ onBeforeUnmount(() => {
     <BlockPiece :piece="dragBox.piece" :cell="cellPx" />
   </div>
 
-  <AppDialog :open="menuOpen" :title="t('blocks.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="restart" block @click="requestNew">{{ t('blocks.pause.newGame') }}</AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('blocks.pause.quit') }}</AppButton>
-    </div>
-  </AppDialog>
-
-  <ConfirmDialog
-    :open="confirmNew"
-    :message="t('blocks.pause.confirmNew')"
-    :confirm-label="t('blocks.pause.newGame')"
-    @confirm="startNew"
-    @cancel="confirmNew = false"
+  <PauseMenu
+    v-model:open="menuOpen"
+    v-model:confirm="confirmNew"
+    :confirm-message="t('blocks.pause.confirmNew')"
+    @new="session.requestNew"
+    @confirmed="session.startNew"
+    @quit="session.toMenu"
   />
 
   <ResultDialog
-    :on-menu="toMenu"
+    :on-menu="session.toMenu"
     :menu-label="t('blocks.result.menu')"
-    :on-home="toHome"
+    :on-home="session.toHome"
     :open="result !== null"
     :title="t('blocks.result.gameOver')"
     :share="result ? { game: 'blocks', variant: 'classic', result: formatNumber(result.score), kind: 'score', newBest: result.newBest } : undefined"
@@ -439,62 +361,12 @@ onBeforeUnmount(() => {
     :badge="result?.newBest ? t('common.newBest') : undefined"
   >
     <template #actions>
-      <AppButton variant="primary" block @click="startNew">{{ t('blocks.result.playAgain') }}</AppButton>
+      <AppButton variant="primary" block @click="session.startNew">{{ t('common.arcade.playAgain') }}</AppButton>
     </template>
   </ResultDialog>
-  <AppDialog :open="showRules" :title="t('blocks.lobby.howToTitle')" @close="showRules = false">
-    <BlocksRules />
-  </AppDialog>
 </template>
 
 <style scoped>
-.play {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
-}
-
-.hud {
-  display: flex;
-  gap: var(--space-2);
-  width: min(100%, 480px);
-}
-
-.hud__stat {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2);
-  border-radius: 0;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.hud__label {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.hud__value {
-  font-size: var(--text-xl);
-  font-weight: 800;
-}
-
-.hud__value--bump {
-  animation: score-bump 0.3s var(--ease-out);
-}
-
 .board-wrap {
   position: relative;
   /* Width-bound on phones, height-bound on short screens (leaves room for the tray). */
@@ -615,19 +487,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-@keyframes score-bump {
-  40% {
-    transform: scale(1.18);
-    color: var(--game-blocks);
-  }
-}
-
 @keyframes banner {
   0% {
     opacity: 0;
@@ -647,7 +506,6 @@ onBeforeUnmount(() => {
   }
 }
 
-:root[data-motion='reduced'] .hud__value--bump,
 :root[data-motion='reduced'] .banner {
   animation: none;
 }

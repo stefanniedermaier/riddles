@@ -58,7 +58,6 @@ export const en = {
     score: 'Score {target} points',
   },
   lobby: {
-    howToTitle: 'How to play',
     howTo:
       'The bubble bounces off the side walls. Three or more touching bubbles of a colour pop, and everything that no longer hangs on the ceiling falls – falling bubbles give the most points.',
     howToAim: {
@@ -125,10 +124,7 @@ export const en = {
     cleared: 'Field clear!',
   },
   pause: {
-    title: 'Paused',
-    newGame: 'New game',
     restartLevel: 'Restart level',
-    quit: 'Back to menu',
     confirmNew: 'End this game and start a new one? The score is recorded.',
   },
   result: {
@@ -141,7 +137,6 @@ export const en = {
     bonus: 'Shots left bonus',
     total: 'Total',
     speed: 'Speed',
-    playAgain: 'Play again',
     nextLevel: 'Next level',
     retry: 'Try again',
     menu: 'Bubbles menu',

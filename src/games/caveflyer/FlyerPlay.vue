@@ -1,38 +1,32 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
-import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
-import AppDialog from '@/components/AppDialog.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ArcadeBar from '@/components/ArcadeBar.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
+import { recordDaily } from '@/core/daily'
 import { dialogOpen } from '@/core/dialogs'
 import { formatNumber } from '@/core/format'
+import { useFrameLoop } from '@/core/frameLoop'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
-import { recordDaily } from '@/core/daily'
 import { randomSeed } from '@/core/rng'
 import { decodeSeed, originOf, type PuzzleOrigin } from '@/core/seeded'
-import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
+import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import FlyerField from './FlyerField.vue'
 import FlyerRules from './FlyerRules.vue'
-import type { Variant } from './index'
+import { descriptor, type Variant } from './index'
 import { biomeOf, biomesUpTo, stretchAt, type Biome } from './logic/biomes'
 import { distanceOf, newRun, step, type FlyerRun } from './logic/engine'
-import { chosenSpeed } from './speeds'
-import { descriptor } from './index'
 import { isSpeed, type Speed } from './logic/types'
-import { clearRun, loadRun, recordBestSpeed, saveRun } from './store'
+import { chosenSpeed } from './speeds'
+import { recordBestSpeed, runSlot } from './store'
 import { useFlyerLoop } from './useFlyerLoop'
 
 const props = defineProps<PlayRouteProps & { variant: Variant }>()
-
-const router = useRouter()
 
 /** The crash plays this long before the result dialog opens (with motion). */
 const CRASH_MS = 900
@@ -42,10 +36,23 @@ const TRAIL_LENGTH = 9
 /** The name of a new biome shows this long. */
 const BANNER_MS = 2800
 
-// ---------------------------------------------------------------------------
-// Run setup: a new flight (`?new=1`) or the saved one.
+interface FlightResult {
+  score: number
+  best: number
+  metres: number
+  drops: number
+  newBest: boolean
+  /** Biomes seen (in the order of the first visit) and the last one. */
+  biomes: Biome[]
+  last: Biome
+}
 
-const isNew = props.newGame === '1'
+/**
+ * The flight itself is not reactive (60 steps a second): `current` and `previous` (for
+ * drawing between two steps). The HUD gets `hud`, updated only when its numbers change.
+ */
+let current: FlyerRun | null = null
+let previous: FlyerRun | null = null
 
 /**
  * A shared grotto or the daily (`?seed=`, plan 19): the very same cave, flown at the speed it
@@ -54,28 +61,45 @@ const isNew = props.newGame === '1'
 function originOfSeed(seed: number | undefined): PuzzleOrigin | null {
   return originOf('caveflyer', seed)
 }
-const sharedSeed = isNew ? decodeSeed(props.seed) : undefined
 const speedOf = (origin: PuzzleOrigin | null): Speed => (isSpeed(origin?.speed) ? origin.speed : chosenSpeed.value)
-const initial: FlyerRun | null = isNew
-  ? newRun(sharedSeed ?? randomSeed(), speedOf(originOfSeed(sharedSeed)), props.variant)
-  : loadRun(props.variant)
 
-if (isNew) {
-  // Drop `?new=1` right away so a reload resumes this flight instead of starting another one.
-  void router.replace({ name: 'caveflyer-play', params: { variant: props.variant } })
+/** A new flight: the shared grotto or the daily (`?seed=`), flown again; otherwise a new grotto. */
+function createRun(): FlyerRun {
+  const seed = current ? originOfSeed(current.seed)?.seed : decodeSeed(props.seed)
+  return newRun(seed ?? randomSeed(), speedOf(originOfSeed(seed)), props.variant)
 }
 
-/**
- * The flight itself is not reactive (60 steps a second): `current` and `previous` (for
- * drawing between two steps). The HUD gets `hud`, updated only when its numbers change.
- */
-let current: FlyerRun | null = initial
-let previous: FlyerRun | null = initial
+// ---------------------------------------------------------------------------
+// Session: a new flight (`?new=1`) or the saved one; saved on every pause and when leaving.
+
+const slot = runSlot(props.variant)
+const session = useArcadeSession<FlyerRun, FlightResult>({
+  gameId: 'caveflyer',
+  variant: props.variant,
+  slot,
+  newGame: props.newGame,
+  params: { variant: props.variant },
+  create: createRun,
+  snapshot: () => (current && !current.over ? current : null),
+  hasMoves: (run) => run.ticks > 0,
+  abandon: () => recordRun(current!),
+  restart,
+  pause,
+  onKeydown,
+  onKeyup,
+})
+const { menuOpen, showRules, confirmNew, result } = session
+
+const initial = session.initial
+current = initial
+previous = initial
 const hud = ref({ score: initial?.score ?? 0, drops: initial?.drops ?? 0, metres: initial ? distanceOf(initial) : 0 })
 /** A friend's result on a shared grotto (a target in the HUD, a marker where they crashed). */
 const friend = ref<PuzzleOrigin['friend'] | null>(initial ? (originOfSeed(initial.seed)?.friend ?? null) : null)
 const hasRun = ref(initial !== null)
 const speed = ref(initial?.speed ?? chosenSpeed.value)
+
+const title = t('common.arcade.title', { game: t('caveflyer.name'), variant: t(`caveflyer.variants.${props.variant}`) })
 
 let holding = false
 let trail: { x: number; y: number }[] = []
@@ -105,36 +129,11 @@ function trackBiome(run: FlyerRun): void {
 }
 
 // ---------------------------------------------------------------------------
-// Persistence – on every pause and when leaving (not per step).
-
-function persist(): void {
-  if (!current || current.over) return
-  if (current.ticks === 0) clearRun(props.variant)
-  else saveRun(current)
-}
-
-// ---------------------------------------------------------------------------
 // Dialogs and result
 
-const menuOpen = ref(false)
-const showRules = ref(false)
-const confirmNew = ref(false)
-
-interface FlightResult {
-  score: number
-  best: number
-  metres: number
-  drops: number
-  newBest: boolean
-  /** Biomes seen (in the order of the first visit) and the last one. */
-  biomes: Biome[]
-  last: Biome
-}
-
-const result = ref<FlightResult | null>(null)
 const crashing = ref(false)
 
-const bestScore = computed(() => Math.max(getVariantStats('caveflyer', props.variant).bestScore ?? 0, hud.value.score))
+const bestScore = session.best(() => hud.value.score)
 
 const blocked = computed(() => !hasRun.value || dialogOpen.value || result.value !== null || crashing.value)
 
@@ -144,7 +143,7 @@ const blocked = computed(() => !hasRun.value || dialogOpen.value || result.value
 function advance(): boolean {
   const run = current
   if (!run || run.over) return false
-  if (run.ticks === 0) recordStart('caveflyer', props.variant)
+  session.countStart(run)
   const outcome = step(run, holding)
   previous = run
   current = outcome.run
@@ -153,7 +152,8 @@ function advance(): boolean {
     if (motionEnabled.value) field.value?.sparkle(drop.x, drop.y, outcome.run.x)
   }
   if (outcome.run.ticks % TRAIL_EVERY === 0) {
-    trail = [{ x: run.x, y: run.y }, ...trail].slice(0, TRAIL_LENGTH)
+    trail.unshift({ x: run.x, y: run.y })
+    if (trail.length > TRAIL_LENGTH) trail.length = TRAIL_LENGTH
   }
   trackBiome(outcome.run)
   const metres = distanceOf(outcome.run)
@@ -196,24 +196,18 @@ const loop = useFlyerLoop({ step: advance, draw })
 /** Waiting for the first touch – at the start and after every pause. */
 const waiting = ref(true)
 
-/** While waiting, the firefly hovers in place (its wings still beat). */
-let idleFrame = 0
-function idle(): void {
-  cancelAnimationFrame(idleFrame)
-  draw(1)
-  if (!motionEnabled.value) return
-  const tick = () => {
-    if (!waiting.value || loop.running.value) return
-    draw(1)
-    idleFrame = requestAnimationFrame(tick)
-  }
-  idleFrame = requestAnimationFrame(tick)
-}
+/**
+ * While waiting, the firefly hovers in place (its wings still beat) – but only while nothing
+ * covers the field: behind a dialog (pause menu, rules, an update prompt) the scene stands
+ * still instead of being redrawn 60 times a second.
+ */
+const idle = useFrameLoop({ tick: () => draw(1) })
+const idling = computed(() => waiting.value && !blocked.value && motionEnabled.value)
+watch(idling, (on) => (on ? idle.start() : idle.stop()), { immediate: true })
 
 function fly(): void {
   if (!current || current.over || blocked.value) return
   waiting.value = false
-  cancelAnimationFrame(idleFrame)
   loop.start()
 }
 
@@ -222,8 +216,8 @@ function pause(): void {
   if (!loop.running.value) return
   loop.pause()
   waiting.value = true
-  persist()
-  idle()
+  session.persist()
+  draw(1)
 }
 
 // Any dialog pauses the flight (menu, rules, an update prompt …).
@@ -242,18 +236,16 @@ function onRelease(): void {
 }
 
 function recordRun(run: FlyerRun): boolean {
-  const before = getVariantStats('caveflyer', props.variant).bestScore
-  const { newBestScore } = recordFinish('caveflyer', props.variant, { score: run.score })
-  if (before === undefined || run.score > before) recordBestSpeed(props.variant, run.speed)
-  return newBestScore
+  const { newBest, improved } = session.finish(run.score)
+  if (improved) recordBestSpeed(props.variant, run.speed)
+  return newBest
 }
 
-let resultTimer: ReturnType<typeof setTimeout> | undefined
 const shaking = ref(false)
 
 function finish(run: FlyerRun): void {
   holding = false
-  clearRun(props.variant)
+  slot.clear()
   const newBest = recordRun(run)
   // The daily grotto: the best flight of the day counts.
   const day = originOfSeed(run.seed)?.daily
@@ -284,7 +276,7 @@ function finish(run: FlyerRun): void {
     crashing.value = true
     shaking.value = true
     field.value?.burst(run.x, run.y)
-    resultTimer = setTimeout(show, CRASH_MS)
+    session.later(show, CRASH_MS)
   } else {
     show()
   }
@@ -294,13 +286,10 @@ function finish(run: FlyerRun): void {
 // Keyboard
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || dialogOpen.value) return
-  const target = event.target instanceof Element ? event.target : null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
   if (key === ' ' || key === 'ArrowUp') {
     // Space on a focused button presses that button instead.
-    if (key === ' ' && target?.closest('button')) return
+    if (key === ' ' && event.target instanceof Element && event.target.closest('button')) return
     event.preventDefault()
     if (!event.repeat) onHold()
     return
@@ -315,19 +304,15 @@ function onKeyup(event: KeyboardEvent): void {
   if (event.key === ' ' || event.key === 'ArrowUp') onRelease()
 }
 
-// The app in the background, another window focused: pause.
-function onVisibilityChange(): void {
-  if (document.hidden) pause()
-}
-
-function onBlur(): void {
-  pause()
-}
-
 // ---------------------------------------------------------------------------
-// Menu & dialogs
+// New flight
 
-function reset(run: FlyerRun): void {
+function restart(run: FlyerRun): void {
+  loop.pause()
+  holding = false
+  crashing.value = false
+  shaking.value = false
+  waiting.value = true
   current = run
   previous = run
   trail = []
@@ -338,42 +323,7 @@ function reset(run: FlyerRun): void {
   biome = biomeAtRun(run)
   banner.value = null
   friend.value = originOfSeed(run.seed)?.friend ?? null
-}
-
-function startNew(): void {
-  if (current && current.ticks > 0 && !current.over) recordRun(current)
-  clearTimeout(resultTimer)
-  loop.pause()
-  holding = false
-  menuOpen.value = false
-  confirmNew.value = false
-  result.value = null
-  crashing.value = false
-  shaking.value = false
-  waiting.value = true
-  // A shared grotto or the daily is flown again; otherwise a new grotto.
-  const origin = current ? originOfSeed(current.seed) : null
-  reset(origin ? newRun(origin.seed, speedOf(origin), props.variant) : newRun(randomSeed(), chosenSpeed.value, props.variant))
-  persist()
-  idle()
-}
-
-function requestNew(): void {
-  if (current && current.ticks > 0 && !current.over) {
-    menuOpen.value = false
-    confirmNew.value = true
-  } else {
-    startNew()
-  }
-}
-
-function toMenu(): void {
-  menuOpen.value = false
-  void returnTo(router, { name: 'caveflyer' })
-}
-
-function toHome(): void {
-  void returnTo(router, { name: 'home' })
+  draw(1)
 }
 
 const resultRows = computed(() => {
@@ -388,54 +338,25 @@ const resultRows = computed(() => {
   ]
 })
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-
-onMounted(() => {
-  if (!current) {
-    // Nothing to resume – back to the lobby.
-    void router.replace({ name: 'caveflyer' })
-    return
-  }
-  if (isNew) persist() // drops an older, replaced save
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('blur', onBlur)
-  window.addEventListener('keydown', onKeydown)
-  window.addEventListener('keyup', onKeyup)
-  idle()
-})
+onMounted(() => draw(1))
 
 onBeforeUnmount(() => {
-  clearTimeout(resultTimer)
   clearTimeout(bannerTimer)
-  cancelAnimationFrame(idleFrame)
   loop.pause()
-  persist()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('blur', onBlur)
-  window.removeEventListener('keydown', onKeydown)
-  window.removeEventListener('keyup', onKeyup)
 })
 </script>
 
 <template>
-  <AppBar :title="t('caveflyer.name')" :back-to="{ name: 'caveflyer' }">
-    <template #actions>
-      <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
-        <AppIcon name="info" />
-      </button>
-      <button
-        v-if="hasRun"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('common.pause')"
-        :disabled="result !== null"
-        @click="menuOpen = true"
-      >
-        <AppIcon name="pause" />
-      </button>
-    </template>
-  </AppBar>
+  <ArcadeBar
+    v-model:rules-open="showRules"
+    :title="title"
+    :back-to="{ name: 'caveflyer' }"
+    :can-pause="hasRun"
+    :pause-disabled="result !== null"
+    @pause="menuOpen = true"
+  >
+    <FlyerRules />
+  </ArcadeBar>
 
   <main v-if="hasRun" class="play" :class="{ 'play--shake': shaking }">
     <GameBackdrop game="caveflyer" />
@@ -473,28 +394,20 @@ onBeforeUnmount(() => {
     </p>
   </main>
 
-  <AppDialog :open="menuOpen" :title="t('caveflyer.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="restart" block @click="requestNew">{{ t('caveflyer.pause.newGame') }}</AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('caveflyer.pause.quit') }}</AppButton>
-    </div>
-  </AppDialog>
-
-  <ConfirmDialog
-    :open="confirmNew"
-    :message="t('caveflyer.pause.confirmNew')"
-    :confirm-label="t('caveflyer.pause.newGame')"
-    @confirm="startNew"
-    @cancel="confirmNew = false"
+  <PauseMenu
+    v-model:open="menuOpen"
+    v-model:confirm="confirmNew"
+    :new-label="t('caveflyer.pause.newGame')"
+    :confirm-message="t('caveflyer.pause.confirmNew')"
+    @new="session.requestNew"
+    @confirmed="session.startNew"
+    @quit="session.toMenu"
   />
 
   <ResultDialog
-    :on-menu="toMenu"
+    :on-menu="session.toMenu"
     :menu-label="t('caveflyer.result.menu')"
-    :on-home="toHome"
+    :on-home="session.toHome"
     :open="result !== null"
     :title="t('caveflyer.result.gameOver')"
     :share="
@@ -524,13 +437,10 @@ onBeforeUnmount(() => {
           </span>
           <span>{{ t('caveflyer.result.reached', { biome: t(`caveflyer.biomes.${result.last}`), n: result.biomes.length }) }}</span>
         </p>
-        <AppButton variant="primary" block @click="startNew">{{ t('caveflyer.result.playAgain') }}</AppButton>
+        <AppButton variant="primary" block @click="session.startNew">{{ t('caveflyer.result.playAgain') }}</AppButton>
       </div>
     </template>
   </ResultDialog>
-  <AppDialog :open="showRules" :title="t('caveflyer.lobby.howToTitle')" @close="showRules = false">
-    <FlyerRules />
-  </AppDialog>
 </template>
 
 <style scoped>
@@ -762,12 +672,6 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: var(--text-sm);
   text-align: center;
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
 :root[data-motion='reduced'] .play--shake :deep(.flyer-field) {

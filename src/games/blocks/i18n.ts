@@ -10,7 +10,6 @@ export const en = {
     classic: 'Classic',
   },
   lobby: {
-    howToTitle: 'How to play',
     howTo:
       'Drag one of the three pieces onto the board – or tap a piece and then a cell. Every full row and column disappears. Pieces cannot be rotated.',
     howToScore:
@@ -33,16 +32,12 @@ export const en = {
     keyboardHint: 'Keys: 1–3 choose a piece, arrows move, Enter places.',
   },
   pause: {
-    title: 'Paused',
-    newGame: 'New game',
     confirmNew: 'End this game and start a new one?',
-    quit: 'Back to menu',
   },
   result: {
     gameOver: 'No more space',
     lines: 'Lines cleared',
     moves: 'Pieces placed',
-    playAgain: 'Play again',
     menu: 'Menu',
   },
 }
