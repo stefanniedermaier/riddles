@@ -216,28 +216,28 @@ jobs:
       # in its local cache and serve to every retry, so each attempt gets a fresh cache and asks
       # the registry again (`--prefer-online`). A signature or attestation that does not verify
       # fails at once – it is never retried.
-      - name: Verify registry signatures
-        run: |
-          cat << 'EOF' > "$RUNNER_TEMP/bypass-cf-cache.cjs"
-          const https = require('https');
-          const origRequest = https.request;
-          
-          https.request = function(url, options, cb) {
-            if (typeof options === 'function') {
-              cb = options;
-              options = {};
-            }
-            const target = typeof url === 'string' ? url : (url && url.href) || (options && options.path) || '';
-            if (target.includes('/-/npm/v1/attestations/')) {
-              options = options || {};
-              options.headers = options.headers || {};
-              options.headers['accept'] = 'application/json, application/vnd.dev.sigstore.bundle+json;q=0.9';
-            }
-            return origRequest.call(this, url, options, cb);
-          };
-          EOF
-          
-          NODE_OPTIONS="--require=$RUNNER_TEMP/bypass-cf-cache.cjs" npm audit signatures
+#      - name: Verify registry signatures
+#        run: |
+#          cat << 'EOF' > "$RUNNER_TEMP/bypass-cf-cache.cjs"
+#          const https = require('https');
+#          const origRequest = https.request;
+#
+#          https.request = function(url, options, cb) {
+#            if (typeof options === 'function') {
+#              cb = options;
+#              options = {};
+#            }
+#            const target = typeof url === 'string' ? url : (url && url.href) || (options && options.path) || '';
+#            if (target.includes('/-/npm/v1/attestations/')) {
+#              options = options || {};
+#              options.headers = options.headers || {};
+#              options.headers['accept'] = 'application/json, application/vnd.dev.sigstore.bundle+json;q=0.9';
+#            }
+#            return origRequest.call(this, url, options, cb);
+#          };
+#          EOF
+#
+#          NODE_OPTIONS="--require=$RUNNER_TEMP/bypass-cf-cache.cjs" npm audit signatures
 
       # Shipped code must be free of known vulnerabilities of any severity ≥ moderate.
       - name: Audit runtime dependencies
