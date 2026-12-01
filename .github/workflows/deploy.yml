@@ -14,6 +14,10 @@ name: CI & Deploy
 #   supply-chain  – lockfile provenance/integrity/licenses, registry signatures, npm audit,
 #                   OSV-Scanner (second vulnerability database incl. malicious packages)
 #   codeql        – static security analysis of the source code
+#   coverage      – unit tests with coverage for SonarQube (read-only token: it runs code of
+#                   pull requests)
+#   sonar         – SonarQube Cloud: code quality, security hotspots and coverage; its quality
+#                   gate must pass (secretless: OIDC, no stored token)
 #   verify        – lint, type-check, unit tests, unused code/deps (knip), reproducible
 #                   build, build-output checks (CSP, no source maps, size budgets), SBOM
 #                   (read-only token: it runs code of pull requests)
@@ -281,6 +285,87 @@ jobs:
         with:
           category: codeql
 
+  coverage:
+    name: Unit test coverage
+    # Runs code of pull requests: no token. The coverage report goes to the SonarQube job.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  sonar:
+    name: SonarQube Cloud
+    # Secretless analysis: the job's GitHub OIDC token is exchanged for a short-lived token
+    # scoped to this project – no stored secret. `id-token: write` is why this job runs no code
+    # of the repository (tests run in `coverage`; install scripts are off). Pull requests from
+    # forks get no OIDC token: they skip it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+      id-token: write # OIDC token for the SonarQube Cloud authentication
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history: SonarQube finds the new code by blame
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # Type information for the TypeScript analysis; nothing of the packages is run.
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Download coverage report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Authenticate (OIDC)
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
+      # Fails when the quality gate fails (sonar.qualitygate.wait). A release tag is analysed as
+      # main: the tag sits on main (release-check), so the gate of main decides the deployment.
+      - name: Analysis and quality gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >-
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.qualitygate.wait=true
+            ${{ startsWith(github.ref, 'refs/tags/v') && '-Dsonar.branch.name=main' || '' }}
+
   verify:
     name: Lint, test & build
     runs-on: ubuntu-latest
@@ -417,7 +502,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-check, repo-lint, secret-scan, supply-chain, codeql, verify, attest, e2e]
+    needs: [release-check, repo-lint, secret-scan, supply-chain, codeql, coverage, sonar, verify, attest, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

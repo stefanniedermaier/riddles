@@ -90,7 +90,8 @@ Tech stack: Vue 3, TypeScript, Vite, vite-plugin-pwa (Workbox), Vitest, Playwrig
 - [Privacy](docs/privacy.md) – what is stored and where
 - [Security](docs/security.md) – threat model, supply chain, SBOM & provenance, CRA alignment
 - Games: [Sudoku](docs/games/sudoku.md) · [Stars](docs/games/crowns.md) · [Links](docs/games/links.md) · [Nonogram](docs/games/nonogram.md) · [Arrows](docs/games/arrows.md) · [Shapes](docs/games/shapes.md) · [Merge](docs/games/merge.md) · [Blocks](docs/games/blocks.md) · [Snake](docs/games/snake.md) · [Bubbles](docs/games/bubbles.md) · [Cave Flyer](docs/games/caveflyer.md) · [Tilt Maze](docs/games/tiltmaze.md) · [Mines](docs/games/mines.md) · [Pipes](docs/games/pipes.md) · [Water Sort](docs/games/watersort.md) · [Code Breaker](docs/games/codebreaker.md) · [Card games](docs/games/cards.md): [Solitaire](docs/games/solitaire.md), [Spider](docs/games/spider.md), [FreeCell](docs/games/freecell.md), [TriPeaks](docs/games/tripeaks.md)
-- [Implementation plans](plan/README.md) – the original design and decisions
+- [Open items](docs/open-items.md) – what is still to do, from the plans and the backlog
+- [Implementation plans](plan/README.md) – archive: the design and decisions at the time of each feature
 - [Changelog](CHANGELOG.md)
 
 ## Accessibility

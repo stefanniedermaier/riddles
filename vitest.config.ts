@@ -11,6 +11,14 @@ export default mergeConfig(
       root: fileURLToPath(new URL('./', import.meta.url)),
       testTimeout: 30_000,
       setupFiles: ['./src/__tests__/setup.ts'],
+      // `npm run test:coverage` (CI: for SonarQube Cloud). lcov is what SonarQube reads.
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,vue}'],
+        exclude: ['src/**/__tests__/**', 'src/**/*.test.ts', 'src/**/*.d.ts'],
+        reporter: ['lcov', 'text-summary'],
+        reportsDirectory: 'coverage',
+      },
     },
   }),
 )

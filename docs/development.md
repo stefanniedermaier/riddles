@@ -25,6 +25,7 @@ The dev server listens on all interfaces (`--host`), so you can open
 | `npm run dev`        | Vite dev server with hot module replacement               |
 | `npm test`           | Run all unit tests once                                   |
 | `npm run test:watch` | Vitest in watch mode                                      |
+| `npm run test:coverage` | Unit tests with coverage (`coverage/lcov.info` for SonarQube Cloud, summary in the terminal) |
 | `npm run test:e2e`   | Playwright E2E + axe accessibility tests against `dist/` (run `npm run build-only` and `npx playwright install chromium` first) |
 | `npm run lint`       | ESLint with type information (`npm run lint:fix` to fix)  |
 | `npm run type-check` | `vue-tsc --build` for app, tests and config files         |
@@ -147,6 +148,11 @@ loader to `catalogueLoaders` (`src/i18n/index.ts`), extend `Locale` and `detectL
    seed, bump `seeded.version` and the test's expected version together – see
    [shared puzzles](architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 8. Document it in `docs/games/<id>.md`.
+
+A larger feature – a new game, a big extension – may start with a plan in
+`plan/NN-<name>.md` (questions, options, decisions). Once it is merged, the plan is archived as
+it is; what stays true goes into `docs/` (architecture, the game's page) and anything left open
+into [open items](open-items.md).
 
 ## Icons
 
