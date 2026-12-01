@@ -100,7 +100,7 @@ describe('generateMaze', () => {
     for (const difficulty of DIFFICULTIES) {
       for (const seed of SEEDS) {
         const maze = generateMaze(seed, difficulty)
-        expect(maze.holes.length).toBeLessThanOrEqual(SPECS[difficulty].holes)
+        expect(maze.holes.length).toBeLessThanOrEqual(SPECS[difficulty].holes + SPECS[difficulty].traps)
         for (const hole of maze.holes) {
           expect(near(maze, hole, maze.start)).toBe(false)
           expect(near(maze, hole, maze.goal)).toBe(false)
@@ -136,6 +136,36 @@ describe('generateMaze', () => {
       onWay += maze.holes.filter((hole) => plain.includes(hole)).length
     }
     expect(onWay).toBeGreaterThan(SEEDS.length)
+  })
+
+  it('puts traps right beside the way on Hard and Expert: open to it, often straight ahead of a turn', () => {
+    for (const difficulty of ['hard', 'expert'] as const) {
+      let traps = 0
+      let ahead = 0
+      for (const seed of SEEDS) {
+        const maze = generateMaze(seed, difficulty)
+        const { cols, rows, walls, solution } = maze
+        const holes = new Set(maze.holes)
+        for (let i = 1; i < solution.length - 1; i++) {
+          const cell = solution[i]!
+          const open = openNeighbours(cols, rows, walls, cell).filter((next) => holes.has(next))
+          traps += open.length
+          const straight = 2 * cell - solution[i - 1]!
+          if (solution[i + 1] !== straight && open.includes(straight)) ahead++
+        }
+      }
+      expect(traps / SEEDS.length).toBeGreaterThanOrEqual(SPECS[difficulty].traps * 0.7)
+      expect(ahead / SEEDS.length).toBeGreaterThanOrEqual(SPECS[difficulty].traps * 0.4)
+    }
+  })
+
+  it('has no traps on Easy and Medium', () => {
+    for (const seed of SEEDS) {
+      for (const difficulty of ['easy', 'medium'] as const) {
+        const maze = generateMaze(seed, difficulty)
+        expect(maze.holes.length).toBeLessThanOrEqual(SPECS[difficulty].holes)
+      }
+    }
   })
 
   it('places the checkpoints of its difficulty in order along the way', () => {

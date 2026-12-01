@@ -8,10 +8,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.20.0] – 2026-12-01
 
-Accessibility for more players, safer backups and a leaner code base – and the switches that
-show and hide games in the settings work again.
+Accessibility for more players, safer backups and a leaner code base, a much harder Tilt Maze
+on Hard and Expert – and the switches that show and hide games in the settings work again.
 
 ### Changed
+
+- **Tilt Maze Hard and Expert are much harder:** up to 8 / 14 more holes lie right beside the
+  way with no wall in between, mostly straight ahead where the way turns – a ball that comes
+  too fast or bounces off the wall falls in. About a quarter of the turns have one (before:
+  2–3 %). Easy and Medium – and the daily maze – are unchanged; shared links to Hard and Expert
+  mazes from before offer a new maze (generator version 2).
 
 - **Daily puzzle on the home screen** is now switched on and off in each game's settings
   (*Settings → Game settings* and the settings button in the game's menu); the separate list of

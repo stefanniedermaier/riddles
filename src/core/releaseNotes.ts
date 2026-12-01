@@ -24,12 +24,14 @@ export const releaseNotes: readonly ReleaseNote[] = [
     date: '2026-12-01',
     en: [
       'Showing and hiding games in Settings → Games works again.',
+      'Tilt Maze Hard and Expert are much harder: many holes now lie right beside the way, without a wall in between – especially where the way turns.',
       'The daily puzzle on the home screen is now switched on and off in each game\'s settings.',
       'Links (the game) can be drawn by tapping too, Merge has direction buttons, and screen readers describe more boards.',
       'A shared link never throws away a game in progress – it opens the game\'s menu instead.',
     ],
     de: [
       'Spiele ein- und ausblenden unter Einstellungen → Spiele funktioniert wieder.',
+      'Tilt Maze Schwer und Experte sind deutlich schwerer: Viele Löcher liegen jetzt direkt neben dem Weg, ohne Wand dazwischen – vor allem dort, wo der Weg abbiegt.',
       'Das tägliche Rätsel auf der Startseite schaltest du jetzt in den Einstellungen des jeweiligen Spiels ein und aus.',
       'Bei Links (dem Spiel) zeichnest du jetzt auch durch Antippen, Merge hat Richtungstasten, und Screenreader beschreiben mehr Spielfelder.',
       'Ein geteilter Link verwirft nie mehr ein laufendes Spiel – er öffnet stattdessen das Menü des Spiels.',
