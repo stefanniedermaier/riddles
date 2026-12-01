@@ -24,9 +24,11 @@ export const releaseNotes: readonly ReleaseNote[] = [
     date: '2026-12-01',
     en: [
       'Tilt Maze Hard and Expert are much harder: many holes now lie right beside the way, without a wall in between – especially where the way turns.',
+      'The button that shares your personal records in the statistics has its short label again.',
     ],
     de: [
       'Tilt Maze Schwer und Experte sind deutlich schwerer: Viele Löcher liegen jetzt direkt neben dem Weg, ohne Wand dazwischen – vor allem dort, wo der Weg abbiegt.',
+      'Der Button zum Teilen deiner persönlichen Rekorde in der Statistik hat wieder seine kurze Beschriftung.',
     ],
   },
   {

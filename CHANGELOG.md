@@ -8,7 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.20.1] – 2026-12-01
 
-A much harder Tilt Maze on Hard and Expert.
+A much harder Tilt Maze on Hard and Expert, and the right label on the share buttons in the
+statistics.
 
 ### Changed
 
@@ -17,6 +18,13 @@ A much harder Tilt Maze on Hard and Expert.
   too fast or bounces off the wall falls in. About a quarter of the turns have one (before:
   2–3 %). Easy and Medium – and the daily maze – are unchanged; shared links to Hard and Expert
   mazes from before offer a new maze (generator version 2).
+
+### Fixed
+
+- **Statistics:** the button that shares personal records showed the privacy notice's long
+  text about sharing instead of "Share personal records"; the privacy notice now shows that
+  updated text (with the result image, the daily's date and Cave Flyer's distance and speed)
+  instead of the older one. Both mix-ups came with 0.20.0.
 
 ## [0.20.0] – 2026-12-01
 
