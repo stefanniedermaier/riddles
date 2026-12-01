@@ -51,7 +51,7 @@ const waterPercent = computed(() =>
 )
 const levelLabel = computed(() =>
   game.value
-    ? t('pipes.variantLabel', {
+    ? t('common.variantLabel', {
         difficulty: t(`difficulty.${game.value.puzzle.difficulty}`),
         size: sizeLabel(game.value.puzzle.difficulty),
       })
@@ -166,7 +166,7 @@ session.init()
     :title="t('pipes.name')"
     back-to="/pipes"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('pipes.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('pipes.rules.title')"
   >
     <PipesRules />

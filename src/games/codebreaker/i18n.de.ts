@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Codeknacker-Logikspiel: Knacke den geheimen Farbcode – die Stifte zeigen, wie nah du bist. 4 bis 6 Stellen, 6 bis 8 Farben mit Formen.',
   },
   sizeLabel: '{positions} Stecker · {colors} Farben',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Finde den versteckten Code aus farbigen Steckern mit den erlaubten Versuchen.',
@@ -26,7 +25,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neuer Code',
     restartConfirm: 'Diesen Code aufgeben und einen neuen beginnen?',
     toMenu: 'Code-Breaker-Menü',
-    rules: 'Regeln',
     colors: 'Farben',
     color: 'Farbe {n}',
     secret: 'Versteckter Code',

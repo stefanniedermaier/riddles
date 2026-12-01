@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Nonogramme, auch Hanjie oder Malen nach Zahlen: Fülle das Gitter nach den Zahlenhinweisen. 5×5 bis 15×20, eindeutig und logisch lösbar.',
   },
   sizeLabel: '{width}×{height}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Die Zahlen neben jeder Zeile und über jeder Spalte geben die Längen der gefüllten Blöcke in dieser Reihe an – in der richtigen Reihenfolge.',
@@ -25,7 +24,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neustart',
     restartConfirm: 'Alle Markierungen löschen?',
     toMenu: 'Nonogram-Menü',
-    rules: 'Regeln',
     mistakes: 'Fehler',
     progress: 'Fertig',
     board: 'Nonogram-Spielfeld, {width} Spalten mal {height} Zeilen',

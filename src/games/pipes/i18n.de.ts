@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Rohr-Rätsel: Drehe die Teile, bis das Wasser aus der Quelle jede Leitung ohne offene Enden erreicht. Expert-Modus mit drei Quellen.',
   },
   sizeLabel: '{width}×{height}',
-  variantLabel: '{difficulty} · {size}',
   sources: '{n} Quellen',
   rules: {
     title: 'So wird gespielt',
@@ -26,7 +25,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neu starten',
     restartConfirm: 'Dieses Rätsel noch einmal von vorn beginnen?',
     toMenu: 'Pipes-Menü',
-    rules: 'Regeln',
     board: 'Pipes-Feld, {width} Spalten mal {height} Zeilen',
     cell: 'Zeile {row}, Spalte {col}',
     source: 'Quelle',

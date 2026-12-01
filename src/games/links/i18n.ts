@@ -7,7 +7,6 @@ export const en = {
     about: 'Numberlink puzzle: connect each pair of coloured dots – lines never cross and every cell gets filled. 5×5 to 11×11 with hints and undo.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Connect every pair of dots of the same colour with a line.',
@@ -23,7 +22,6 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Remove all lines?',
     toMenu: 'Links menu',
-    rules: 'Rules',
     hintShown: 'The {color} line is now drawn.',
     noHint: 'All lines are already correct.',
     board: 'Links board, {size} by {size}',

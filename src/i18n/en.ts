@@ -22,6 +22,8 @@ const en = {
     back: 'Back',
     close: 'Close',
     rules: 'Rules',
+    /** A difficulty with its board size (the puzzle games' variants). */
+    variantLabel: '{difficulty} · {size}',
     cancel: 'Cancel',
     ok: 'OK',
     yes: 'Yes',

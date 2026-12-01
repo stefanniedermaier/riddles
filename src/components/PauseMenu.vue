@@ -5,13 +5,20 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { t } from '@/core/i18n'
 
 /**
- * The pause menu of an arcade game: resume, a new game, further actions (default slot) and
- * back to the game's menu – plus the confirm shown before a running game is replaced
- * (`confirm`, only when `confirmMessage` is given).
+ * The in-game menu of a play view (arcade games, Sudoku, Tilt Maze): resume, further actions
+ * before (`before` slot) and after (default slot) the new-game action, and back to the game's
+ * menu – plus the confirm shown before a running game is replaced (`confirm`, only when
+ * `confirmMessage` is given; a game with several confirms renders its own).
  */
 const props = defineProps<{
+  /** Dialog title (default "Paused"). */
+  title?: string
   /** Label of the new-game action (default "New game"), e.g. "Restart level". */
   newLabel?: string
+  /** Icon of the new-game action (default `restart`). */
+  newIcon?: 'restart' | 'plus'
+  /** Label of the last action (default "Back to menu"). */
+  quitLabel?: string
   /** The question before a running game is replaced. */
   confirmMessage?: string
 }>()
@@ -38,12 +45,15 @@ const label = (): string => props.newLabel ?? t('common.newGame')
 </script>
 
 <template>
-  <AppDialog :open="open" :title="t('common.arcade.paused')" @close="resume">
+  <AppDialog :open="open" :title="title ?? t('common.arcade.paused')" @close="resume">
     <div class="menu">
       <AppButton variant="primary" icon="play" block @click="resume">{{ t('common.resume') }}</AppButton>
-      <AppButton icon="restart" block @click="emit('new')">{{ label() }}</AppButton>
+      <slot name="before" />
+      <AppButton :icon="newIcon ?? 'restart'" block @click="emit('new')">{{ label() }}</AppButton>
       <slot />
-      <AppButton variant="ghost" icon="back" block @click="emit('quit')">{{ t('common.arcade.backToMenu') }}</AppButton>
+      <AppButton variant="ghost" icon="back" block @click="emit('quit')">
+        {{ quitLabel ?? t('common.arcade.backToMenu') }}
+      </AppButton>
     </div>
   </AppDialog>
 

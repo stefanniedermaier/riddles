@@ -8,7 +8,6 @@ export const en = {
   },
   sizeLabel: '{width}×{height} · {mines} mines',
   boardLabel: '{width}×{height}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Reveal every cell that does not hide a mine.',
@@ -26,7 +25,6 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Start this board again from the beginning?',
     toMenu: 'Mines menu',
-    rules: 'Rules',
     board: 'Mines board, {width} columns by {height} rows',
     cell: 'row {row}, column {col}',
     covered: 'covered',

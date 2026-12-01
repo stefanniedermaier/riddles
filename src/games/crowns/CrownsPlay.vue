@@ -245,7 +245,7 @@ session.init()
     :title="title"
     :back-to="{ name: 'crowns' }"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('crowns.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('crowns.rules.title')"
   >
     <CrownsRules />

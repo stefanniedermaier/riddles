@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -592,18 +593,21 @@ onBeforeUnmount(() => {
     <p class="visually-hidden" aria-live="polite">{{ announce }}</p>
   </main>
 
-  <AppDialog :open="menuOpen" :title="t('tiltmaze.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
+  <PauseMenu
+    v-model:open="menuOpen"
+    :title="t('tiltmaze.pause.title')"
+    new-icon="plus"
+    :new-label="t('tiltmaze.pause.newGame')"
+    :quit-label="t('tiltmaze.play.toMenu')"
+    @new="requestNew"
+    @quit="toMenu"
+  >
+    <template #before>
       <AppButton v-if="useTilt" block @click="recalibrate">{{ t('tiltmaze.play.recalibrate') }}</AppButton>
       <AppButton icon="restart" block @click="restart">{{ t('tiltmaze.pause.restart') }}</AppButton>
       <AppButton icon="info" block @click="openRules">{{ t('common.rules') }}</AppButton>
-      <AppButton block @click="requestNew">{{ t('tiltmaze.pause.newGame') }}</AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('tiltmaze.play.toMenu') }}</AppButton>
-    </div>
-  </AppDialog>
+    </template>
+  </PauseMenu>
 
   <ConfirmDialog
     :open="confirmNew"
@@ -791,11 +795,5 @@ onBeforeUnmount(() => {
   .hint {
     display: none;
   }
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

@@ -7,7 +7,6 @@ export const en = {
     about: 'Star Battle logic puzzle: one star per row, column and region, and stars never touch. 6×6 to 10×10, solvable by logic alone.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Place one star in every row, every column and every coloured region.',
@@ -18,7 +17,6 @@ export const en = {
   play: {
     clear: 'Clear',
     clearConfirm: 'Remove all stars and marks?',
-    rules: 'Rules',
     crownsPlaced: '{placed} / {total} stars',
     solvedText: 'Every star is in place.',
     undo: 'Undo',

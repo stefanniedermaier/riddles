@@ -214,7 +214,7 @@ session.init()
     :title="title"
     back-to="/links"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('links.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('links.rules.title')"
   >
     <LinksRules />

@@ -23,6 +23,8 @@ const de: Messages<typeof en> = {
     back: 'Zurück',
     close: 'Schließen',
     rules: 'Regeln',
+    /** A difficulty with its board size (the puzzle games' variants). */
+    variantLabel: '{difficulty} · {size}',
     cancel: 'Abbrechen',
     ok: 'OK',
     yes: 'Ja',

@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppBar from '@/components/AppBar.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
 import AppButton from '@/components/AppButton.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -241,20 +242,18 @@ const resultRows = computed(() =>
     </template>
   </main>
 
-  <AppDialog :open="menuOpen" :title="t('common.menu')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="plus" block @click="openConfirm('new')">{{ t('common.newGame') }}</AppButton>
-      <AppButton icon="restart" block @click="openConfirm('restart')">
-        {{ t('sudoku.play.restart') }}
-      </AppButton>
-      <AppButton icon="back" variant="ghost" block @click="toLobby">
-        {{ t('sudoku.play.backToLobby') }}
-      </AppButton>
-    </div>
-  </AppDialog>
+  <PauseMenu
+    v-model:open="menuOpen"
+    :title="t('common.menu')"
+    new-icon="plus"
+    :quit-label="t('sudoku.play.backToLobby')"
+    @new="openConfirm('new')"
+    @quit="toLobby"
+  >
+    <AppButton icon="restart" block @click="openConfirm('restart')">
+      {{ t('sudoku.play.restart') }}
+    </AppButton>
+  </PauseMenu>
 
   <ConfirmDialog
     :open="confirm !== null"
@@ -393,11 +392,5 @@ const resultRows = computed(() =>
 .tool--active {
   background: color-mix(in srgb, var(--game-sudoku) 16%, transparent);
   color: var(--game-sudoku);
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

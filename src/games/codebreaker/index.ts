@@ -24,7 +24,7 @@ export const descriptor: GameDescriptor = {
   statKind: 'time',
   seeded: { version: 1, daily: 'medium', play: seededPlay('codebreaker') },
   variantLabel: (variant) =>
-    t('codebreaker.variantLabel', {
+    t('common.variantLabel', {
       difficulty: t(`difficulty.${variant as Difficulty}`),
       size: sizeLabel(variant as Difficulty),
     }),
