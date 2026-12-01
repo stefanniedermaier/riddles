@@ -66,7 +66,8 @@ onMounted(async () => {
       <GameArt :game="game" />
     </div>
     <div class="hero__text">
-      <h2 class="hero__title">{{ gameName(game) }}</h2>
+      <!-- Not a heading: the app bar's <h1> already names the game (no duplicate heading). -->
+      <p class="hero__title">{{ gameName(game) }}</p>
       <p class="hero__tagline">{{ gameTagline(game) }}</p>
     </div>
   </section>
