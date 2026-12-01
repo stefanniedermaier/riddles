@@ -94,4 +94,19 @@ describe('CardTable', () => {
     }
     wrapper.unmount()
   })
+
+  it('shows at least 24 px of every covered face-up card in a fanned column (small cards)', () => {
+    settings.value.locale = 'en'
+    // FreeCell on a phone: eight columns, so the cards are only about 40 px wide.
+    const columns: PileView[] = Array.from({ length: 8 }, (_, c) => ({
+      id: `t${c}`, x: c, y: 0, slots: c === 0 ? [1, 2, 3, 4, 5] : [], fan: 'down' as const, label: `Column ${c + 1}`,
+    }))
+    const wrapper = mount(CardTable, { props: { piles: columns, deck, columns: 8, canPick: () => true } })
+    const ys = wrapper
+      .findAll('.card[data-pile="t0"]')
+      // jsdom shortens `translate(0px, 0px)` to `translate(0px)`.
+      .map((card) => Number(/translate\([^,)]+(?:, ([\d.]+)px)?\)/.exec(card.attributes('style') ?? '')?.[1] ?? 0))
+    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(24)
+    wrapper.unmount()
+  })
 })

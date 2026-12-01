@@ -55,6 +55,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
+/** Smallest visible strip of a covered face-up card in a fanned column (px). */
+const MIN_UP_STEP = 24
+
 const gap = computed(() => gapFor(props.columns))
 const cardW = computed(() => cardWidth(props.piles, props.columns, size.value.width, size.value.height))
 const cardH = computed(() => cardW.value * CARD_RATIO)
@@ -98,8 +101,10 @@ const layout = computed(() => {
       const above = pile.slots.slice(0, -1)
       const downs = above.filter((slot) => !isUp(slot)).length
       const ups = above.length - downs
+      // A face-up card shows a strip of at least 24 px (a target size of WCAG 2.5.8), also
+      // with small cards (FreeCell's eight columns on a phone) – as long as the column fits.
       let downStep = h * 0.15
-      let upStep = h * 0.28
+      let upStep = Math.max(h * 0.28, MIN_UP_STEP)
       if (downs * downStep + ups * upStep > room) {
         if (downs) downStep = Math.max(h * 0.05, Math.min(downStep, (room - ups * upStep) / downs))
         if (ups && downs * downStep + ups * upStep > room) upStep = Math.max(h * 0.2, (room - downs * downStep) / ups)
