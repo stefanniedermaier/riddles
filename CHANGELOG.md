@@ -6,7 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Accessibility for more players, safer backups and a leaner code base.
+## [0.20.0] – 2026-12-01
+
+Accessibility for more players, safer backups and a leaner code base – and the switches that
+show and hide games in the settings work again.
 
 ### Changed
 
@@ -41,6 +44,8 @@ Accessibility for more players, safer backups and a leaner code base.
 
 ### Fixed
 
+- **Settings → Games:** the switches that show and hide a game react to a click or tap again
+  (the drawn switch covered the actual control).
 - **Sudoku:** cells can be selected with Space and by screen readers; one Tab stop for the
   board, and the focus follows the arrow keys. Digit pad names start with the digit.
 - **TriPeaks:** the keyboard no longer starts on a hidden face-down card.
