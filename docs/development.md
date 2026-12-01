@@ -12,7 +12,7 @@ npm run dev
 ```
 
 The dev server listens on all interfaces (`--host`), so you can open
-`http://<your-computer-ip>:5173/riddles/` on a phone in the same network.
+`http://<your-computer-ip>:5173/` on a phone in the same network.
 
 > The service worker is only active in production builds. Browsers register service
 > workers only on `https://` or `localhost`, so to test offline mode use `npm run build &&
@@ -72,7 +72,7 @@ Vite build (see [architecture](architecture.md#addresses-and-search-engines));
 ## Debugging
 
 - **Reproduce a puzzle:** every seeded puzzle can be opened directly with
-  `/riddles/<slug>/play?new=<variant>&seed=<base 36>` (`playProps` in `src/games/routes.ts`),
+  `/<slug>/play?new=<variant>&seed=<base 36>` (`playProps` in `src/games/routes.ts`),
   e.g. from a share link (*Play this puzzle* in the lobby) or from the `seed` in a save game
   (decimal in storage – `seed.toString(36)` gives the link form). Card games store seed,
   variant and moves, so a reported game replays exactly.

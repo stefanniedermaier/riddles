@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * End-to-end and accessibility tests against the production build (`npm run build-only`),
- * served by `vite preview` under the real base path /riddles/.
+ * served by `vite preview` under the real base path /.
  */
 const PORT = 4173
 
@@ -13,7 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}/riddles/`,
+    baseURL: `http://localhost:${PORT}/`,
     trace: 'retain-on-failure',
     serviceWorkers: 'allow',
     // Optional: another Chromium binary (e.g. a preinstalled one of a different version).
@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/riddles/`,
+    url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

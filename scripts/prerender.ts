@@ -24,9 +24,9 @@ const textsChunk = (locale: string): string => {
   return `assets/${found[0]}`
 }
 const englishTexts = textsChunk('en')
-if (!template.includes(`href="/riddles/${englishTexts}"`)) throw new Error('prerender: index.html does not preload the English texts')
+if (!template.includes(`href="/${englishTexts}"`)) throw new Error('prerender: index.html does not preload the English texts')
 const templateFor = (locale: string) =>
-  locale === 'en' ? template : template.replace(`href="/riddles/${englishTexts}"`, `href="/riddles/${textsChunk(locale)}"`)
+  locale === 'en' ? template : template.replace(`href="/${englishTexts}"`, `href="/${textsChunk(locale)}"`)
 
 let written = 0
 for (const page of pages) {

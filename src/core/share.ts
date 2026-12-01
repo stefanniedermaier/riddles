@@ -16,12 +16,12 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 export type ShareOutcome = 'shared' | 'cancelled' | 'copied' | 'failed'
 
-/** Public URL of the app (e.g. https://stefanniedermaier.github.io/riddles/). */
+/** Public URL of the app (e.g. https://riddles.niedermaier.bayern/). */
 export function appUrl(): string {
   return new URL(import.meta.env.BASE_URL, window.location.origin).href
 }
 
-/** URL of a page of the app in a language (`stars/` → …/riddles/de/stars/ for German). */
+/** URL of a page of the app in a language (`stars/` → …/de/stars/ for German). */
 function localizedUrl(path: string): string {
   return new URL(`${LOCALE_PREFIX[locale.value]}${path}`, appUrl()).href
 }

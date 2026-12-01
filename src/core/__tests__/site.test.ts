@@ -27,7 +27,7 @@ describe('site', () => {
   })
 
   it('builds absolute page URLs per language', () => {
-    const origin = 'https://stefanniedermaier.github.io'
+    const origin = 'https://riddles.niedermaier.bayern'
     expect(pageUrl('')).toBe(`${origin}${BASE}`)
     expect(pageUrl('stars/', 'de')).toBe(`${origin}${BASE}de/stars/`)
   })
