@@ -12,7 +12,7 @@ export const en = {
     time: 'Against the clock',
   },
   variantDetails: {
-    endless: 'A new row after a few misses or on an almost empty field',
+    endless: 'A new row every few shots – sooner after a miss and the longer you last',
     levels: 'A goal and a limited number of shots',
     time: 'The ceiling comes down on a clock',
   },
@@ -67,7 +67,7 @@ export const en = {
         'Touch the field above the turret where the bubble should go and move your finger to adjust. Let go to shoot; slide down to the turret to cancel.',
     },
     howToModes:
-      'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in after a few misses and when the field is almost empty, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
+      'Tap the next bubble to swap it. The hold slot on the left keeps a bubble for later – tap it again to take it back. In Endless a new row comes in every few shots (a miss counts twice, and the rows come faster the longer you last) and when the field is almost empty, against the clock the ceiling comes down on its own. Do not let the bubbles cross the line at the bottom.',
     howToSpecials:
       'Hit after hit earns a nova mine, a big drop a prism orb that takes the colour it touches most. Asteroids never pop – bring them down.',
     continueDetail: '{mode} · {score} points',

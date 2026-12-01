@@ -20,6 +20,7 @@ import { de as solitaire } from '@/games/solitaire/i18n.de'
 import { de as spider } from '@/games/spider/i18n.de'
 import { de as sudoku } from '@/games/sudoku/i18n.de'
 import { de as tripeaks } from '@/games/tripeaks/i18n.de'
+import { de as tiltmaze } from '@/games/tiltmaze/i18n.de'
 import { de as watersort } from '@/games/watersort/i18n.de'
 
 const de: Messages<typeof en> = {
@@ -41,6 +42,7 @@ const de: Messages<typeof en> = {
   solitaire,
   spider,
   sudoku,
+  tiltmaze,
   tripeaks,
   watersort,
 }

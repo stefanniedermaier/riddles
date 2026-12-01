@@ -37,7 +37,13 @@ with `riddles:`:
 - the last app version you saw, so the release notes appear once after an update –
   `app:seenVersion`
 
-Nothing of this is ever sent anywhere. Storing it is strictly necessary for the app to work
+Nothing of this is ever sent anywhere.
+
+**Motion sensor (Tilt Maze):** while Tilt Maze is played with tilt control, the app reads the
+device orientation (`deviceorientation` events; on iOS only after the player allows motion
+access). The values only move the ball in memory – they are neither stored nor sent – and the
+app stops listening as soon as the game is paused or left. Tilt control can be switched off
+(*Settings → Tilt Maze → Control*). Storing it is strictly necessary for the app to work
 (§ 25(2) no. 2 TDDDG), so no consent is required; it stays until the user deletes it (see
 below).
 

@@ -37,6 +37,7 @@ implemented.
 | 24 | [Cave Flyer](24-cave-flyer.md)                | done                                | One-button flight through a firefly grotto: seeded fair cave, canvas, portrait and landscape |
 | 25 | [Shapes: shaped boards](25-shapes-boards.md)  | done                                | Variable board sizes with void cells, Frost bed, Flower pot, Weeds, Beehive, Conveyor belt |
 | 26 | [Cave Flyer: biomes](26-cave-flyer-biomes.md) | done                                | Themed stretches in one flight: cavern, waterfalls, ice cave, lava, night forest with cave mouths |
+| 27 | [Tilt Maze](27-tilt-maze.md)                  | done                                | Roll a ball through a seeded maze by tilting the phone: shared tilt sensor module, holes, touch/keyboard fallback |
 
 ## Decisions (from the kick-off wizard)
 

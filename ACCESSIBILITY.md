@@ -20,8 +20,10 @@ tested, the known limitations and how to report a barrier.
 - **Zoom:** the page can be zoomed with two fingers – also on the game boards; a
   two-finger gesture never counts as a move. At 320 px width no page scrolls sideways; a
   board too wide for its cells scrolls inside its own area.
-- **Orientation:** the app never locks the screen orientation – every view works in portrait
-  and landscape.
+- **Orientation:** the app does not lock the screen orientation – every view works in portrait
+  and landscape. The one exception is Tilt Maze, where the tilt makes the orientation
+  essential: it asks for portrait while a maze is open (and turns its board where the device
+  refuses).
 
 ### Motion
 
@@ -45,7 +47,7 @@ tested, the known limitations and how to report a barrier.
 - **Links in the address bar** never discard a saved game: a link that would start a new
   game opens the game's menu instead.
 - **No time pressure** except in modes that are about time (Shapes *Time*, Snake's
-  real-time speeds, Bubbles *Against the clock*, Cave Flyer); all puzzles can be paused and resumed
+  real-time speeds, Bubbles *Against the clock*, Cave Flyer, Tilt Maze's clock); all puzzles can be paused and resumed
   later, also after closing the app.
 - **Snake** pauses by itself (app in the background, a dialog, a second finger) and only
   moves on after a tap or a key. Its *Calm* speed has no time pressure at all: the snake
@@ -64,6 +66,13 @@ tested, the known limitations and how to report a barrier.
   dark with a bright rim (a test checks the contrast of each palette); the name of a new
   biome is announced in a polite live region. With reduced motion, falling icicles warn with
   a still crack mark instead of wobbling, and the water, lava and leaves stand still.
+- **Tilt Maze** is controlled by tilting the device, but never only by motion (WCAG 2.5.4):
+  dragging on the board (a touch stick) and the arrow keys roll the ball just as well, and
+  tilt control can be switched off (*Settings → Game settings → Tilt Maze → Control*). There is no time
+  limit; the game pauses by itself (app in the background, a dialog, a second finger, the
+  screen turning) and only rolls on after a tap or a key. Vibration can be switched off.
+  Ball, walls, holes and the goal differ in brightness and shape; reaching a flag or falling
+  into a hole is announced in a polite live region.
 - **Mines:** the long-press action can be switched off (*Settings → Game settings → Mines*).
 
 ### Screen readers
@@ -107,6 +116,8 @@ Automated tools find only part of all barriers – reports from real use are ver
   keyboard works (arrow keys in 2° or 0.5° steps), and every shot is summarised.
 - Cave Flyer cannot be played with a screen reader – the flight is a continuous reaction
   game. Lobby, settings and the result (score, distance, glow drops) are accessible.
+- Tilt Maze cannot be played with a screen reader – rolling the ball is continuous. Lobby,
+  settings and the result (time, falls) are accessible.
 - Drag and drop (cards, Blocks) has alternatives: tap to select and tap the target, or the
   keyboard.
 

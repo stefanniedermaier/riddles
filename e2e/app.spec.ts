@@ -2,7 +2,7 @@ import { expect, expectAccessible, test } from './fixtures'
 import { openInApp } from './navigation'
 
 /** URL slugs of the games (Stars' id is `crowns`). */
-const GAMES = ['sudoku', 'stars', 'links', 'nonogram', 'arrows', 'shapes', 'merge', 'blocks', 'snake', 'bubbles', 'caveflyer', 'mines', 'pipes', 'watersort', 'codebreaker', 'solitaire', 'spider', 'freecell', 'tripeaks']
+const GAMES = ['sudoku', 'stars', 'links', 'nonogram', 'arrows', 'shapes', 'merge', 'blocks', 'snake', 'bubbles', 'caveflyer', 'tiltmaze', 'mines', 'pipes', 'watersort', 'codebreaker', 'solitaire', 'spider', 'freecell', 'tripeaks']
 const PAGES = ['', 'settings', 'stats', 'privacy', 'imprint', ...GAMES]
 
 test.describe('every page', () => {

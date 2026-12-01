@@ -6,14 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-A new address, accessibility for more players, safer backups and a leaner code base.
+Accessibility for more players, safer backups and a leaner code base.
 
 ### Changed
 
-- **New address:** Riddles now lives at <https://riddles.niedermaier.bayern/>. The former
-  address `stefanniedermaier.github.io/riddles/` redirects there. Saves and statistics do not
-  move with the address by themselves: export a backup in the app at the old address (an
-  installed app keeps running from there) and import it on the new one.
 - **Daily puzzle on the home screen** is now switched on and off in each game's settings
   (*Settings → Game settings* and the settings button in the game's menu); the separate list of
   all games under *Settings → Daily puzzles* is gone.
@@ -21,7 +17,8 @@ A new address, accessibility for more players, safer backups and a leaner code b
   menu instead.
 - **Colours:** the light theme's Stars, Sudoku, Links, Nonogram, Blocks, Shapes, TriPeaks and
   Cave Flyer colours and the success green are a little darker, so all text reaches 4.5 : 1.
-- **No orientation lock:** the app follows the device's rotation everywhere.
+- **No orientation lock:** the app follows the device's rotation everywhere; only Tilt Maze
+  asks for portrait while a maze is open.
 - **Sudoku** now works like the other puzzles: a new game replaces the saved one right away,
   the result opens shortly after the win, and the menu's confirm button says *Start*.
 - **Page titles** name the game and the mode (e.g. "Snake · Classic").
@@ -69,7 +66,47 @@ A new address, accessibility for more players, safer backups and a leaner code b
   and `PuzzleLobby`; `frameLoop`, `input`, `arcadeStore`, `useParticleLayer`, `keyedBy`.
 - CI: the attestation runs in its own tag-only job; the build job has read-only permissions.
 - e2e: axe checks the play view of every game.
+- Size budget for all JavaScript and CSS: 458 kB gzip (about 2 kB for the privacy notice,
+  framing protection, safe import and Merge's controls).
 - Docs: core module table, storage keys, daily puzzle per game, debugging tips, plan status.
+
+## [0.19.1] – 2026-12-01
+
+Tilt Maze in portrait over the whole page, and a much harder Bubbles Endless.
+
+### Changed
+
+- **Tilt Maze** is now always **portrait**: the phone is held upright, and the board takes
+  the whole page – the HUD above it, or beside it in a wide window. On a phone whose screen
+  turns to landscape anyway, the board turns back with it and the app bar is left out. The
+  mazes are the same as before, only stood up (mirrored at the diagonal), so shared links,
+  the daily maze and best times stay comparable; a game in progress is carried over.
+- Tilt Maze: the logo shows a maze that can actually be solved.
+- **Bubbles, Endless** is much harder: a new row comes in every 8 shots (a miss counts twice),
+  one shot sooner every 8 rows down to every 3 shots; the sixth colour comes with the 6th
+  row (was the 10th) and asteroids are more frequent (4 %, was 2.5 %).
+
+## [0.19.0] – 2026-12-01
+
+A new game, Tilt Maze, and a new address: <https://riddles.niedermaier.bayern/>.
+
+### Added
+
+- **Tilt Maze** – a new game: tilt your phone and roll a steel ball through a wooden maze into
+  the goal. Four sizes (always landscape), holes from Medium on that send the ball back to the
+  last flag, a new maze every time, shared mazes and a daily maze. Without tilting: drag on
+  the board or use the arrow keys. Settings: control, tilt sensitivity, vibration (can be
+  switched off). Where the screen stays upright, the board is drawn turned so the phone is
+  held sideways.
+
+### Changed
+
+- Riddles now lives at its own address, <https://riddles.niedermaier.bayern/> (base path `/`
+  instead of `/riddles/`). Canonical URLs, sitemap, share links and the share image show
+  the new address; `robots.txt` points to the sitemap. The old address redirects there.
+  Saved games stay with the old address: export a backup there (*Settings → Backup*) and
+  import it at the new one; installed apps need to be installed again from the new address.
+- **Size budget** for all JavaScript and CSS: 455 kB gzip (Tilt Maze, about 16 kB).
 
 ## [0.18.3] – 2026-11-30
 

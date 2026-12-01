@@ -30,9 +30,13 @@ const BUDGET_KB = {
    * obstacle artworks, engine and animations), to 428 kB for the Cave Flyer biomes
    * (plan 26, about 10 kB: five more worlds to draw), and to 435 kB for shared puzzles and the
    * daily puzzle (plan 19, about 6 kB: links, lobby card, daily results, home row, texts), and to
-   * 440 kB for sharing the daily later and the personal records as an image (about 1 kB).
+   * 440 kB for sharing the daily later and the personal records as an image (about 1 kB), and
+   * to 455 kB for Tilt Maze (plan 27, about 16 kB: maze generator, ball physics, tilt sensor,
+   * wooden-box renderer, views and texts), and to 458 kB for the app review (about 2 kB:
+   * the full privacy notice and imprint prerendered, framing protection, safe backup import,
+   * Merge's direction buttons and announcements – partly offset by the shared arcade code).
    */
-  total: 440,
+  total: 458,
 }
 
 const dist = process.argv[2] ?? 'dist'

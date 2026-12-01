@@ -24,7 +24,7 @@ import {
   hold,
   levelBonus,
   lowestRow,
-  missLimit,
+  shotsPerRow,
   newRun,
   shoot,
   swap,
@@ -136,6 +136,8 @@ const blocked = computed(
   () => !run.value || run.value.over || dialogOpen.value || result.value !== null || ending.value,
 )
 
+/** Endless: shots until the next row comes in (a miss takes two). */
+const toNextRow = computed(() => (run.value ? Math.max(0, shotsPerRow(run.value.rows) - run.value.misses) : 0))
 const clockStarted = computed(() => !!run.value && (run.value.shots > 0 || run.value.clockMs > 0))
 
 const clock = useCeilingClock({
@@ -489,12 +491,12 @@ onMounted(() => {
         <span class="bx-label">{{ t('common.score') }}</span>
         <strong :key="scoreBump" class="hud__value bx-value tabular" :class="{ 'hud__value--bump': scoreBump > 0 }">{{ formatNumber(run.score) }}</strong>
       </div>
-      <div v-if="variant === 'endless'" class="hud__stat bx-panel" :class="{ 'hud__stat--warn': missLimit(run.rows) - run.misses <= 1 }">
+      <div v-if="variant === 'endless'" class="hud__stat bx-panel" :class="{ 'hud__stat--warn': toNextRow <= 2 }">
         <span class="bx-label">{{ t('bubbles.play.misses') }}</span>
         <span class="hud__pips" aria-hidden="true">
-          <i v-for="n in missLimit(run.rows)" :key="n" :class="{ on: n <= missLimit(run.rows) - run.misses }" />
+          <i v-for="n in shotsPerRow(run.rows)" :key="n" :class="{ on: n <= toNextRow }" />
         </span>
-        <strong class="visually-hidden">{{ formatNumber(missLimit(run.rows) - run.misses) }}</strong>
+        <strong class="visually-hidden">{{ formatNumber(toNextRow) }}</strong>
       </div>
       <div v-else-if="variant === 'time'" class="hud__stat bx-panel" :class="{ 'hud__stat--warn': dropIn <= 3 && clockStarted }">
         <span class="bx-label">{{ t('bubbles.play.drop') }}</span>
@@ -637,15 +639,15 @@ onMounted(() => {
   }
 }
 
-/* Misses left until a new row: a row of energy cells. */
+/* Shots left until a new row: a row of energy cells (up to 8). */
 .hud__pips {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   margin-top: 6px;
 }
 
 .hud__pips i {
-  width: 12px;
+  width: 9px;
   height: 16px;
   border: 1px solid rgb(79 243 255 / 60%);
   background: rgb(79 243 255 / 8%);

@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * End-to-end and accessibility tests against the production build (`npm run build-only`),
- * served by `vite preview` under the real base path /.
+ * served by `vite preview` at the site root, as deployed.
  */
 const PORT = 4173
 

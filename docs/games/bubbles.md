@@ -9,9 +9,12 @@ Shooter" is a trademark, hence the name *Bubbles*). Plan: [23 – Bubbles](../..
 
 | Mode              | Pressure                                              | Statistics variant |
 | ----------------- | ----------------------------------------------------- | ------------------ |
-| Endless           | a new row after 5 misses (4 from 6 rows, 3 from 14)   | `endless`          |
+| Endless           | a new row every 8 shots (a miss counts 2), 1 fewer every 8 rows, at least 3 | `endless` |
 | Levels            | a goal and a shot limit, no new rows                  | `levels`           |
 | Against the clock | the ceiling comes down on a clock (one row at a time) | `time`             |
+
+Endless and the time mode start with 5 colours; the 6th comes with the 6th new row (Endless)
+or the 10th (time). Old endless best scores stay as they are, even though they were easier.
 
 Statistics kind `score`. Endless and the time mode keep a best score; the time mode stores the
 speed of its best score next to it (`bubbles:records:v1`). Levels record the total score of
@@ -43,7 +46,7 @@ The clock starts with the first shot and waits while a shot is in flight.
   cell nearest to the contact point that holds on. The aim line uses the same function.
   Angles 10° … 170°.
 - **Shot** (`engine.ts`, `shoot`): pop ≥ 3 of a colour, drop what no longer hangs on the
-  ceiling, score, combo, specials, misses / new rows, refill an empty field, end of the run.
+  ceiling, score, combo, specials, shots / new rows, refill an empty field, end of the run.
   Shots only ever offer colours still on the field. The random state is stored in the run.
 - **Scoring:** 10 per popped bubble; the n-th falling bubble of a shot 20 · n (at most 400);
   hits in a row multiply the shot by 1, 1.25, 1.5 … (at most 3). An empty field: +1000
@@ -51,7 +54,7 @@ The clock starts with the first shot and waits while a shot is in flight.
 - **Specials** (endless, levels): every 8th hit in a row earns a **bomb** (clears the six
   cells around it, stones included), a shot that removes 10 or more earns a **rainbow**
   (takes the colour of the biggest touching group). Earned specials become the next bubble.
-  **Stones** never pop; they fall. Endless rows have stones from row 8 on.
+  **Stones** never pop; they fall. Endless rows have stones from row 8 on (4 %).
 
 ## Levels
 
@@ -115,7 +118,7 @@ A space theme, on the level of the Shapes garden:
   shockwave; points rise from the impact (with the combo multiplier), and big drops get a
   neon word – *Nice!*, *Great!*, *Stellar!*, *Supernova!*, *Field clear!*.
 - **Console** (`console.css`): HUD, goal and hint as dark glass panels with a neon edge;
-  misses until the next row as a row of energy cells; the score bumps on every hit.
+  shots until the next row as a row of energy cells; the score bumps on every hit.
 - Reduced motion: no particles, tails, popups, twinkling, drifting or turning; shots fly
   faster, pops and falls only fade.
 

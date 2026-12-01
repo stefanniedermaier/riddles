@@ -8,7 +8,7 @@ const de: Messages<typeof en> = {
   },
   seo: {
     title: 'Riddles – kostenlose Rätselspiele, offline und ohne Werbung',
-    description: 'Sudoku, Nonogramme, Solitär, Minesweeper und 15 weitere Rätselspiele – kostenlos, offline als App, ohne Werbung, Konto oder Tracking.',
+    description: 'Sudoku, Nonogramme, Solitär, Minesweeper und 16 weitere Rätselspiele – kostenlos, offline als App, ohne Werbung, Konto oder Tracking.',
     intro: 'Kostenlose Rätselspiele für Handy und Browser. Als App installieren und offline spielen – ohne Werbung, ohne Konto, ohne Tracking. Jedes Rätsel entsteht auf deinem Gerät.',
     gameTitle: '{game} – kostenlos online und offline · Riddles',
     games: 'Alle Spiele',
@@ -243,7 +243,7 @@ const de: Messages<typeof en> = {
     summaryTitle: 'Kurz gesagt',
     summary: 'Riddles erfasst keine personenbezogenen Daten. Es gibt kein Konto, keine Werbung, keine Analyse oder Nachverfolgung und keine Cookies.',
     storedTitle: 'Was gespeichert wird – nur auf deinem Gerät',
-    stored: 'Deine Einstellungen, laufende Spiele, Statistiken (inkl. der Tage, an denen du gespielt hast), Ergebnisse der Tagesrätsel, Rekorde, vorbereitete Rätsel, die Anordnung der Spiele, die zuletzt gesehene App-Version (für die Neuigkeiten) und – wenn du den Link eines Freundes öffnest – dessen Ergebnis für dieses Rätsel liegen im lokalen Speicher dieses Browsers bzw. dieser App. Die App-Dateien werden für die Offline-Nutzung zwischengespeichert. Nichts davon wird irgendwohin übertragen. Diese Speicherung ist für den Betrieb der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG), eine Einwilligung ist daher nicht nötig. Die Daten bleiben, bis du sie löschst (siehe unten).',
+    stored: 'Deine Einstellungen, laufende Spiele, Statistiken (inkl. der Tage, an denen du gespielt hast), Ergebnisse der Tagesrätsel, Rekorde, vorbereitete Rätsel, die Anordnung der Spiele, die zuletzt gesehene App-Version (für die Neuigkeiten) und – wenn du den Link eines Freundes öffnest – dessen Ergebnis für dieses Rätsel liegen im lokalen Speicher dieses Browsers bzw. dieser App. Die App-Dateien werden für die Offline-Nutzung zwischengespeichert. Nichts davon wird irgendwohin übertragen. Diese Speicherung ist für den Betrieb der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG), eine Einwilligung ist daher nicht nötig. Die Daten bleiben, bis du sie löschst (siehe unten). Tilt Maze liest den Bewegungssensor deines Geräts nur während des Spiels und nur, wenn du es erlaubst; die Werte bewegen sofort die Kugel und werden weder gespeichert noch übertragen.',
     hostingTitle: 'Hosting',
     hosting: 'Die App wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. GitHub ist unser Hosting-Anbieter: Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse in seinen Server-Logs – in unserem Auftrag als Auftragsverarbeiter nach seinem Datenschutz-Vertrag und für eigene Zwecke wie die Sicherheit, wie in seiner Datenschutzerklärung beschrieben. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Die App selbst stellt keine weiteren Netzwerkanfragen.',
     githubPrivacy: 'Datenschutzerklärung von GitHub',

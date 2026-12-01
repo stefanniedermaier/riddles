@@ -112,6 +112,7 @@ One line per module, from its header comment. Grouped by purpose:
 | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `i18n.ts`            | Typed `t(key, params)`; locale from settings, page or device language; loads only that language's texts; keeps `<html lang>` in sync. |
 | `theme.ts`           | Resolves light/dark and reduced motion; sets `data-theme` / `data-motion` and the theme-color meta. |
+| `orientation.ts`     | Portrait lock only where essential (Tilt Maze's play view); everything else follows the device. |
 | `framing.ts`         | Clickjacking protection: inside another page's frame the app does not start but links to itself. |
 | `install.ts`         | *Install app*: keeps `beforeinstallprompt` (Chromium), instructions elsewhere (iOS).             |
 | `update.ts`          | App updates via the service worker (prompt strategy, *Check for updates*).                       |
@@ -214,8 +215,8 @@ Lobby ──"Hard"──▶ Play view ──pool.take('hard')──▶ cached pu
 
 ## Shared puzzles and the daily puzzle (plan 19)
 
-Games whose puzzle follows from a seed – the logic puzzles, the card games and Cave Flyer –
-declare `seeded` in their descriptor: the **generator version**, the variant of the daily
+Games whose puzzle follows from a seed – the logic puzzles, the card games, Cave Flyer and
+Tilt Maze – declare `seeded` in their descriptor: the **generator version**, the variant of the daily
 puzzle and the play route of a given puzzle.
 
 - **Links:** after a win, the share button sends a challenge link into the lobby with the
@@ -277,6 +278,7 @@ incompatible format change instead of crashing the app.
 | `blocks:current:v1`          | Running Blocks game                         |
 | `snake:current:<mode>:v1`    | Running Snake game per mode; `snake:records:v1` = speed of the best score, settings: `snake:settings` |
 | `caveflyer:current:<mode>:v3` | Running Cave Flyer flight (saved on every pause); `caveflyer:records:v1` = speed of the best score, settings: `caveflyer:settings` |
+| `tiltmaze:current:v2`        | Running Tilt Maze game: the ball's run (the maze follows from its seed) and the clock, saved on every pause; settings: `tiltmaze:settings` |
 | `bubbles:current:<mode>:v1` | Running Bubbles game per mode; `bubbles:progress:v1` = next level, `bubbles:records:v1` = speed of the best time score, settings: `bubbles:settings` |
 | `mines:current:v1`           | Running Mines game (pool: `mines:pool:v1`, settings: `mines:settings`) |
 | `pipes:current:v1`           | Running Pipes game                          |

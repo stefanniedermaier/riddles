@@ -12,6 +12,14 @@ describe('site', () => {
     expect(pageLocaleOf('/riddles/deck/', '/riddles/')).toBeNull()
   })
 
+  it('works at the site root (the deployed base path)', () => {
+    expect(pageLocaleOf('/', '/')).toBeNull()
+    expect(pageLocaleOf('/de/stars/', '/')).toBe('de')
+    expect(pageLocaleOf('/deck/', '/')).toBeNull()
+    expect(routerBase('/de/mines/', '/')).toBe('/de/')
+    expect(legacyHashTarget({ pathname: '/', hash: '#/sudoku' }, '/')).toBe('/sudoku')
+  })
+
   it('runs the router under the language prefix', () => {
     expect(routerBase('/riddles/mines/', '/riddles/')).toBe('/riddles/')
     expect(routerBase('/riddles/de/mines/', '/riddles/')).toBe('/riddles/de/')

@@ -34,8 +34,8 @@ On low landscape screens (≤ 540 px high) status and toolbar move into a narrow
 right, so the table gets the full height. Example 780 × 300 px (phone in landscape, browser
 bar visible): Solitaire 52 px, Spider, FreeCell and TriPeaks 48 px wide cards.
 The card table isolates its stacking context, so dialogs stay above the cards.
-The app never locks the orientation (WCAG 1.3.4): every view, the card tables included,
-follows the device's rotation.
+The app does not lock the orientation (WCAG 1.3.4): every view, the card tables included,
+follows the device's rotation – only Tilt Maze, where the tilt needs it, asks for portrait.
 
 ## Saving and undo
 

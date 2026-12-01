@@ -163,7 +163,7 @@ const darkManifestColors = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // The app is served from the root of its own domain, https://riddles.niedermaier.bayern/
+  // The app is served from the root of https://riddles.niedermaier.bayern/
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -183,7 +183,7 @@ export default defineConfig({
         name: 'Riddles',
         short_name: 'Riddles',
         description:
-          'Free puzzle games that work offline: Sudoku, Nonograms, Solitaire, Minesweeper and 15 more – no ads, no account, no tracking.',
+          'Free puzzle games that work offline: Sudoku, Nonograms, Solitaire, Minesweeper and 16 more – no ads, no account, no tracking.',
         lang: 'en',
         start_url: './',
         scope: './',
