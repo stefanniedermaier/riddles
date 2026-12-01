@@ -218,6 +218,8 @@ jobs:
       # fails at once – it is never retried.
       - name: Verify registry signatures
         run: |
+          curl -i -s "https://registry.npmjs.org/-/npm/v1/attestations/npm-run-all2@9.1.0" | head -n 20
+          npm -v
           set -o pipefail
           export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-audit-cache"
           export npm_config_min_release_age=0
