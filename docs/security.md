@@ -29,7 +29,7 @@ Relevant threats and mitigations:
 | Other sites on the same origin                      | the app has its own origin `riddles.niedermaier.bayern` (see *Known limitations and accepted risks*) |
 | Hostile link starting a new game                    | `?new=` links opened from outside lead to the lobby; a saved game is never discarded without a tap in the app |
 | Leaking data to third parties                       | no third-party resources, `connect-src 'self'`, `Referrer-Policy: no-referrer`                  |
-| Secrets in the repository                           | none in the code; the only CI secret is `SONAR_TOKEN` (analysis only, in GitHub's secret store); GitHub secret scanning with push protection; gitleaks over the full history in CI |
+| Secrets in the repository                           | none needed (SonarQube Cloud authenticates by OIDC); GitHub secret scanning with push protection; gitleaks over the full history in CI  |
 
 ## 2. Secure development and build
 
@@ -94,7 +94,7 @@ The GitHub repository settings are documented as code and can be (re-)applied wi
 
 | Area                    | Setting                                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------------------- |
-| Branch `main` (ruleset) | PR required (squash only, conversations resolved, stale approvals dismissed), required checks *Workflow & repository lint*, *Secret scan*, *Supply chain*, *CodeQL*, *SonarQube Cloud*, *Lint, test & build*, *E2E & accessibility*, *Dependency review*, code-scanning results (no high/critical alerts), signed commits, linear history, no force-push, no deletion, **no bypass** |
+| Branch `main` (ruleset) | PR required (squash only, conversations resolved, stale approvals dismissed), required checks *Workflow & repository lint*, *Secret scan*, *Supply chain*, *CodeQL*, *Unit test coverage*, *SonarQube Cloud*, *Lint, test & build*, *E2E & accessibility*, *Dependency review*, code-scanning results (no high/critical alerts), signed commits, linear history, no force-push, no deletion, **no bypass** |
 | Tags `v*` (ruleset)     | signed, immutable (no update, no deletion, no force-push)                                 |
 | Security features       | private vulnerability reporting, Dependabot alerts + security updates, secret scanning + push protection, CodeQL advanced setup (`security-extended` in CI; GitHub's default setup disabled) |
 | Actions                 | only GitHub-owned actions, SHA pinning required, read-only default `GITHUB_TOKEN`, Actions cannot approve PRs, approval required for all external contributors' workflow runs |

@@ -16,15 +16,15 @@ URL: <https://riddles.niedermaier.bayern/>
    ```
 
    The script is idempotent; rerun it after changing `.github/rulesets/*.json`.
-3. SonarQube Cloud (job *SonarQube Cloud*, required check and deploy gate):
-   - On [sonarcloud.io](https://sonarcloud.io), import the repository. Organization and project
-     key must match `sonar-project.properties` (`stefanniedermaier` /
-     `stefanniedermaier_riddles`).
+3. SonarQube Cloud (jobs *Unit test coverage* and *SonarQube Cloud*, required checks and
+   deploy gate) – **before** step 2 adds them to the ruleset, or no pull request can merge:
+   - On [sonarcloud.io](https://sonarcloud.io), import the repository (GitHub integration: the
+     project is bound to the repository; organization and project key come from there).
+   - Organization settings → *Analysis*: turn on **secretless analysis for GitHub Actions**. CI
+     exchanges the job's GitHub OIDC token for a short-lived token of this project – no
+     `SONAR_TOKEN` secret.
    - In the project: *Administration → Analysis Method* → switch **Automatic Analysis off** (the
      CI analysis with coverage replaces it; both at once fail).
-   - Create a token (*My Account → Security*) and store it as the repository secret
-     `SONAR_TOKEN` (*Settings → Secrets and variables → Actions*) – and the same under
-     *Dependabot*, so Dependabot's pull requests can run the analysis too.
    - Optional: set the quality gate and the new code definition (e.g. *previous version*).
 
    The source code goes to SonarQube Cloud for the analysis; the repository is public anyway.
@@ -37,14 +37,15 @@ Deployments are driven by the **version number**: only a signed tag `vX.Y.Z` dep
 ```
 pull request:  dependency-review + all checks below                 (no deploy)
 push to main:  repo-lint, secret-scan, supply-chain, codeql,       (no deploy)
-               sonar, verify, e2e
+               coverage, sonar, verify, e2e
 weekly (Mon):  same as push to main – catches new advisories       (no deploy)
 
 tag vX.Y.Z:    release-check ──┐
                repo-lint ──────┤
                secret-scan ────┤
                supply-chain ───┼──▶ deploy (GitHub Pages) ──▶ release (GitHub Release + SBOM)
-               codeql ─────────┤    only if all eight succeed
+               codeql ─────────┤    only if all nine succeed
+               coverage ───────┤
                sonar ──────────┤
                verify ─────────┤
                e2e ────────────┘
@@ -57,7 +58,8 @@ tag vX.Y.Z:    release-check ──┐
 | `secret-scan`       | always      | [gitleaks](https://github.com/gitleaks/gitleaks) over the full git history (complements GitHub secret scanning, also for fork PRs) |
 | `supply-chain`      | always      | `scripts/check-dependencies.mjs` (see below), `npm ci --ignore-scripts`, `npm audit signatures`, `npm audit` (runtime: no vulnerability ≥ moderate; all: none ≥ high), [OSV-Scanner](https://google.github.io/osv-scanner/) on the lockfile (osv.dev incl. malicious-package advisories) |
 | `codeql`            | always      | CodeQL `security-extended` analysis of the TypeScript/Vue code and the workflow files        |
-| `sonar`             | always¹     | [SonarQube Cloud](https://sonarcloud.io): unit tests with coverage, then the analysis; fails when the quality gate fails (`sonar.qualitygate.wait`). A release tag is analysed as `main`. ¹ Not for pull requests from forks (no secret). |
+| `coverage`          | always¹     | Unit tests with coverage (`npm run test:coverage`); hands `coverage/lcov.info` to `sonar`. Read-only token: it runs the code of pull requests |
+| `sonar`             | always¹     | [SonarQube Cloud](https://sonarcloud.io), secretless (OIDC → short-lived project token): analysis with the coverage report; fails when the quality gate fails (`sonar.qualitygate.wait`). Runs no code of the repository (it holds `id-token: write`). A release tag is analysed as `main`. ¹ Not for pull requests from forks (no OIDC token). |
 | `release-check`     | tags        | tag = `package.json`/lockfile version, `CHANGELOG.md` section exists, tagged commit is on `main`, tag is annotated and its signature verified |
 | `verify`            | always      | lint, type-check, unit tests, [knip](https://knip.dev) (unused files/dependencies), production build, `scripts/check-dist.mjs` (CSP, no source maps/`eval`, PWA files, gzip size budgets), clean working tree, SBOM; on tags also attestations and upload of `dist/` |
 | `e2e`               | always      | Playwright against the production build (Chromium desktop + mobile, light + dark): every page renders without console errors, CSP violations or third-party requests, no WCAG 2.2 A/AA violations (axe), navigation, offline start via service worker; report uploaded on failure |
