@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { effectScope } from 'vue'
 
-import { useFlyerLoop } from '../useFlyerLoop'
+import { useFixedLoop } from '../useFixedLoop'
 
 function setup(stopAfter = Infinity) {
   let queued: FrameRequestCallback | null = null
@@ -9,7 +9,8 @@ function setup(stopAfter = Infinity) {
   const alphas: number[] = []
   const scope = effectScope()
   const loop = scope.run(() =>
-    useFlyerLoop({
+    useFixedLoop({
+      dt: 1 / 60,
       step: () => ++steps < stopAfter,
       draw: (alpha) => alphas.push(alpha),
       frame: (callback) => {
@@ -27,7 +28,7 @@ function setup(stopAfter = Infinity) {
   return { loop, frame, steps: () => steps, alphas, scope }
 }
 
-describe('useFlyerLoop', () => {
+describe('useFixedLoop', () => {
   it('steps at 60 Hz whatever the frame rate and draws in between', () => {
     const { loop, frame, steps, alphas } = setup()
     loop.start()

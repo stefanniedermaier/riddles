@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+
+import { distances, generateMaze, openNeighbours, shortestPath } from '../maze'
+import { DIFFICULTIES, EAST, NORTH, SOUTH, SPECS, WEST, type Maze } from '../types'
+
+const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i * 7919)
+
+function edgesOf(maze: Maze): number {
+  let edges = 0
+  for (let cell = 0; cell < maze.cols * maze.rows; cell++) edges += openNeighbours(maze.cols, maze.rows, maze.walls, cell).length
+  return edges / 2
+}
+
+const near = (maze: Maze, a: number, b: number) =>
+  Math.abs((a % maze.cols) - (b % maze.cols)) + Math.abs(Math.floor(a / maze.cols) - Math.floor(b / maze.cols)) <= 1
+
+describe('generateMaze', () => {
+  it('gives the same maze for the same seed', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(generateMaze(42, difficulty)).toEqual(generateMaze(42, difficulty))
+    }
+    expect(generateMaze(42, 'hard')).not.toEqual(generateMaze(43, 'hard'))
+  })
+
+  it('is always landscape, with the size of its difficulty', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const maze = generateMaze(5, difficulty)
+      expect(maze.cols).toBe(SPECS[difficulty].cols)
+      expect(maze.rows).toBe(SPECS[difficulty].rows)
+      expect(maze.cols).toBeGreaterThan(maze.rows)
+    }
+  })
+
+  it('has consistent walls and a closed outer border', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const { cols, rows, walls } = generateMaze(seed, 'expert')
+      const has = (cell: number, bit: number) => (walls[cell]! & bit) !== 0
+      for (let c = 0; c < cols; c++) {
+        expect(has(c, NORTH)).toBe(true)
+        expect(has((rows - 1) * cols + c, SOUTH)).toBe(true)
+      }
+      for (let r = 0; r < rows; r++) {
+        expect(has(r * cols, WEST)).toBe(true)
+        expect(has(r * cols + cols - 1, EAST)).toBe(true)
+      }
+      for (let cell = 0; cell < cols * rows; cell++) {
+        const c = cell % cols
+        const r = Math.floor(cell / cols)
+        const eastMatches = c === cols - 1 || has(cell, EAST) === has(cell + 1, WEST)
+        const southMatches = r === rows - 1 || has(cell, SOUTH) === has(cell + cols, NORTH)
+        expect(eastMatches && southMatches).toBe(true)
+      }
+    }
+  })
+
+  it('is a perfect maze without loops on Easy and Medium-like sizes', () => {
+    for (const seed of SEEDS) {
+      const maze = generateMaze(seed, 'easy')
+      const cells = maze.cols * maze.rows
+      expect(edgesOf(maze)).toBe(cells - 1)
+      const { dist } = distances(maze.cols, maze.rows, maze.walls, maze.start)
+      expect([...dist].every((d) => d >= 0)).toBe(true)
+    }
+  })
+
+  it('adds loops on Hard and Expert', () => {
+    const maze = generateMaze(9, 'expert')
+    expect(edgesOf(maze)).toBeGreaterThan(maze.cols * maze.rows - 1)
+  })
+
+  it('starts in a corner and puts the goal in the farthest cell', () => {
+    for (const seed of SEEDS) {
+      const maze = generateMaze(seed, 'medium')
+      const corners = [0, maze.cols - 1, (maze.rows - 1) * maze.cols, maze.rows * maze.cols - 1]
+      expect(corners).toContain(maze.start)
+      const { dist } = distances(maze.cols, maze.rows, maze.walls, maze.start)
+      expect(dist[maze.goal]).toBe(Math.max(...dist))
+    }
+  })
+
+  it('has no holes on Easy and holes from Medium on', () => {
+    for (const seed of SEEDS) {
+      expect(generateMaze(seed, 'easy').holes).toEqual([])
+      expect(generateMaze(seed, 'medium').holes.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('keeps holes away from start, goal, checkpoints and each other', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of SEEDS) {
+        const maze = generateMaze(seed, difficulty)
+        expect(maze.holes.length).toBeLessThanOrEqual(SPECS[difficulty].holes)
+        for (const hole of maze.holes) {
+          expect(near(maze, hole, maze.start)).toBe(false)
+          expect(near(maze, hole, maze.goal)).toBe(false)
+          expect(maze.checkpoints).not.toContain(hole)
+          expect(maze.holes.filter((other) => other !== hole && near(maze, hole, other))).toEqual([])
+        }
+      }
+    }
+  })
+
+  it('always leaves a way around the holes – the solution', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of SEEDS) {
+        const maze = generateMaze(seed, difficulty)
+        const holes = new Set(maze.holes)
+        expect(maze.solution[0]).toBe(maze.start)
+        expect(maze.solution[maze.solution.length - 1]).toBe(maze.goal)
+        expect(maze.solution.some((cell) => holes.has(cell))).toBe(false)
+        for (let i = 1; i < maze.solution.length; i++) {
+          expect(openNeighbours(maze.cols, maze.rows, maze.walls, maze.solution[i - 1]!)).toContain(maze.solution[i])
+        }
+        expect(shortestPath(maze.cols, maze.rows, maze.walls, maze.start, maze.goal, holes)).toEqual(maze.solution)
+      }
+    }
+  })
+
+  it('puts some holes on the shortest way on Hard and Expert (with a way around)', () => {
+    let onWay = 0
+    for (const seed of SEEDS) {
+      const maze = generateMaze(seed, 'expert')
+      const plain = shortestPath(maze.cols, maze.rows, maze.walls, maze.start, maze.goal)!
+      onWay += maze.holes.filter((hole) => plain.includes(hole)).length
+    }
+    expect(onWay).toBeGreaterThan(SEEDS.length)
+  })
+
+  it('places the checkpoints of its difficulty in order along the way', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of SEEDS.slice(0, 10)) {
+        const maze = generateMaze(seed, difficulty)
+        expect(maze.checkpoints).toHaveLength(SPECS[difficulty].checkpoints)
+        const positions = maze.checkpoints.map((cell) => maze.solution.indexOf(cell))
+        expect(positions.every((p) => p > 0)).toBe(true)
+        expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+      }
+    }
+  })
+})

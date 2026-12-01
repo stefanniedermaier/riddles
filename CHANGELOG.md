@@ -8,7 +8,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.19.0] – 2026-12-01
 
-Riddles moves to its own address: <https://riddles.niedermaier.bayern/>.
+A new game, Tilt Maze, and a new address: <https://riddles.niedermaier.bayern/>.
+
+### Added
+
+- **Tilt Maze** – a new game: tilt your phone and roll a steel ball through a wooden maze into
+  the goal. Four sizes (always landscape), holes from Medium on that send the ball back to the
+  last flag, a new maze every time, shared mazes and a daily maze. Without tilting: drag on
+  the board or use the arrow keys. Settings: control, tilt sensitivity, vibration (can be
+  switched off). Where the screen stays upright, the board is drawn turned so the phone is
+  held sideways.
 
 ### Changed
 
@@ -17,6 +26,7 @@ Riddles moves to its own address: <https://riddles.niedermaier.bayern/>.
   the new address; `robots.txt` points to the sitemap. The old address redirects there.
   Saved games stay with the old address: export a backup there (*Settings → Backup*) and
   import it at the new one; installed apps need to be installed again from the new address.
+- **Size budget** for all JavaScript and CSS: 455 kB gzip (Tilt Maze, about 16 kB).
 
 ## [0.18.3] – 2026-11-30
 
