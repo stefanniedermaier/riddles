@@ -31,4 +31,13 @@ describe('SegmentedControl', () => {
     expect(wrapper.props('modelValue')).toBe('a')
     wrapper.unmount()
   })
+
+  it('marks the language of an option label', () => {
+    const wrapper = mount(SegmentedControl, {
+      props: { options: [{ value: 'en', label: 'English', lang: 'en' }, { value: 'x', label: 'X' }], modelValue: 'en' },
+    })
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios[0]!.attributes('lang')).toBe('en')
+    expect(radios[1]!.attributes('lang')).toBeUndefined()
+  })
 })

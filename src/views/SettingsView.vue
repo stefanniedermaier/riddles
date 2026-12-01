@@ -56,8 +56,9 @@ async function updateApp(): Promise<void> {
 
 const localeOptions = computed(() => [
   { value: 'system', label: t('settings.languageSystem') },
-  { value: 'en', label: 'English' },
-  { value: 'de', label: 'Deutsch' },
+  // Each language in its own name, marked up as that language for screen readers.
+  { value: 'en', label: 'English', lang: 'en' },
+  { value: 'de', label: 'Deutsch', lang: 'de' },
 ])
 const themeOptions = computed(() => [
   { value: 'system', label: t('settings.themeSystem') },
