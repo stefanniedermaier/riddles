@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { t } from '@/core/i18n'
-import { ParticleLayer, rand } from '@/core/particles'
+import { rand, useParticleLayer } from '@/core/particles'
 import { createTouchGuard } from '@/core/touchGuard'
 import { BIOMES, weightOf, type Biome } from './logic/biomes'
 import { drawScene, FIREFLY_AT, scaleOf, type SceneView } from './render/scene'
@@ -30,7 +30,7 @@ const sparks = ref<HTMLCanvasElement | null>(null)
 const size = ref({ width: 0, height: 0 })
 
 let ctx: CanvasRenderingContext2D | null = null
-let layer: ParticleLayer | null = null
+const layer = useParticleLayer(sparks)
 let observer: ResizeObserver | null = null
 let lastView: Omit<SceneView, 'width' | 'height'> | null = null
 
@@ -77,7 +77,7 @@ function layout(): void {
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
   // The particle canvas follows its CSS size on the next frame.
-  requestAnimationFrame(() => layer?.resize())
+  requestAnimationFrame(layer.resize)
   if (lastView) draw(lastView)
 }
 
@@ -115,7 +115,7 @@ function toScreen(worldX: number, worldY: number, firefly: number): { x: number;
 /** Sparks where a drop was collected. */
 function sparkle(worldX: number, worldY: number, firefly: number): void {
   const at = toScreen(worldX, worldY, firefly)
-  layer?.spawn([
+  layer.spawn([
     { shape: 'ring' as const, x: at.x, y: at.y, size: 22, life: 0.45, color: 'rgba(160, 245, 255, 0.9)' },
     { shape: 'star' as const, x: at.x, y: at.y, size: 7, life: 0.4, spin: 4, color: '#ffffff' },
     ...Array.from({ length: 7 }, () => ({
@@ -135,7 +135,7 @@ function sparkle(worldX: number, worldY: number, firefly: number): void {
 /** A burst of light where the firefly crashed. */
 function burst(worldX: number, worldY: number): void {
   const at = toScreen(worldX, worldY, worldX)
-  layer?.spawn(
+  layer.spawn(
     Array.from({ length: 26 }, () => {
       const angle = Math.random() * Math.PI * 2
       const speed = rand(60, 220)
@@ -188,7 +188,6 @@ function release(): void {
 }
 
 onMounted(() => {
-  if (sparks.value) layer = new ParticleLayer(sparks.value)
   if (typeof ResizeObserver === 'function' && wrap.value) {
     observer = new ResizeObserver(layout)
     observer.observe(wrap.value)
@@ -200,7 +199,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   window.removeEventListener('resize', layout)
-  layer?.destroy()
   release()
 })
 

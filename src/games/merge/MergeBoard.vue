@@ -1,22 +1,25 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
+import { computed } from 'vue'
 
 import { t } from '@/core/i18n'
+import { useSwipe } from '@/core/input'
 import { resolvedTheme } from '@/core/theme'
-import { createTouchGuard } from '@/core/touchGuard'
 import type { Direction } from './logic/engine'
 import { tileColors } from './palette'
 import type { DisplayTile } from './boardTypes'
 
+/**
+ * The board: a grid of slots with the tiles gliding over them. For screen readers the slots
+ * are the grid (rows of cells in reading order, each named by its row, column and value);
+ * the animated tiles are only drawn. Swipes (one finger) emit `move`; the board can take
+ * focus, the arrow keys are handled by the play view.
+ */
 const props = defineProps<{
   size: number
   tiles: readonly DisplayTile[]
 }>()
 
 const emit = defineEmits<{ move: [direction: Direction] }>()
-
-/** Minimum swipe distance in px (on the dominant axis). */
-const SWIPE_THRESHOLD = 24
 
 function tileStyle(tile: DisplayTile): Record<string, string> {
   const row = Math.floor(tile.cell / props.size)
@@ -39,47 +42,20 @@ function digitsClass(value: number): string {
   return `tile--d${Math.min(5, String(value).length)}`
 }
 
-// --- Swipe -----------------------------------------------------------------------
+/** The value on every cell (0 = empty), row by row. */
+const values = computed(() => {
+  const grid = Array.from({ length: props.size * props.size }, () => 0)
+  for (const tile of props.tiles) grid[tile.cell] = tile.value
+  return grid
+})
 
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
-
-let start: { id: number; x: number; y: number } | null = null
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    stopTracking()
-    return
-  }
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  start = { id: event.pointerId, x: event.clientX, y: event.clientY }
-  window.addEventListener('pointerup', onPointerUp)
-  window.addEventListener('pointercancel', onPointerCancel)
+function cellLabel(row: number, col: number): string {
+  const value = values.value[row * props.size + col] ?? 0
+  return t('merge.play.cell', { row: row + 1, col: col + 1, value: value > 0 ? String(value) : t('merge.play.empty') })
 }
 
-function stopTracking(): void {
-  start = null
-  window.removeEventListener('pointerup', onPointerUp)
-  window.removeEventListener('pointercancel', onPointerCancel)
-}
-
-function onPointerUp(event: PointerEvent): void {
-  touches.up(event)
-  if (!start || event.pointerId !== start.id) return
-  const dx = event.clientX - start.x
-  const dy = event.clientY - start.y
-  stopTracking()
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) return
-  if (Math.abs(dx) > Math.abs(dy)) emit('move', dx > 0 ? 'right' : 'left')
-  else emit('move', dy > 0 ? 'down' : 'up')
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  touches.up(event)
-  stopTracking()
-}
-
-onBeforeUnmount(stopTracking)
+// A second finger (pinch to zoom) cancels the gesture: only one finger plays.
+const { onPointerDown } = useSwipe({ threshold: 24, onSwipe: (direction) => emit('move', direction) })
 </script>
 
 <template>
@@ -87,22 +63,32 @@ onBeforeUnmount(stopTracking)
     class="merge-board no-select"
     :style="{ '--n': size }"
     role="grid"
+    tabindex="0"
     :aria-label="t('merge.play.board')"
     @pointerdown="onPointerDown"
     @contextmenu.prevent
   >
     <div class="merge-board__inner">
-      <div v-for="cell in size * size" :key="`s${cell}`" class="slot" :style="slotStyle(cell - 1)" />
-      <div
-        v-for="tile in tiles"
-        :key="tile.id"
-        class="tile"
-        :class="[`tile--${tile.state}`, digitsClass(tile.value)]"
-        :style="tileStyle(tile)"
-        role="gridcell"
-        :aria-label="String(tile.value)"
-      >
-        <span class="tile__face tabular">{{ tile.value }}</span>
+      <div v-for="row in size" :key="`r${row}`" class="merge-board__row" role="row">
+        <div
+          v-for="col in size"
+          :key="`s${col}`"
+          class="slot"
+          role="gridcell"
+          :aria-label="cellLabel(row - 1, col - 1)"
+          :style="slotStyle((row - 1) * size + col - 1)"
+        />
+      </div>
+      <div class="merge-board__tiles" aria-hidden="true">
+        <div
+          v-for="tile in tiles"
+          :key="tile.id"
+          class="tile"
+          :class="[`tile--${tile.state}`, digitsClass(tile.value)]"
+          :style="tileStyle(tile)"
+        >
+          <span class="tile__face tabular">{{ tile.value }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -121,6 +107,12 @@ onBeforeUnmount(stopTracking)
   /* Two-finger zoom stays possible (low vision); one finger never scrolls the page. */
   touch-action: pinch-zoom;
   cursor: grab;
+}
+
+/* Rows and the tile layer only structure the board for screen readers. */
+.merge-board__row,
+.merge-board__tiles {
+  display: contents;
 }
 
 .merge-board__inner {

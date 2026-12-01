@@ -7,42 +7,17 @@
  *
  * Data of older versions is migrated at start-up (`migrate` in `index.ts`).
  */
-import { load, remove, save, usePersistentRef } from '@/core/storage'
+import { useLevelProgress } from '@/core/arcadeStore'
+import { defineVariantSlots } from '@/core/saveSlot'
 
 import { PROGRESS_KEY, saveKey } from './index'
 import { parseRun, type ShapesRun } from './logic/modes'
 import type { Mode } from './logic/types'
 
-export function loadRun(mode: Mode): ShapesRun | null {
-  return load<ShapesRun | null>(saveKey(mode), null, (raw) => parseRun(raw, mode) ?? undefined)
-}
+/** The running game of a mode. */
+export const runSlot = defineVariantSlots<Mode, ShapesRun>(saveKey, parseRun)
 
-export function saveRun(run: ShapesRun): void {
-  save(saveKey(run.mode), run)
-}
+export const loadRun = (mode: Mode): ShapesRun | null => runSlot(mode).load()
 
-export function clearRun(mode: Mode): void {
-  remove(saveKey(mode))
-}
-
-export interface LevelProgressStore {
-  /** The level that is played next (all levels below it are completed). */
-  level: number
-}
-
-export const levelProgress = usePersistentRef<LevelProgressStore>(
-  PROGRESS_KEY,
-  { level: 1 },
-  {
-    parse: (raw) => {
-      if (typeof raw !== 'object' || raw === null) return undefined
-      const level = (raw as Partial<LevelProgressStore>).level
-      return { level: Number.isInteger(level) && level! >= 1 ? level! : 1 }
-    },
-  },
-)
-
-/** A level was won: the next one becomes the current level. */
-export function recordLevelWin(level: number): void {
-  levelProgress.value.level = Math.max(levelProgress.value.level, level + 1)
-}
+/** The level to play next (levels are played in order); `recordLevelWin(n)` unlocks `n + 1`. */
+export const { progress: levelProgress, recordWin: recordLevelWin } = useLevelProgress(PROGRESS_KEY)

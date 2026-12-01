@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
+import DirectionPad from '@/components/DirectionPad.vue'
 import { settings } from '@/core/settings'
 import { getVariantStats, recordFinish, recordStart, resetStats } from '@/core/stats'
 import { newRun, type SnakeRun } from '../logic/engine'
 import SnakeBoard from '../SnakeBoard.vue'
-import SnakePad from '../SnakePad.vue'
 import { routes } from '../routes'
 import { snakeSettings } from '../settings'
 import { bestSpeeds, loadRun } from '../store'
@@ -110,7 +110,6 @@ describe('SnakeBoard input', () => {
     size: 15,
     body: [112, 111, 110],
     leftTail: null,
-    progress: 1,
     direction: 'right' as const,
     food: 0,
     stones: [],
@@ -153,12 +152,22 @@ describe('SnakeBoard input', () => {
   it('lets the head glide through the border instead of jumping (open mode)', async () => {
     settings.value.motion = 'full'
     // The head just came out on the left (cell 0), coming from the right edge (cell 14).
-    const wrapper = mount(SnakeBoard, { props: { ...props, body: [0, 14, 13], wrap: true, progress: 0.5 } })
-    const heads = wrapper.findAll('.snake__head').map((head) => Number(head.attributes('cx')))
+    const wrapper = mount(SnakeBoard, { props: { ...props, body: [0, 14, 13], wrap: true } })
+    /** Where the heads are drawn: their place in the cell, moved by the glide. */
+    const heads = () => {
+      const shift = Number(/translate\((\S+) /.exec(wrapper.find('.snake__head').element.parentElement!.parentElement!.getAttribute('transform') ?? '')?.[1] ?? 0)
+      return wrapper
+        .findAll('.snake__head')
+        .map((head) => Number(head.attributes('cx')) + shift)
+        .filter((x) => x > -0.5 && x < 15.5)
+        .sort((a, b) => a - b)
+    }
+    ;(wrapper.vm as unknown as { setProgress(value: number): void }).setProgress(0.5)
     // Half way: half of the head on each side of the border.
-    expect(heads.sort((a, b) => a - b)).toEqual([0, 15])
-    await wrapper.setProps({ progress: 1 })
-    expect(wrapper.findAll('.snake__head').map((head) => Number(head.attributes('cx')))).toEqual([0.5])
+    expect(heads()).toEqual([0, 15])
+    expect(wrapper.find('.snake__body').attributes('d')).toMatch(/^M0\.000 0\.500/)
+    ;(wrapper.vm as unknown as { setProgress(value: number): void }).setProgress(1)
+    expect(heads()).toEqual([0.5])
     wrapper.unmount()
     settings.value.motion = 'reduced'
   })
@@ -186,9 +195,9 @@ describe('SnakeBoard input', () => {
   })
 })
 
-describe('SnakePad', () => {
+describe('DirectionPad', () => {
   it('turns on press, and on keyboard activation', async () => {
-    const wrapper = mount(SnakePad)
+    const wrapper = mount(DirectionPad, { props: { game: 'snake' } })
     await wrapper.find('[aria-label="Up"]').trigger('pointerdown')
     await wrapper.find('[aria-label="Left"]').trigger('click', { detail: 0 })
     await wrapper.find('[aria-label="Left"]').trigger('click', { detail: 1 }) // after a press

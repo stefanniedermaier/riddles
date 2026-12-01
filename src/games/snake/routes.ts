@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+import { keyedBy } from '../keyedView'
 import { playProps } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
@@ -13,6 +14,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/snake/play/:variant(classic|open|maze)',
     props: playProps,
     name: 'snake-play',
-    component: () => import('./SnakePlayRoute.vue'),
+    component: keyedBy('variant', () => import('./SnakePlay.vue')),
   },
 ]

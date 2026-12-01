@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, useId, watch } from 'vue'
 
 import { t } from '@/core/i18n'
-import { ParticleLayer, rand, type ParticleInit } from '@/core/particles'
+import { rand, useParticleLayer, type ParticleInit } from '@/core/particles'
 import { pickRandom as pick } from '@/core/rng'
 import { motionEnabled } from '@/core/theme'
 import { createTouchGuard } from '@/core/touchGuard'
@@ -277,7 +277,8 @@ watch(
 // --- Flight --------------------------------------------------------------------------
 
 const flyingAt = ref<Point | null>(null)
-const tail = ref<Point[]>([])
+/** The comet tail, newest point first: one array reused for the whole flight. */
+const tail = shallowRef<Point[]>([])
 let frame = 0
 
 watch(
@@ -311,7 +312,12 @@ watch(
       const f = lengths[i] ? left / lengths[i]! : 1
       const at = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }
       flyingAt.value = at
-      if (motionEnabled.value) tail.value = [at, ...tail.value].slice(0, TAIL)
+      if (motionEnabled.value) {
+        const points = tail.value
+        points.unshift(at)
+        if (points.length > TAIL) points.length = TAIL
+        triggerRef(tail)
+      }
       if (travelled >= total) {
         flyingAt.value = null
         tail.value = []
@@ -327,7 +333,7 @@ watch(
 // --- Particles -----------------------------------------------------------------------
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-let layer: ParticleLayer | null = null
+const particles = useParticleLayer(canvas)
 const burst = new Set<number>()
 const timers = new Set<ReturnType<typeof setTimeout>>()
 
@@ -367,12 +373,12 @@ watch(
     const live = new Set(ghosts.map((g) => g.id))
     for (const id of burst) if (!live.has(id)) burst.delete(id)
     const fresh = ghosts.filter((g) => !burst.has(g.id))
-    if (fresh.length === 0 || !layer || !motionEnabled.value) return
+    if (fresh.length === 0 || !particles.ready() || !motionEnabled.value) return
     fresh.forEach((g) => burst.add(g.id))
     const svg = root.value?.querySelector('svg')
     if (!svg || !canvas.value) return
+    particles.fit()
     const canvasRect = canvas.value.getBoundingClientRect()
-    if (Math.abs(canvasRect.width * Math.min(2, devicePixelRatio || 1) - canvas.value.width) > 2) layer.resize()
     const rect = svg.getBoundingClientRect()
     const unit = rect.width / COLS
     for (const ghost of fresh) {
@@ -380,27 +386,16 @@ watch(
       const y = rect.top - canvasRect.top + ghost.y * unit
       const timer = setTimeout(() => {
         timers.delete(timer)
-        layer?.spawn(particlesFor(ghost, x, y, unit))
+        particles.spawn(particlesFor(ghost, x, y, unit))
       }, ghost.delay)
       timers.add(timer)
     }
   },
 )
 
-function onResize(): void {
-  layer?.resize()
-}
-
-onMounted(() => {
-  if (canvas.value) layer = new ParticleLayer(canvas.value)
-  window.addEventListener('resize', onResize)
-})
-
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   for (const timer of timers) clearTimeout(timer)
-  layer?.destroy()
-  window.removeEventListener('resize', onResize)
   stop()
 })
 

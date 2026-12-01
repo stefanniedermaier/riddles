@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ShallowRef } from 'vue'
 
-import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
-import AppDialog from '@/components/AppDialog.vue'
-import AppIcon from '@/components/AppIcon.vue'
+import ArcadeBar from '@/components/ArcadeBar.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
 import { randomSeed } from '@/core/rng'
-import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
+import { getVariantStats, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
+import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import { useCountdown } from '@/core/timer'
 import { showToast } from '@/core/toast'
@@ -28,11 +26,9 @@ import GardenBackdrop from './GardenBackdrop.vue'
 import ShapesBoard from './ShapesBoard.vue'
 import ShapesHud from './ShapesHud.vue'
 import ShapesRules from './ShapesRules.vue'
-import { clearRun, levelProgress, loadRun, recordLevelWin, saveRun } from './store'
+import { levelProgress, recordLevelWin, runSlot } from './store'
 
 const props = defineProps<PlayRouteProps & { mode: Mode }>()
-
-const router = useRouter()
 
 // ---------------------------------------------------------------------------
 // Run setup: either a new run (`?new=1`, optionally `&level=n`) or the saved one.
@@ -41,13 +37,30 @@ function newRun(level?: number): ShapesRun {
   return createRun(props.mode, randomSeed(), level ?? 1)
 }
 
-const isNew = props.newGame === '1'
-// Levels are played in order: a new level run always starts the current level.
-const initial: ShapesRun | null = isNew
-  ? newRun(levelProgress.value.level)
-  : loadRun(props.mode)
+type ResultState =
+  | { kind: 'time' | 'zen'; score: number; best: number; newBest: boolean }
+  | { kind: 'won'; level: number; score: number; bonus: number; total: number }
+  | { kind: 'lost'; level: number; score: number }
 
-const run = shallowRef<ShapesRun | null>(initial)
+const slot = runSlot(props.mode)
+const session = useArcadeSession<ShapesRun, ResultState>({
+  gameId: 'shapes',
+  variant: props.mode,
+  slot,
+  newGame: props.newGame,
+  params: { mode: props.mode },
+  // Levels are played in order: a new level run always starts the current level.
+  create: () => newRun(levelProgress.value.level),
+  snapshot,
+  // Untouched runs are not saved, so merely opening a mode does not leave a "Continue"
+  // behind (and an older save of this mode is dropped).
+  hasMoves: (current) => current.movesMade > 0,
+  restart: startRun,
+})
+const { menuOpen, showRules, result } = session
+
+const initial = session.initial
+const run: ShallowRef<ShapesRun | null> = shallowRef(initial)
 const finished = ref(false)
 
 const animator = useBoardAnimator(motionEnabled)
@@ -86,17 +99,8 @@ function onTimeUp(): void {
 // ---------------------------------------------------------------------------
 // UI state
 
-const menuOpen = ref(false)
-const showRules = ref(false)
 const selected = ref<number | null>(null)
 const hint = ref<[number, number] | null>(null)
-
-type ResultState =
-  | { kind: 'time' | 'zen'; score: number; best: number; newBest: boolean }
-  | { kind: 'won'; level: number; score: number; bonus: number; total: number }
-  | { kind: 'lost'; level: number; score: number }
-
-const result = ref<ResultState | null>(null)
 
 const locked = computed(
   () =>
@@ -118,35 +122,26 @@ const goals = computed(() =>
 const potKind = computed(() => Math.max(0, (levelDef.value?.layout.pots.find((kind) => kind > 0) ?? 1) - 1))
 
 const title = computed(() =>
-  props.mode === 'levels' && run.value?.level
-    ? t('shapes.hud.level', { level: run.value.level.n })
-    : t(`shapes.modes.${props.mode}`),
+  t('common.arcade.title', {
+    game: t('shapes.name'),
+    variant:
+      props.mode === 'levels' && run.value?.level
+        ? t('shapes.hud.level', { level: run.value.level.n })
+        : t(`shapes.modes.${props.mode}`),
+  }),
 )
 
 // ---------------------------------------------------------------------------
 // Persistence
 
-function persist(): void {
+/** The run to save, with the time mode's clock. */
+function snapshot(): ShapesRun | null {
   const current = run.value
-  if (!current || finished.value) return
-  if (current.movesMade === 0) {
-    // Untouched runs are not saved, so merely opening a mode does not leave a "Continue"
-    // behind (and an older save of this mode is dropped).
-    clearRun(props.mode)
-    return
-  }
+  if (!current || finished.value) return null
   if (countdown && current.time) {
-    saveRun({
-      ...current,
-      time: { limitMs: countdown.limitMs.value, elapsedMs: countdown.elapsedMs.value },
-    })
-  } else {
-    saveRun(current)
+    return { ...current, time: { limitMs: countdown.limitMs.value, elapsedMs: countdown.elapsedMs.value } }
   }
-}
-
-function onVisibilityChange(): void {
-  if (document.hidden) persist()
+  return current
 }
 
 // ---------------------------------------------------------------------------
@@ -186,7 +181,7 @@ async function onSwap(a: number, b: number): Promise<void> {
       bonusMs.value = outcome.timeBonusMs
       bonusKey.value++
     }
-    persist()
+    session.persist()
   }
 
   const onClearPraise = juice.praiseTracker()
@@ -237,14 +232,9 @@ function endTimeRun(): void {
   timeUpPending.value = false
   finished.value = true
   clearHint()
-  clearRun('time')
-  const { newBestScore } = recordFinish('shapes', 'time', { score: current.score })
-  result.value = {
-    kind: 'time',
-    score: current.score,
-    best: getVariantStats('shapes', 'time').bestScore ?? current.score,
-    newBest: newBestScore,
-  }
+  slot.clear()
+  const { newBest, best } = session.finish(current.score)
+  result.value = { kind: 'time', score: current.score, best, newBest }
 }
 
 function finishLevel(won: boolean): void {
@@ -252,11 +242,11 @@ function finishLevel(won: boolean): void {
   if (!current?.level || finished.value) return
   finished.value = true
   clearHint()
-  clearRun('levels')
+  slot.clear()
   if (won) {
     const done = completeLevel(current)
     recordLevelWin(current.level.n)
-    recordFinish('shapes', 'levels', { score: done.finalScore })
+    session.finish(done.finalScore)
     displayScore.value = done.finalScore
     result.value = {
       kind: 'won',
@@ -270,13 +260,11 @@ function finishLevel(won: boolean): void {
   }
 }
 
-/** Replaces the current run (new game, next level, retry). */
+/** Puts a new run on screen (new game, next level, retry); see `session.replace`. */
 function startRun(next: ShapesRun): void {
   juice.resetForRun()
   run.value = next
   finished.value = false
-  result.value = null
-  menuOpen.value = false
   timeUpPending.value = false
   selected.value = null
   bonusMs.value = 0
@@ -287,7 +275,6 @@ function startRun(next: ShapesRun): void {
     countdown.reset(next.time.limitMs, next.time.elapsedMs)
     countdown.start()
   }
-  persist()
   scheduleHint()
 }
 
@@ -300,17 +287,10 @@ function openMenu(): void {
   menuOpen.value = true
 }
 
-function resume(): void {
-  menuOpen.value = false
-  scheduleHint()
-}
-
 function restartRun(): void {
   const current = run.value
-  if (props.mode === 'zen' && current && current.score > 0) {
-    recordFinish('shapes', 'zen', { score: current.score })
-  }
-  startRun(newRun(current?.level?.n))
+  if (props.mode === 'zen' && current && current.score > 0) session.finish(current.score)
+  session.replace(newRun(current?.level?.n))
 }
 
 /** Ends an endless Zen run: records the score, removes the save and shows the result. */
@@ -320,31 +300,17 @@ function endZen(): void {
   menuOpen.value = false
   finished.value = true
   clearHint()
-  clearRun('zen')
-  const { newBestScore } =
+  slot.clear()
+  const { newBest, best } =
     current.score > 0
-      ? recordFinish('shapes', 'zen', { score: current.score })
-      : { newBestScore: false }
-  result.value = {
-    kind: 'zen',
-    score: current.score,
-    best: getVariantStats('shapes', 'zen').bestScore ?? current.score,
-    newBest: newBestScore,
-  }
+      ? session.finish(current.score)
+      : { newBest: false, best: getVariantStats('shapes', 'zen').bestScore ?? 0 }
+  result.value = { kind: 'zen', score: current.score, best, newBest }
 }
 
 /** Plays the current level (the next one after a win, the same one after a loss). */
 function playCurrentLevel(): void {
-  startRun(createRun('levels', 0, levelProgress.value.level))
-}
-
-function toLobby(): void {
-  // returnTo avoids piling up history entries (push would make "back" return to the game).
-  void returnTo(router, { name: 'shapes' })
-}
-
-function toHome(): void {
-  void returnTo(router, { name: 'home' })
+  session.replace(createRun('levels', 0, levelProgress.value.level))
 }
 
 const resultRows = computed(() => {
@@ -399,51 +365,33 @@ watch(
 )
 
 onMounted(() => {
-  if (!run.value) {
-    // Nothing to resume – back to the lobby.
-    void router.replace({ name: 'shapes' })
-    return
-  }
-  if (isNew) {
-    recordStart('shapes', props.mode)
-    persist() // clears an older save of this mode; the new run is saved after the first move
-    // Drop `?new=1` so that a reload resumes this run instead of starting another one.
-    void router.replace({ name: 'shapes-play', params: { mode: props.mode } })
-  }
+  if (!run.value) return
+  if (session.isNew) recordStart('shapes', props.mode)
   countdown?.start()
-  document.addEventListener('visibilitychange', onVisibilityChange)
   scheduleHint()
 })
 
 onBeforeUnmount(() => {
-  persist()
   // The rest of a move's animation belongs to this view only (the juice cleans up itself).
   animator.stop()
   clearHint()
   clearTimeout(resultTimer)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 
 <template>
   <GardenBackdrop />
-  <AppBar class="play-bar" :title="title" :back-to="{ name: 'shapes' }">
-    <template #actions>
-      <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
-        <AppIcon name="info" />
-      </button>
-      <button
-        v-if="run"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('common.pause')"
-        :disabled="finished"
-        @click="openMenu"
-      >
-        <AppIcon name="pause" />
-      </button>
-    </template>
-  </AppBar>
+  <ArcadeBar
+    v-model:rules-open="showRules"
+    class="shapes-play-bar"
+    :title="title"
+    :back-to="{ name: 'shapes' }"
+    :can-pause="run !== null"
+    :pause-disabled="finished"
+    @pause="openMenu"
+  >
+    <ShapesRules />
+  </ArcadeBar>
 
   <main v-if="run" class="page play">
     <ShapesHud
@@ -507,27 +455,22 @@ onBeforeUnmount(() => {
     </div>
   </main>
 
-  <AppDialog :open="menuOpen" :title="t('shapes.pause.title')" @close="resume">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="resume">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="restart" block @click="restartRun">
-        {{ mode === 'levels' ? t('shapes.pause.restartLevel') : t('shapes.pause.newGame') }}
-      </AppButton>
-      <AppButton v-if="mode === 'zen'" icon="check" block @click="endZen">
-        {{ t('shapes.pause.endGame') }}
-      </AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toLobby">
-        {{ t('shapes.pause.quit') }}
-      </AppButton>
-    </div>
-  </AppDialog>
+  <PauseMenu
+    v-model:open="menuOpen"
+    :new-label="mode === 'levels' ? t('shapes.pause.restartLevel') : undefined"
+    @resume="scheduleHint"
+    @new="restartRun"
+    @quit="session.toMenu"
+  >
+    <AppButton v-if="mode === 'zen'" icon="check" block @click="endZen">
+      {{ t('shapes.pause.endGame') }}
+    </AppButton>
+  </PauseMenu>
 
   <ResultDialog
-    :on-menu="toLobby"
+    :on-menu="session.toMenu"
     :menu-label="t('shapes.result.menu')"
-    :on-home="toHome"
+    :on-home="session.toHome"
     :open="resultOpen"
     :title="resultTitle"
     :subtitle="result?.kind === 'lost' ? t('shapes.result.levelFailedText') : undefined"
@@ -556,8 +499,8 @@ onBeforeUnmount(() => {
   >
     <template #actions>
       <template v-if="result?.kind === 'time' || result?.kind === 'zen'">
-        <AppButton variant="primary" block @click="startRun(newRun())">
-          {{ t('shapes.result.playAgain') }}
+        <AppButton variant="primary" block @click="session.replace(newRun())">
+          {{ t('common.arcade.playAgain') }}
         </AppButton>
       </template>
       <template v-else-if="result?.kind === 'won'">
@@ -572,9 +515,6 @@ onBeforeUnmount(() => {
       </template>
     </template>
   </ResultDialog>
-  <AppDialog :open="showRules" :title="t('shapes.lobby.howToTitle')" @close="showRules = false">
-    <ShapesRules />
-  </AppDialog>
 </template>
 
 <style scoped>
@@ -663,11 +603,11 @@ onBeforeUnmount(() => {
 }
 
 /* The app bar floats over the garden sky. */
-.play-bar {
+:global(.app-bar.shapes-play-bar) {
   background: linear-gradient(180deg, rgb(255 255 255 / 45%), rgb(255 255 255 / 0%));
 }
 
-:root[data-theme='dark'] .play-bar {
+:global(:root[data-theme="dark"] .app-bar.shapes-play-bar) {
   background: linear-gradient(180deg, rgb(10 12 30 / 55%), rgb(10 12 30 / 0%));
 }
 
@@ -757,11 +697,5 @@ onBeforeUnmount(() => {
 
 .praise-leave-to {
   opacity: 0;
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

@@ -31,7 +31,6 @@ export const de: Messages<typeof en> = {
     fast: 'Schnell',
   },
   lobby: {
-    howToTitle: 'So wird gespielt',
     howTo:
       'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen, Spinnennetze oder die Spinnen, die an ihren Fäden schwingen.',
     howToElements:
@@ -58,9 +57,7 @@ export const de: Messages<typeof en> = {
     friend: 'Ziel',
   },
   pause: {
-    title: 'Pause',
     newGame: 'Neuer Flug',
-    quit: 'Zurück zum Menü',
     confirmNew: 'Diesen Flug beenden und einen neuen starten? Die Punkte werden gewertet.',
   },
   result: {

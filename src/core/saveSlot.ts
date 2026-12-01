@@ -18,12 +18,39 @@ export interface SaveSlot<T> {
 }
 
 export function defineSaveSlot<T>(key: string, isValid: (raw: unknown) => raw is T): SaveSlot<T> {
-  const read = (): T | null => load<T | null>(key, null, (raw) => (isValid(raw) ? raw : undefined))
+  return defineParsedSlot(key, (raw) => (isValid(raw) ? raw : undefined))
+}
+
+/**
+ * A slot whose stored value goes through `parse`: it returns the game (possibly normalised,
+ * e.g. an older shape brought up to date) or `null` / `undefined` for "no valid game".
+ */
+export function defineParsedSlot<T>(key: string, parse: (raw: unknown) => T | null | undefined): SaveSlot<T> {
+  const read = (): T | null => load<T | null>(key, null, (raw) => parse(raw) ?? undefined)
   return {
     key,
     load: read,
     save: (value) => save(key, value),
     clear: () => remove(key),
     exists: () => has(key) && read() !== null,
+  }
+}
+
+/**
+ * One slot per variant – the running game of each mode of an arcade game. The slots are
+ * created on first use and then reused.
+ */
+export function defineVariantSlots<V extends string, T>(
+  keyOf: (variant: V) => string,
+  parse: (raw: unknown, variant: V) => T | null | undefined,
+): (variant: V) => SaveSlot<T> {
+  const slots = new Map<V, SaveSlot<T>>()
+  return (variant) => {
+    let slot = slots.get(variant)
+    if (!slot) {
+      slot = defineParsedSlot(keyOf(variant), (raw) => parse(raw, variant))
+      slots.set(variant, slot)
+    }
+    return slot
   }
 }

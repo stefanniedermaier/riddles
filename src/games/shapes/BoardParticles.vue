@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
-import { ParticleLayer, rand, type ParticleInit } from '@/core/particles'
+import { rand, useParticleLayer, type ParticleInit } from '@/core/particles'
 import { pickRandom as pick } from '@/core/rng'
 import type { BoardEffect } from './animator'
 import { CLASSIC, type Field, type Geometry } from './logic/types'
@@ -26,7 +26,7 @@ const props = defineProps<{
 const width = () => props.geo?.width ?? CLASSIC.width
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-let layer: ParticleLayer | null = null
+const layer = useParticleLayer(canvas)
 const seen = new Set<number>()
 
 /** Main and light colour per kind (match the piece gradients). */
@@ -263,9 +263,9 @@ function obstacleParticles(type: Obstacle, x: number, y: number, cell: number): 
 function geometry(): { ox: number; oy: number; cell: number } | null {
   const el = canvas.value
   const board = el?.parentElement?.querySelector('.board')
-  if (!el || !layer || !board) return null
+  if (!el || !layer.ready() || !board) return null
+  layer.fit()
   const canvasRect = el.getBoundingClientRect()
-  if (Math.abs(canvasRect.width * Math.min(2, devicePixelRatio || 1) - el.width) > 2) layer.resize()
   const boardRect = board.getBoundingClientRect()
   return {
     ox: boardRect.left - canvasRect.left,
@@ -297,7 +297,7 @@ function onFieldChange(next: Field | null | undefined, prev: Field | null | unde
     if (less('weeds')) list.push(...obstacleParticles('weed', x, y, g.cell))
     if (less('hives')) list.push(...obstacleParticles((next.hives[cell] ?? 0) === 0 ? 'hive' : 'crate-hit', x, y, g.cell))
   }
-  layer?.spawn(list)
+  layer.spawn(list)
 }
 
 watch(() => props.field, onFieldChange)
@@ -305,7 +305,7 @@ watch(() => props.field, onFieldChange)
 function spawnNew(effects: BoardEffect[]): void {
   const el = canvas.value
   const board = el?.parentElement?.querySelector('.board')
-  if (!el || !layer || !board) return
+  if (!el || !layer.ready() || !board) return
   const fresh = effects.filter((effect) => !seen.has(effect.id))
   if (fresh.length === 0) return
   fresh.forEach((effect) => seen.add(effect.id))
@@ -313,8 +313,8 @@ function spawnNew(effects: BoardEffect[]): void {
   const live = new Set(effects.map((effect) => effect.id))
   for (const id of seen) if (!live.has(id)) seen.delete(id)
 
+  layer.fit()
   const canvasRect = el.getBoundingClientRect()
-  if (Math.abs(canvasRect.width * Math.min(2, devicePixelRatio || 1) - el.width) > 2) layer.resize()
   const boardRect = board.getBoundingClientRect()
   const cell = boardRect.width / width()
   const ox = boardRect.left - canvasRect.left
@@ -329,20 +329,6 @@ function spawnNew(effects: BoardEffect[]): void {
 }
 
 watch(() => props.effects, spawnNew)
-
-function onResize(): void {
-  layer?.resize()
-}
-
-onMounted(() => {
-  if (canvas.value) layer = new ParticleLayer(canvas.value)
-  window.addEventListener('resize', onResize)
-})
-
-onBeforeUnmount(() => {
-  layer?.destroy()
-  window.removeEventListener('resize', onResize)
-})
 </script>
 
 <template>

@@ -29,7 +29,6 @@ export const en = {
     fast: 'Fast',
   },
   lobby: {
-    howToTitle: 'How to play',
     howTo:
       'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks, the spider webs or the spiders swinging on their threads.',
     howToElements:
@@ -56,9 +55,7 @@ export const en = {
     friend: 'To beat',
   },
   pause: {
-    title: 'Paused',
     newGame: 'New flight',
-    quit: 'Back to menu',
     confirmNew: 'End this flight and start a new one? The score is recorded.',
   },
   result: {

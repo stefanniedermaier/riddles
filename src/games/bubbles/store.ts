@@ -5,46 +5,21 @@
  * - `bubbles:progress:v1`          – the level to play next (older saves also held stars, ignored)
  * - `bubbles:records:v1`           – the speed the best time score was reached with
  */
-import { isInt } from '@/core/guards'
-import { load, remove, save, usePersistentRef } from '@/core/storage'
+import { useLevelProgress } from '@/core/arcadeStore'
+import { defineVariantSlots } from '@/core/saveSlot'
+import { usePersistentRef } from '@/core/storage'
 
 import { saveKey, type Variant } from './index'
 import { parseRun, type BubblesRun } from './logic/engine'
 import { isSpeed, type Speed } from './logic/types'
 
-export function loadRun(variant: Variant): BubblesRun | null {
-  return load<BubblesRun | null>(saveKey(variant), null, (raw) => parseRun(raw, variant))
-}
+/** The running game of a mode. */
+export const runSlot = defineVariantSlots<Variant, BubblesRun>(saveKey, parseRun)
 
-export function saveRun(run: BubblesRun): void {
-  save(saveKey(run.variant), run)
-}
+export const loadRun = (variant: Variant): BubblesRun | null => runSlot(variant).load()
 
-export function clearRun(variant: Variant): void {
-  remove(saveKey(variant))
-}
-
-export interface LevelProgress {
-  /** The level that is played next (all levels below it are completed). */
-  level: number
-}
-
-export const levelProgress = usePersistentRef<LevelProgress>(
-  'bubbles:progress:v1',
-  { level: 1 },
-  {
-    parse: (raw) => {
-      if (typeof raw !== 'object' || raw === null) return undefined
-      const { level } = raw as Partial<LevelProgress>
-      return { level: isInt(level) && level >= 1 ? level : 1 }
-    },
-  },
-)
-
-/** A level was won: the next one becomes the current level. */
-export function recordLevelWin(level: number): void {
-  levelProgress.value = { level: Math.max(levelProgress.value.level, level + 1) }
-}
+/** The level to play next; `recordLevelWin(n)` unlocks level `n + 1`. */
+export const { progress: levelProgress, recordWin: recordLevelWin } = useLevelProgress('bubbles:progress:v1')
 
 /** Speed of the best time score (the score itself is in the statistics). */
 export const bestTimeSpeed = usePersistentRef<{ speed: Speed | null }>(
