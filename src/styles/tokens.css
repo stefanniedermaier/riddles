@@ -40,8 +40,8 @@
   --on-hero: #ffffff;
 
   /* Game accents (home cards, headers). Light values keep white text (--on-game) and their
-     use as text on --color-bg / --color-surface-2 at ≥ 4.5:1 (WCAG 1.4.3); see the contrast
-     test in src/styles/__tests__. */
+    use as text on --color-bg / --color-surface-2 at ≥ 4.5:1 (WCAG 1.4.3); see the contrast
+    test in src/styles/__tests__. */
   --game-sudoku: #3568c4;
   --game-crowns: #8d640c;
   --game-links: #0f796b;

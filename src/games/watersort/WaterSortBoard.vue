@@ -214,7 +214,7 @@ const views = computed(() =>
             :style="layer.style"
           >
             <!-- Drawn by CSS: the tube's name already lists the colours, so the letters are
-                 not visible text that the name would have to contain (WCAG 2.5.3). -->
+                not visible text that the name would have to contain (WCAG 2.5.3). -->
             <span v-if="symbols" class="layer__symbol" aria-hidden="true" :data-symbol="layer.symbol" />
           </span>
         </span>
