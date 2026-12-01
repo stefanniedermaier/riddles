@@ -15,7 +15,7 @@ export const de: Messages<typeof en> = {
     goal: 'Verbinde jedes Paar gleichfarbiger Punkte mit einer Linie.',
     fill: 'Linien dürfen sich nicht kreuzen oder verzweigen – und jedes Feld muss gefüllt sein.',
     controls:
-      'Ziehe von einem Punkt aus, um zu zeichnen. Zurückziehen kürzt eine Linie; durch eine andere Linie zu zeichnen schneidet sie ab.',
+      'Ziehe von einem Punkt aus, um zu zeichnen – oder tippe einen Punkt und dann die Felder an, durch die die Linie führt; ein erneuter Tipp auf das letzte Feld beendet sie. Zurückziehen kürzt eine Linie; durch eine andere Linie zu zeichnen schneidet sie ab.',
   },
   play: {
     connected: 'Verbunden',
