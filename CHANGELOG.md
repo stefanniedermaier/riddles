@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] – 2026-12-01
+
+Riddles moves to its own address: <https://riddles.niedermaier.bayern/>.
+
 ### Changed
 
 - Riddles now lives at its own address, <https://riddles.niedermaier.bayern/> (base path `/`
