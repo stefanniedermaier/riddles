@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.2] – 2026-12-01
+
+The right label on the share button in the statistics.
+
+### Fixed
+
+- **Statistics:** the button that shares personal records showed the privacy notice's long
+  text about sharing instead of "Share personal records"; the privacy notice now shows that
+  updated text (with the result image, the daily's date and Cave Flyer's distance and speed)
+  instead of the older one. Both mix-ups came with 0.20.0.
+
 ## [0.20.1] – 2026-12-01
 
 A much harder Tilt Maze on Hard and Expert.

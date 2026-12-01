@@ -233,7 +233,7 @@ const de: Messages<typeof en> = {
   },
   records: {
     title: 'Persönliche Rekorde',
-    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg ein Ergebnisbild und einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können; beim Tagesrätsel auch dessen Datum, bei Cave Flyer auch Strecke und Tempo) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Öffnest du einen solchen Link, wird das Ergebnis deines Freundes auf deinem Gerät gespeichert, um es neben deinem anzuzeigen. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
+    share: 'Persönliche Rekorde teilen',
     shareGame: 'Deine Rekorde in {game} teilen',
     intro: 'Meine persönlichen Rekorde in {game}:',
     points: '{n} Punkte',
@@ -250,7 +250,7 @@ const de: Messages<typeof en> = {
     hosting: 'Die App wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. GitHub ist unser Hosting-Anbieter: Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse in seinen Server-Logs – in unserem Auftrag als Auftragsverarbeiter nach seinem Datenschutz-Vertrag und für eigene Zwecke wie die Sicherheit, wie in seiner Datenschutzerklärung beschrieben. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Die App selbst stellt keine weiteren Netzwerkanfragen.',
     githubPrivacy: 'Datenschutzerklärung von GitHub',
     shareTitle: 'Teilen',
-    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
+    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg ein Ergebnisbild und einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können; beim Tagesrätsel auch dessen Datum, bei Cave Flyer auch Strecke und Tempo) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Öffnest du einen solchen Link, wird das Ergebnis deines Freundes auf deinem Gerät gespeichert, um es neben deinem anzuzeigen. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
     controlTitle: 'Deine Kontrolle',
     control: 'Unter Einstellungen → Deine Daten kannst du eine Sicherung exportieren, auf einem anderen Gerät importieren oder alle Daten löschen. Auch das Deinstallieren der App oder das Löschen der Websitedaten entfernt alles.',
     contactTitle: 'Verantwortlich',

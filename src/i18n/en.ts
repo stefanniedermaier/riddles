@@ -230,7 +230,7 @@ const en = {
   },
   records: {
     title: 'Personal records',
-    share: 'The share buttons hand the app link – or, after a win, a result image and a link with the game, the difficulty, your time or points and the puzzle\'s number (so a friend can play the same puzzle; for the daily puzzle also its date, for Cave Flyer also the distance and the speed), or your personal records per difficulty – to your device\'s share function (or copy it). The app does not learn whether or with whom you share it. When you open such a link, the friend\'s result is kept on your device to show it next to yours. The daily puzzle comes from the date alone; no server is asked.',
+    share: 'Share personal records',
     shareGame: 'Share your {game} records',
     intro: 'My personal records in {game}:',
     points: '{n} points',
@@ -247,7 +247,7 @@ const en = {
     hosting: 'The app is delivered by GitHub Pages (GitHub, Inc., USA). GitHub is our hosting provider: when the files are downloaded (first visit, update checks), GitHub processes technically necessary connection data such as your IP address in its server logs – on our behalf as a processor under its data protection agreement, and for its own purposes such as security as described in its privacy statement. The legal basis is the legitimate interest in delivering the app securely and reliably (Art. 6(1)(f) GDPR). The data may be processed in the USA; GitHub transfers it on the basis of the EU–US Data Privacy Framework and the EU standard contractual clauses (Art. 45 and 46 GDPR). How long GitHub keeps this data is described in its privacy statement. The app itself makes no other network requests.',
     githubPrivacy: 'GitHub Privacy Statement',
     shareTitle: 'Sharing',
-    share: 'The share buttons hand the app link – or, after a win, a link with the game, the difficulty, your time or points and the puzzle\'s number (so a friend can play the same puzzle), or your personal records per difficulty – to your device\'s share function (or copy it). The app does not learn whether or with whom you share it. The daily puzzle comes from the date alone; no server is asked.',
+    share: 'The share buttons hand the app link – or, after a win, a result image and a link with the game, the difficulty, your time or points and the puzzle\'s number (so a friend can play the same puzzle; for the daily puzzle also its date, for Cave Flyer also the distance and the speed), or your personal records per difficulty – to your device\'s share function (or copy it). The app does not learn whether or with whom you share it. When you open such a link, the friend\'s result is kept on your device to show it next to yours. The daily puzzle comes from the date alone; no server is asked.',
     controlTitle: 'Your control',
     control: 'Settings → Your data lets you export a backup, import it on another device or delete all data. Uninstalling the app or clearing the site data removes everything as well.',
     contactTitle: 'Responsible',

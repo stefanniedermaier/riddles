@@ -20,6 +20,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.20.2',
+    date: '2026-12-01',
+    en: ['The button that shares your personal records in the statistics has its short label again.'],
+    de: ['Der Button zum Teilen deiner persönlichen Rekorde in der Statistik hat wieder seine kurze Beschriftung.'],
+  },
+  {
     version: '0.20.1',
     date: '2026-12-01',
     en: [

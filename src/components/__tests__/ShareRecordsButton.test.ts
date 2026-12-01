@@ -41,4 +41,16 @@ describe('ShareRecordsButton', () => {
     expect(data.text).toContain('1:01')
     expect(data.text).toContain('Can you beat them?')
   })
+  it('labels the button in the statistics with its action (not the privacy text)', async () => {
+    recordFinish('links', 'easy', { timeMs: 61_000 })
+    for (const [locale, label] of [['en', 'Share personal records'], ['de', 'Persönliche Rekorde teilen']] as const) {
+      settings.value.locale = locale
+      const wrapper = mount(ShareRecordsButton, { props: { game: 'links', look: 'text' } })
+      await vi.waitFor(async () => {
+        await flushPromises()
+        expect(wrapper.find('button').text()).toBe(label)
+      })
+      wrapper.unmount()
+    }
+  })
 })
