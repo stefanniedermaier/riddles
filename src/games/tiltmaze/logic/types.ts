@@ -10,7 +10,7 @@ export const EAST = 2
 export const SOUTH = 4
 export const WEST = 8
 
-/** What a difficulty is made of. The board is always landscape (wider than tall). */
+/** What a difficulty is made of. The board is always portrait (taller than wide). */
 export interface DifficultySpec {
   cols: number
   rows: number
@@ -26,10 +26,10 @@ export interface DifficultySpec {
 }
 
 export const SPECS: Record<Difficulty, DifficultySpec> = {
-  easy: { cols: 8, rows: 5, holes: 0, onPath: 0, loops: 0, checkpoints: 0, ball: 0.3 },
-  medium: { cols: 11, rows: 7, holes: 5, onPath: 0, loops: 0.04, checkpoints: 1, ball: 0.3 },
-  hard: { cols: 14, rows: 9, holes: 10, onPath: 2, loops: 0.08, checkpoints: 2, ball: 0.28 },
-  expert: { cols: 17, rows: 11, holes: 16, onPath: 4, loops: 0.1, checkpoints: 3, ball: 0.27 },
+  easy: { cols: 5, rows: 8, holes: 0, onPath: 0, loops: 0, checkpoints: 0, ball: 0.3 },
+  medium: { cols: 7, rows: 11, holes: 5, onPath: 0, loops: 0.04, checkpoints: 1, ball: 0.3 },
+  hard: { cols: 9, rows: 14, holes: 10, onPath: 2, loops: 0.08, checkpoints: 2, ball: 0.28 },
+  expert: { cols: 11, rows: 17, holes: 16, onPath: 4, loops: 0.1, checkpoints: 3, ball: 0.27 },
 }
 
 /** A maze: cells in rows, cell `i` at column `i % cols`, row `floor(i / cols)`. */

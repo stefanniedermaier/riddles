@@ -11,7 +11,7 @@ export const en = {
   rules: {
     title: 'How to play',
     goal: 'Roll the ball from the start into the goal – the hole with the glowing ring – as fast as you can.',
-    tilt: 'Hold your phone sideways (turned to the left) and tilt it: the ball rolls downhill. The way you hold it when you start counts as level.',
+    tilt: 'Hold your phone upright and tilt it: the ball rolls downhill. The way you hold it when you start counts as level.',
     holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed, and the clock runs on.',
     controls: 'Without tilting: drag on the board – the ball rolls the way you drag – or use the arrow keys. The control can be chosen in the settings.',
   },
@@ -21,7 +21,7 @@ export const en = {
     falls: 'Falls',
     best: 'Best',
     friend: 'To beat',
-    startTilt: 'Turn your phone to the left, hold it comfortably and tap – then tilt to roll',
+    startTilt: 'Hold your phone upright and comfortably and tap – then tilt to roll',
     startTouch: 'Drag on the board to roll the ball',
     startKeys: 'Drag on the board or use the arrow keys',
     resume: 'Paused – tap to roll on',

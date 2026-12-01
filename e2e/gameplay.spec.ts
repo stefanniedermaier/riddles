@@ -3,11 +3,11 @@ import type { Page } from '@playwright/test'
 import { expect, expectAccessible, test } from './fixtures'
 
 /** The stored game of a puzzle (`riddles:<game>:current:v1`), or null. */
-function savedGame(page: Page, game: string): Promise<unknown> {
+function savedGame(page: Page, game: string, version = 1): Promise<unknown> {
   return page.evaluate((key) => {
     const raw = localStorage.getItem(key)
     return raw === null ? null : (JSON.parse(raw) as unknown)
-  }, `riddles:${game}:current:v1`)
+  }, `riddles:${game}:current:v${version}`)
 }
 
 test('Links: a move is saved, survives a reload, continues from the lobby and the puzzle can be finished', async ({ page }) => {
@@ -202,7 +202,7 @@ test('Tilt Maze: the arrow keys roll the ball; the game is saved and resumes fro
   await page.keyboard.up('ArrowDown')
   await page.keyboard.press('p')
   await expect(page.getByText(/^Paused/)).toBeVisible()
-  const saved = (await savedGame(page, 'tiltmaze')) as { run: { started: boolean; ticks: number } } | null
+  const saved = (await savedGame(page, 'tiltmaze', 2)) as { run: { started: boolean; ticks: number } } | null
   expect(saved?.run.started).toBe(true)
   expect(saved?.run.ticks).toBeGreaterThan(20)
   await page.goto('./tiltmaze/')
@@ -220,7 +220,7 @@ test('Tilt Maze: tilting the phone rolls the ball (synthetic sensor events)', as
     Object.assign(DeviceOrientationEvent, { requestPermission: () => Promise.resolve('granted') })
   })
   await page.goto('./tiltmaze/play?new=easy&seed=e2e')
-  await expect(page.getByText(/hold it comfortably and tap/)).toBeVisible()
+  await expect(page.getByText(/upright and comfortably and tap/)).toBeVisible()
   const send = (beta: number, gamma: number) =>
     page.evaluate(([b, g]) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta: b, gamma: g })), [beta, gamma])
   await page.locator('.maze-field__board').tap()
@@ -239,6 +239,6 @@ test('Tilt Maze: tilting the phone rolls the ball (synthetic sensor events)', as
     }
   }
   await page.keyboard.press('p')
-  const saved = (await savedGame(page, 'tiltmaze')) as { run: { started: boolean } } | null
+  const saved = (await savedGame(page, 'tiltmaze', 2)) as { run: { started: boolean } } | null
   expect(saved?.run.started).toBe(true)
 })

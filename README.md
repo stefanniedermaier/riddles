@@ -19,7 +19,7 @@ Every puzzle and level is generated on the fly.
 | **Snake**  | Steer the snake, eat and grow without biting yourself – Classic, Open and Maze, three speeds and a calm mode that moves step by step. |
 | **Bubbles** | Aim, bounce your bubble off the walls and pop three or more of a colour – Endless, Levels with goals and a shot limit, and against the clock. |
 | **Cave Flyer** | Hold to rise, let go to sink: fly a firefly through an endless grotto past thorns, rocks, spider webs and swinging spiders, through wind – Endless and Dark flight, three speeds, portrait and landscape. |
-| **Tilt Maze** | Tilt your phone and roll a steel ball through a wooden maze into the goal – around holes that send it back to the last flag. Four sizes, always landscape, touch and keyboard as alternatives, daily maze. |
+| **Tilt Maze** | Tilt your phone and roll a steel ball through a wooden maze into the goal – around holes that send it back to the last flag. Four sizes, always portrait, touch and keyboard as alternatives, daily maze. |
 | **Blocks** | Place three pieces at a time on an 8×8 board and clear full rows and columns – combos and a cleared board earn bonus points. |
 | **Arrows** | Tap the arrows in the right order – an arrow only slides out if its way is free. 6×6 to 12×12, always solvable, 3 lives, hints. |
 | **Mines**  | Reveal every cell without a mine – numbers count the mines around a cell. Every board is solvable by logic alone, no guessing. 8×10 to 12×18, hints that explain the next step. |

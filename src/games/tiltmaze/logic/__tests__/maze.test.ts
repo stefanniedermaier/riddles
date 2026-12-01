@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { distances, generateMaze, openNeighbours, shortestPath } from '../maze'
+import { distances, generateMaze, openNeighbours, shortestPath, transpose } from '../maze'
 import { DIFFICULTIES, EAST, NORTH, SOUTH, SPECS, WEST, type Maze } from '../types'
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i * 7919)
@@ -22,12 +22,23 @@ describe('generateMaze', () => {
     expect(generateMaze(42, 'hard')).not.toEqual(generateMaze(43, 'hard'))
   })
 
-  it('is always landscape, with the size of its difficulty', () => {
+  it('is always portrait, with the size of its difficulty', () => {
     for (const difficulty of DIFFICULTIES) {
       const maze = generateMaze(5, difficulty)
       expect(maze.cols).toBe(SPECS[difficulty].cols)
       expect(maze.rows).toBe(SPECS[difficulty].rows)
-      expect(maze.cols).toBeGreaterThan(maze.rows)
+      expect(maze.rows).toBeGreaterThan(maze.cols)
+    }
+  })
+
+  it('mirrors at the diagonal and back to the same maze', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const maze = generateMaze(11, difficulty)
+      const lying = transpose(maze)
+      expect(lying.cols).toBe(maze.rows)
+      expect(lying.rows).toBe(maze.cols)
+      expect(edgesOf(lying)).toBe(edgesOf(maze))
+      expect(transpose(lying)).toEqual(maze)
     }
   })
 
@@ -111,7 +122,8 @@ describe('generateMaze', () => {
         for (let i = 1; i < maze.solution.length; i++) {
           expect(openNeighbours(maze.cols, maze.rows, maze.walls, maze.solution[i - 1]!)).toContain(maze.solution[i])
         }
-        expect(shortestPath(maze.cols, maze.rows, maze.walls, maze.start, maze.goal, holes)).toEqual(maze.solution)
+        // A shortest way (with loops, another one of the same length may exist).
+        expect(shortestPath(maze.cols, maze.rows, maze.walls, maze.start, maze.goal, holes)).toHaveLength(maze.solution.length)
       }
     }
   })

@@ -24,7 +24,7 @@ import { generatePuzzle as pipes } from '../pipes/logic/generator'
 import { handle as solitaire } from '../solitaire/logic/handler'
 import { handle as spider } from '../spider/logic/handler'
 import { handleGenerateRequest as sudoku } from '../sudoku/logic/generator'
-import { generateMaze } from '../tiltmaze/logic/maze'
+import { generateMaze, transpose } from '../tiltmaze/logic/maze'
 import { DIFFICULTIES as MAZE_SIZES } from '../tiltmaze/logic/types'
 import { handle as tripeaks } from '../tripeaks/logic/handler'
 import { generatePuzzle as watersort } from '../watersort/logic/generator'
@@ -70,10 +70,11 @@ const GENERATE: Record<string, (seed: number) => unknown> = {
     for (let i = 0; i < 1500; i++) run = step(run, i % 41 < 19).run
     return [samples, slots, run.x, run.y, run.score]
   },
-  // Tilt Maze: the maze of every size (walls, start, goal, holes, flags).
+  // Tilt Maze: the maze of every size (walls, start, goal, holes, flags). Laid back down: the
+  // portrait board (v0.20) is the landscape maze of version 1 mirrored at its diagonal.
   tiltmaze: (seed) =>
     MAZE_SIZES.map((size) => {
-      const maze = generateMaze(seed, size)
+      const maze = transpose(generateMaze(seed, size))
       return { ...maze, walls: [...maze.walls] }
     }),
 }
