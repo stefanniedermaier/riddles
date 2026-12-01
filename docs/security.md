@@ -26,7 +26,7 @@ Relevant threats and mitigations:
 | Cross-site scripting / injected scripts             | Vue template escaping, no `v-html`, no `eval`; strict Content-Security-Policy (`script-src 'self'` + hash, `object-src 'none'`, `base-uri 'self'`) |
 | Malicious backup file on import                     | size limit (5 MB, checked before reading), JSON parse only (no code), format/app-id validation, data must be an object with safe key names, values only written to own `riddles:*` keys and validated field by field when read, all-or-nothing import with rollback, explicit confirmation |
 | Clickjacking (the app inside another site's frame)  | GitHub Pages cannot send `X-Frame-Options`/`frame-ancestors` (ignored in `<meta>`), so the app checks `window.top` itself and, when framed, does not start but shows a link to open it in its own window (`src/core/framing.ts`, no inline script) |
-| Other sites on the same origin                      | see *Known limitations* below                                                                   |
+| Other sites on the same origin                      | the app has its own origin `riddles.niedermaier.bayern` (see *Known limitations and accepted risks*) |
 | Hostile link starting a new game                    | `?new=` links opened from outside lead to the lobby; a saved game is never discarded without a tap in the app |
 | Leaking data to third parties                       | no third-party resources, `connect-src 'self'`, `Referrer-Policy: no-referrer`                  |
 | Secrets in the repository                           | none needed; GitHub secret scanning with push protection; gitleaks over the full history in CI  |
@@ -49,12 +49,12 @@ Relevant threats and mitigations:
 
 ### Known limitations and accepted risks
 
-- **Shared origin.** All GitHub Pages sites of the account are served from the same origin
-  `https://stefanniedermaier.github.io`, and `localStorage`
-  and the CSP `'self'` work per origin. Script running on any other Pages site of the account
-  could read or change Riddles' local data. Mitigation today: no other Pages site of the
-  account loads third-party scripts, and the data held is non-sensitive game state. The
-  recommended fix is an own (sub)domain for Riddles, which gives it an origin of its own.
+- **Own origin.** The app runs on its own origin `https://riddles.niedermaier.bayern/`
+  (GitHub Pages custom domain). `localStorage`, the service worker and the CSP `'self'` work
+  per origin, so Riddles' data is isolated from other sites – including other GitHub Pages
+  sites of the account, which share `stefanniedermaier.github.io`. The former address
+  `https://stefanniedermaier.github.io/riddles/` redirects to the own domain; data stored
+  under the old origin stays there (use a backup to move it).
 - **Tag signature, not signer identity.** The release check (`deploy.yml`, job *Release
   check*) requires the tag's signature to be *valid* for GitHub (`verification.verified`); it
   does not pin which key or person signed it. Any account with push rights and a verified key
@@ -153,7 +153,7 @@ good practice:
 | I.2(h) Availability / resilience                                        | fully offline-capable after first load                                      |
 | I.2(i) Minimise impact on other services                                | no requests to third parties                                                 |
 | I.2(j) Limit attack surfaces                                            | static site, few dependencies, no `eval`/`v-html`, no inline scripts except one hashed |
-| I.2(k) Reduce impact of incidents (exploitation mitigation)             | CSP, framebuster; origin shared with other Pages sites of the account (see known limitations) |
+| I.2(k) Reduce impact of incidents (exploitation mitigation)             | CSP, framebuster, own origin `riddles.niedermaier.bayern` (storage isolated from other sites) |
 | I.2(l) Security monitoring / logging                                    | not applicable client-side (no backend); CI and alert logs on GitHub         |
 | I.2(m) Secure removal of data                                           | *Settings → Delete all data*; uninstall clears storage                       |
 | II.1 Identify and document components (SBOM)                            | CycloneDX SBOM per deployment + attestation (§3)                             |
