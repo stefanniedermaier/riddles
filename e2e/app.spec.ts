@@ -127,7 +127,7 @@ test.describe('addresses (plan 21)', () => {
   test('a page reload keeps the page (also play views)', async ({ page }) => {
     // A ?new= link loaded from outside opens the lobby (it never replaces a saved game) …
     await page.goto('./merge/play/small?new=1')
-    await expect(page).toHaveURL(/\/riddles\/merge$/)
+    await expect(page).toHaveURL(/\/merge$/)
     // … within the app it starts the game.
     await openInApp(page, 'merge/play/small?new=1')
     await expect(page.locator('.merge-board')).toBeVisible()

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 import { defineBestSpeeds, defineSpeedSetting, useLevelProgress } from '../arcadeStore'
 import { settings } from '../settings'
-import { load, save } from '../storage'
+import { flushPersistentRefs, load, save } from '../storage'
 import { defineParsedSlot, defineVariantSlots } from '../saveSlot'
 
 const SPEEDS = ['slow', 'fast'] as const
@@ -23,6 +23,7 @@ describe('arcade stores', () => {
     recordWin(1)
     expect(progress.value.level).toBe(3)
     recordWin(3)
+    flushPersistentRefs()
     expect(load('test:progress:v1', null)).toEqual({ level: 4 })
   })
 
@@ -31,6 +32,7 @@ describe('arcade stores', () => {
     const { bestSpeeds, recordBestSpeed } = defineBestSpeeds('test:records:v1', ['a', 'b'] as const, isSpeed)
     expect(bestSpeeds.value).toEqual({ a: 'fast', b: null })
     recordBestSpeed('b', 'slow')
+    flushPersistentRefs()
     expect(load('test:records:v1', null)).toEqual({ a: 'fast', b: 'slow' })
   })
 
