@@ -213,7 +213,9 @@ const views = computed(() =>
             :class="{ 'layer--fresh': layer.fresh, 'layer--top': layer.top }"
             :style="layer.style"
           >
-            <span v-if="symbols" class="layer__symbol" aria-hidden="true">{{ layer.symbol }}</span>
+            <!-- Drawn by CSS: the tube's name already lists the colours, so the letters are
+                 not visible text that the name would have to contain (WCAG 2.5.3). -->
+            <span v-if="symbols" class="layer__symbol" aria-hidden="true" :data-symbol="layer.symbol" />
           </span>
         </span>
         <span class="tube__shine" />
@@ -426,6 +428,10 @@ const views = computed(() =>
   z-index: 2;
   font-size: var(--text-sm);
   font-weight: 800;
+}
+
+.layer__symbol::before {
+  content: attr(data-symbol);
 }
 
 .layer--fresh {

@@ -89,9 +89,9 @@ describe('CardTable', () => {
     expect(tabbable).toHaveLength(1)
     expect(tabbable[0]!.attributes('data-pile')).toBe('p1')
     expect(tabbable[0]!.attributes('data-index')).toBe('1')
-    for (const hidden of wrapper.findAll('[aria-hidden="true"]')) {
-      if (hidden.element.tagName === 'BUTTON') expect(hidden.attributes('tabindex')).toBe('-1')
-    }
+    const hidden = wrapper.findAll('button[aria-hidden="true"]')
+    expect(hidden.length).toBeGreaterThan(0)
+    expect(hidden.map((card) => card.attributes('tabindex'))).toEqual(hidden.map(() => '-1'))
     wrapper.unmount()
   })
 
