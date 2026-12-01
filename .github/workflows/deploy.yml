@@ -219,15 +219,24 @@ jobs:
       - name: Verify registry signatures
         run: |
           set -o pipefail
+          export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-audit-cache"
+          export npm_config_maxsockets=5
+          export npm_config_fetch_retries=3
+          export npm_config_fetch_retry_mintimeout=10000
+          
           for attempt in 1 2 3 4 5; do
-            if NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-audit-cache-$attempt" npm audit signatures --prefer-online 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then
+            if npm audit signatures 2>&1 | tee "$RUNNER_TEMP/signatures.log"; then
               exit 0
             fi
-            if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download' "$RUNNER_TEMP/signatures.log"; then
+          
+            if ! grep -qE 'FETCH_ERROR|ETIMEDOUT|ECONNRESET|EAI_AGAIN|invalid json response|Failed to download|E429|E502|E503' "$RUNNER_TEMP/signatures.log"; then
               exit 1
             fi
+          
             echo "::warning::npm audit signatures: registry fetch error (attempt $attempt of 5)"
-            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
+            if [ "$attempt" -lt 5 ]; then
+              sleep $((attempt * 30))
+            fi
           done
           exit 1
 
