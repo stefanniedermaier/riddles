@@ -7,7 +7,8 @@
  * - generation may be asynchronous (worker pools): a start that finishes after the player
  *   left or started something else is dropped;
  * - a game counts as started (statistics) and is saved only after the first action
- *   (`markStarted` / `saveProgress`); saved again on leaving, when hidden and every 5 s;
+ *   (`markStarted` / `saveProgress`); saved again on leaving, when hidden and every 5 s
+ *   while its time runs on (the autosave skips a game whose time stood still);
  * - the stopwatch (pauses while the app is hidden);
  * - win → statistics, save cleared, result dialog after a short delay;
  * - Ctrl/⌘+Z → `onUndo`; timers started with `later` are cleared when leaving;
@@ -38,12 +39,20 @@ export interface SessionResult {
 
 export interface PuzzleSessionOptions<S extends { elapsedMs: number }, V extends string> {
   gameId: GameId
-  slot: SaveSlot<S>
+  /**
+   * Where the running game is stored. A function for games with several slots (Sudoku's
+   * classic and mini grids): read at every load, save and clear.
+   */
+  slot: SaveSlot<S> | (() => SaveSlot<S>)
   variants: readonly V[]
   /** The view's `newGame` prop (`?new=<variant>`), read reactively. */
   newGame: () => string | undefined
-  /** Statistics variant of a game (its difficulty). */
+  /** Variant of a game (its difficulty): `?new=` value and "play again". */
   variantOf: (save: S) => V
+  /** Statistics variant of a game, if it differs from `variantOf` (e.g. `mini-easy`). */
+  statsVariantOf?: (save: S) => string
+  /** Extra query of the play route (e.g. Sudoku's `?mode=mini`), kept when `?new=` is dropped. */
+  playQuery?: () => Record<string, string>
   /** A fresh game for a variant – of the given seed if there is one; may wait for a worker. */
   create: (variant: V, seed?: number) => S | Promise<S>
   /** The view's `seed` prop (`?seed=`, with `?new=`): that very puzzle (plan 19). */
@@ -67,10 +76,13 @@ const AUTOSAVE_MS = 5000
 export function usePuzzleSession<S extends { elapsedMs: number }, V extends string>(
   options: PuzzleSessionOptions<S, V>,
 ) {
-  const { gameId, slot, variants, newGame, variantOf, create, onShow, onUndo } = options
+  const { gameId, variants, newGame, variantOf, create, onShow, onUndo } = options
+  const slotOption = options.slot
+  const slot = (): SaveSlot<S> => (typeof slotOption === 'function' ? slotOption() : slotOption)
+  const statsVariantOf = options.statsVariantOf ?? variantOf
   const savedWhile = options.savedWhile ?? ['playing']
   const router = useRouter()
-  const playRoute = { name: `${gameId}-play` }
+  const playRoute = () => ({ name: `${gameId}-play`, query: options.playQuery?.() ?? {} })
   const lobbyRoute = { name: gameId }
 
   const status = ref<SessionStatus>('loading')
@@ -96,18 +108,31 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
   // --- Started & saving -----------------------------------------------------------------
 
   let started = false
+  /** Play time of the last save (-1: none since the game came on screen). */
+  let savedElapsedMs = -1
 
   /** The first action of a game: it now counts as started and gets saved. */
   function markStarted(): void {
     if (started || !game.value) return
     started = true
-    recordStart(gameId, variantOf(game.value))
+    recordStart(gameId, statsVariantOf(game.value))
   }
 
   function persist(): void {
     const g = game.value
     if (!g || !started || !savedWhile.includes(status.value)) return
-    slot.save({ ...toRaw(g), elapsedMs: Math.round(stopwatch.elapsedMs.value) })
+    const elapsedMs = Math.round(stopwatch.elapsedMs.value)
+    slot().save({ ...toRaw(g), elapsedMs })
+    savedElapsedMs = elapsedMs
+  }
+
+  /**
+   * The 5 s autosave keeps the play time up to date. Moves are saved as they happen
+   * (`saveProgress`), so a game whose time stood still (paused, a dialog open, the app in
+   * the background) is not written again.
+   */
+  function autosave(): void {
+    if (Math.round(stopwatch.elapsedMs.value) !== savedElapsedMs) persist()
   }
 
   /** After a player action: count the game as started and save it. */
@@ -124,6 +149,7 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
   function show(save: S, reason: ShowReason): void {
     game.value = save
     started = reason === 'resume'
+    savedElapsedMs = -1
     result.value = null
     showResult.value = false
     status.value = 'playing'
@@ -140,8 +166,8 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     stopwatch.reset(0)
     // The player chose a new game: the old save is gone. Drop ?new= before any await, so
     // the view never navigates after one (that could cancel a "back" tapped meanwhile).
-    slot.clear()
-    void router.replace(playRoute)
+    slot().clear()
+    void router.replace(playRoute())
     const next = await create(variant, seed)
     if (token !== startToken) return
     show(next, 'new')
@@ -150,12 +176,13 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
   /** Starts `fresh` (e.g. the same puzzle again) in place of the current game. */
   function restart(fresh: S): void {
     startToken++
-    slot.clear()
+    slot().clear()
     show(fresh, 'restart')
   }
 
+  /** Shows the saved game; `false` if there is none. */
   function resume(): boolean {
-    const saved = slot.load()
+    const saved = slot().load()
     if (!saved) return false
     startToken++
     show(saved, 'resume')
@@ -172,11 +199,11 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     status.value = 'won'
     markStarted()
     const timeMs = Math.round(stopwatch.elapsedMs.value)
-    const { newBestTime } = recordFinish(gameId, variantOf(g), { timeMs })
+    const { newBestTime } = recordFinish(gameId, statsVariantOf(g), { timeMs })
     const seed = options.seedOf?.(g)
     const daily = originOf(gameId, seed)?.daily
     if (daily) recordDaily(gameId, daily, { value: timeMs, kind: 'time', version: options.version ?? 1, seed })
-    slot.clear()
+    slot().clear()
     result.value = { timeMs, newBest: newBestTime }
     openResultSoon()
     return result.value
@@ -217,19 +244,19 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     }
   }
 
-  let autosave: ReturnType<typeof setInterval> | undefined
+  let autosaveTimer: ReturnType<typeof setInterval> | undefined
 
   onMounted(() => {
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pagehide', persist)
     window.addEventListener('keydown', onKeydown)
-    autosave = setInterval(persist, AUTOSAVE_MS)
+    autosaveTimer = setInterval(autosave, AUTOSAVE_MS)
   })
 
   onBeforeUnmount(() => {
     startToken++
     persist()
-    clearInterval(autosave)
+    clearInterval(autosaveTimer)
     for (const id of timers) clearTimeout(id)
     timers.clear()
     document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -264,6 +291,7 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     persist,
     startNew,
     restart,
+    resume,
     win,
     openResultSoon,
     playAgain,

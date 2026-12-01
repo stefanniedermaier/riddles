@@ -1,22 +1,22 @@
 /**
  * State and actions of a running Sudoku game (used by SudokuPlay.vue).
- * Works for the classic 9×9 grid and the 6×6 mini grid (`mode`).
+ * Works for the classic 9×9 grid and the 6×6 mini grid (`mode`, from the route).
+ *
+ * Start, resume, saving, statistics and the win are the shared puzzle session
+ * (`core/usePuzzleSession.ts`); each mode has its own save slot.
  */
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { computed, shallowRef, ref } from 'vue'
 
-import { recordDaily } from '@/core/daily'
 import { pushStep } from '@/core/history'
 import { randomSeed } from '@/core/rng'
-import { originOf } from '@/core/seeded'
-import { recordFinish, recordStart } from '@/core/stats'
-import { useStopwatch } from '@/core/timer'
+import { usePuzzleSession } from '@/core/usePuzzleSession'
 
 import { poolOf } from './generate'
 import { descriptor, saveSlotOf } from './index'
 import { geometryOfCells, type Geometry } from './logic/board'
 import { findMistakes, getHint, type Hint } from './logic/hints'
 import {
-  modeOfPuzzle,
+  DIFFICULTIES,
   sizeOfMode,
   statVariant,
   type Difficulty,
@@ -27,8 +27,6 @@ import {
 } from './logic/types'
 import { sudokuSettings } from './settings'
 
-export type GameStatus = 'idle' | 'loading' | 'playing' | 'won'
-
 export interface WinResult {
   timeMs: number
   hintsUsed: number
@@ -36,143 +34,77 @@ export interface WinResult {
   newBest: boolean
 }
 
-const AUTOSAVE_INTERVAL_MS = 5000
-
-export function loadSavedGame(mode: SudokuMode = 'classic'): SudokuSave | null {
-  return saveSlotOf(mode).load()
+export interface SudokuGameOptions {
+  /** The grid of this view (`?mode=mini`): which slot is resumed and what a new game is. */
+  mode: () => SudokuMode
+  /** The view's `newGame` prop (`?new=<difficulty>`). */
+  newGame?: () => string | undefined
+  /** The view's `seed` prop (`?seed=`): that very puzzle (a shared link or the daily). */
+  seed?: () => string | undefined
 }
 
-export function useSudokuGame() {
-  const game = ref<SudokuSave | null>(null)
-  const status = ref<GameStatus>('idle')
+/** A fresh game of `difficulty` (that very puzzle with `seed`); may wait for a worker. */
+async function createGame(mode: SudokuMode, difficulty: Difficulty, seed?: number): Promise<SudokuSave> {
+  let puzzle: SudokuPuzzle
+  try {
+    puzzle = await (seed === undefined ? poolOf(mode).take(difficulty) : poolOf(mode).make(difficulty, seed))
+  } catch {
+    // Last resort: generate on the main thread.
+    const { generatePuzzle } = await import('./logic/generator')
+    puzzle = generatePuzzle(difficulty, seed ?? randomSeed(), { size: sizeOfMode(mode) })
+  }
+  return {
+    puzzle,
+    values: puzzle.givens.slice(),
+    notes: new Array<number>(puzzle.givens.length).fill(0),
+    elapsedMs: 0,
+    hintsUsed: 0,
+    selected: null,
+    history: [],
+  }
+}
+
+/** Game state and actions of the Sudoku play view (see `SudokuGameOptions`). */
+export function useSudokuGame(options: SudokuGameOptions) {
   const notesMode = ref(false)
   const hint = shallowRef<Hint | null>(null)
-  const result = ref<WinResult | null>(null)
-  const stopwatch = useStopwatch()
 
-  const mode = computed<SudokuMode>(() => (game.value ? modeOfPuzzle(game.value.puzzle) : 'classic'))
+  const session = usePuzzleSession({
+    gameId: 'sudoku',
+    slot: () => saveSlotOf(options.mode()),
+    variants: DIFFICULTIES,
+    newGame: options.newGame ?? (() => undefined),
+    seed: options.seed,
+    seedOf: (save) => save.puzzle.seed,
+    version: descriptor.seeded?.version,
+    variantOf: (save) => save.puzzle.difficulty,
+    statsVariantOf: (save) => statVariant(options.mode(), save.puzzle.difficulty),
+    playQuery: (): Record<string, string> => (options.mode() === 'mini' ? { mode: 'mini' } : {}),
+    create: (difficulty, seed) => createGame(options.mode(), difficulty, seed),
+    onShow: (save) => {
+      save.history ??= []
+      hint.value = null
+      notesMode.value = false
+    },
+  })
+  const { game, status, stopwatch, saveProgress } = session
+
+  const mode = computed<SudokuMode>(() => options.mode())
   const geo = computed<Geometry>(() => geometryOfCells(game.value?.values.length ?? 81))
 
-  // --- persistence --------------------------------------------------------
-
-  /**
-   * Whether the player did something in this game: only then it counts as started in the
-   * statistics and gets saved (merely opening a puzzle leaves no "Continue" behind).
-   */
-  let started = false
-
-  function markStarted(): void {
-    if (started || !game.value) return
-    started = true
-    recordStart('sudoku', statVariant(mode.value, game.value.puzzle.difficulty))
-  }
-
-  /** After a player action: count the game as started and save it. */
-  function saveProgress(): void {
-    markStarted()
-    persist()
-  }
-
-  function persist(): void {
-    if (!game.value || status.value !== 'playing' || !started) return
-    game.value.elapsedMs = Math.round(stopwatch.elapsedMs.value)
-    saveSlotOf(mode.value).save(game.value)
-  }
-
-  const autosave = setInterval(() => {
-    if (stopwatch.running.value) persist()
-  }, AUTOSAVE_INTERVAL_MS)
-
-  function onVisibilityChange(): void {
-    if (document.hidden) persist()
-  }
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('pagehide', persist)
-
-  // Bumped by every start/resume and on unmount: a generation that finishes after the
-  // player left or started something else is dropped (no start recorded, nothing saved).
-  let startToken = 0
-
-  onBeforeUnmount(() => {
-    startToken++
-    persist()
-    clearInterval(autosave)
-    document.removeEventListener('visibilitychange', onVisibilityChange)
-    window.removeEventListener('pagehide', persist)
+  /** The result of a win: time and record from the session, hints and mistakes of the game. */
+  const result = computed<WinResult | null>(() => {
+    const won = session.result.value
+    const g = game.value
+    if (!won || !g) return null
+    return { ...won, hintsUsed: g.hintsUsed, mistakes: g.mistakes ?? 0 }
   })
-
-  // --- lifecycle ------------------------------------------------------------
-
-  function begin(saveState: SudokuSave): void {
-    saveState.history ??= []
-    game.value = saveState
-    hint.value = null
-    result.value = null
-    notesMode.value = false
-    stopwatch.reset(saveState.elapsedMs)
-    status.value = 'playing'
-    stopwatch.start()
-  }
-
-  /** A new game; with `seed`, that very puzzle (a shared link or the daily, plan 19). */
-  async function startNew(difficulty: Difficulty, newMode: SudokuMode = 'classic', seed?: number): Promise<void> {
-    const token = ++startToken
-    status.value = 'loading'
-    stopwatch.pause()
-    let puzzle: SudokuPuzzle
-    try {
-      puzzle = await (seed === undefined ? poolOf(newMode).take(difficulty) : poolOf(newMode).make(difficulty, seed))
-    } catch {
-      // Last resort: generate on the main thread.
-      const { generatePuzzle } = await import('./logic/generator')
-      puzzle = generatePuzzle(difficulty, seed ?? randomSeed(), { size: sizeOfMode(newMode) })
-    }
-    if (token !== startToken) return
-    started = false
-    const cells = puzzle.givens.length
-    begin({
-      puzzle,
-      values: puzzle.givens.slice(),
-      notes: new Array<number>(cells).fill(0),
-      elapsedMs: 0,
-      hintsUsed: 0,
-      selected: null,
-      history: [],
-    })
-  }
-
-  /** Resumes the stored game of a mode; returns `false` if there is none. */
-  function resume(resumeMode: SudokuMode = 'classic'): boolean {
-    const saved = loadSavedGame(resumeMode)
-    if (!saved) return false
-    startToken++
-    started = true
-    begin(saved)
-    return true
-  }
-
-  function finish(): void {
-    if (!game.value) return
-    stopwatch.pause()
-    const timeMs = Math.round(stopwatch.elapsedMs.value)
-    const variant = statVariant(mode.value, game.value.puzzle.difficulty)
-    const { newBestTime } = recordFinish('sudoku', variant, { timeMs })
-    const daily = originOf('sudoku', game.value.puzzle.seed)?.daily
-    if (daily) recordDaily('sudoku', daily, { value: timeMs, kind: 'time', version: descriptor.seeded?.version ?? 1, seed: game.value.puzzle.seed })
-    saveSlotOf(mode.value).clear()
-    result.value = {
-      timeMs,
-      hintsUsed: game.value.hintsUsed,
-      mistakes: game.value.mistakes ?? 0,
-      newBest: newBestTime,
-    }
-    hint.value = null
-    status.value = 'won'
-  }
 
   function checkWin(): void {
     const g = game.value
-    if (g && g.values.every((digit, cell) => digit === g.puzzle.solution[cell])) finish()
+    if (!g || !g.values.every((digit, cell) => digit === g.puzzle.solution[cell])) return
+    hint.value = null
+    session.win()
   }
 
   // --- undo ----------------------------------------------------------------
@@ -376,13 +308,21 @@ export function useSudokuGame() {
     notesMode,
     hint,
     result,
+    /** Open the result dialog (shortly after the win, see `usePuzzleSession`). */
+    showResult: session.showResult,
     stopwatch,
     digitCounts,
     canUndo,
     checkedWrong,
     check,
-    startNew,
-    resume,
+    /** A new game of the view's grid; with `seed`, that very puzzle. */
+    startNew: (difficulty: Difficulty, seed?: number) => session.startNew(difficulty, seed),
+    /** Resumes the stored game of the view's grid; `false` if there is none. */
+    resume: session.resume,
+    /** Starts or resumes as the route says (call once from the view's setup). */
+    init: session.init,
+    goToMenu: session.goToMenu,
+    goHome: session.goHome,
     select,
     input,
     erase,
@@ -392,6 +332,5 @@ export function useSudokuGame() {
     requestHint,
     applyHint,
     closeHint,
-    persist,
   }
 }

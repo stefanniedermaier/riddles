@@ -20,43 +20,58 @@ import type { GameId } from '@/games/types'
 /**
  * Lobby of a puzzle game with one variant list (difficulties): continue the running game,
  * start a new one (with a confirm when that replaces the running game), best times, rules.
- * The rules content goes into the `rules` slot. Routes: `<game>` and `<game>-play`.
+ * The rules content goes into the `rules` slot, controls above the list (e.g. Sudoku's grid
+ * switch) into `header`. Routes: `<game>` and `<game>-play`.
+ *
+ * The props may change while the lobby is shown (Sudoku: another grid, another save slot).
  */
-const props = defineProps<{
-  game: GameId
-  variants: readonly V[]
-  save: SaveSlot<S>
-  /** Text of the continue button for the stored game. */
-  savedLabel: (saved: S) => string
-  /** Second line of a variant (board size etc.). */
-  variantDetail: (variant: V) => string
-  /** Called once the lobby is shown, e.g. to prefetch puzzles. */
-  warm?: () => void
-}>()
+const props = withDefaults(
+  defineProps<{
+    game: GameId
+    variants: readonly V[]
+    save: SaveSlot<S>
+    /** Text of the continue button for the stored game. */
+    savedLabel: (saved: S) => string
+    /** Second line of a variant (board size etc.); gets the variant's best time. */
+    variantDetail: (variant: V, bestMs: number | undefined) => string
+    /** Show the best time at the end of a variant's row (off if `variantDetail` shows it). */
+    bestMeta?: boolean
+    /** Statistics variant of a list entry, if it differs (Sudoku: `mini-easy`). */
+    statsVariant?: (variant: V) => string
+    /** Extra query of the play route (Sudoku: `?mode=mini`). */
+    playQuery?: Record<string, string>
+    /** The entry marked as a challenge, if not the `?challenge=` value itself. */
+    highlight?: string
+    /** Called once the lobby is shown, e.g. to prefetch puzzles. */
+    warm?: () => void
+  }>(),
+  { bestMeta: true, statsVariant: undefined, playQuery: undefined, highlight: undefined, warm: undefined },
+)
 
-defineSlots<{ rules(): unknown }>()
+defineSlots<{ rules(): unknown; header?(): unknown }>()
 
 const router = useRouter()
 const challenge = useChallengeVariant()
+const highlighted = computed(() => props.highlight ?? challenge.value)
 
-const saved = props.save.load()
+const saved = computed(() => props.save.load())
 
 /** First-time players see the rules first; afterwards they move below the menu. */
-const hasPlayed = saved !== null || Object.values(getStats(props.game)).some((s) => s.started > 0)
+const hasPlayed = saved.value !== null || Object.values(getStats(props.game)).some((s) => s.started > 0)
 
 const accent = `var(--game-${props.game})`
 const name = computed(() => gameName(props.game))
 const rulesTitle = computed(() => t(`${props.game}.rules.title` as 'sudoku.rules.title'))
-const continueLabel = computed(() => (saved ? props.savedLabel(saved) : ''))
+const continueLabel = computed(() => (saved.value ? props.savedLabel(saved.value) : ''))
 
 const items = computed(() =>
   props.variants.map((variant) => {
-    const best = getVariantStats(props.game, variant).bestTimeMs
+    const best = getVariantStats(props.game, props.statsVariant?.(variant) ?? variant).bestTimeMs
     return {
       id: variant,
       label: t(`difficulty.${variant}` as 'difficulty.easy'),
-      detail: props.variantDetail(variant),
-      meta: best !== undefined ? `${t('common.best')} ${formatDuration(best)}` : undefined,
+      detail: props.variantDetail(variant, best),
+      meta: props.bestMeta && best !== undefined ? `${t('common.best')} ${formatDuration(best)}` : undefined,
     }
   }),
 )
@@ -64,17 +79,18 @@ const items = computed(() =>
 const pending = ref<V | null>(null)
 
 function start(variant: V): void {
-  void router.push({ name: `${props.game}-play`, query: { new: variant } })
+  pending.value = null
+  void router.push({ name: `${props.game}-play`, query: { ...props.playQuery, new: variant } })
 }
 
 function onSelect(id: string): void {
   const variant = id as V
-  if (saved) pending.value = variant
+  if (saved.value) pending.value = variant
   else start(variant)
 }
 
 function resume(): void {
-  void router.push({ name: `${props.game}-play` })
+  void router.push({ name: `${props.game}-play`, query: { ...props.playQuery } })
 }
 
 onMounted(() => props.warm?.())
@@ -94,10 +110,12 @@ onMounted(() => props.warm?.())
       <slot name="rules" />
     </RulesCard>
 
+    <slot name="header" />
+
     <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
 
     <h2 class="section-title">{{ t('common.newGame') }}</h2>
-    <ChoiceList :items="items" :highlight="challenge" @select="onSelect" />
+    <ChoiceList :items="items" :highlight="highlighted" @select="onSelect" />
 
     <RulesCard v-if="hasPlayed" class="rules--bottom" :title="rulesTitle" :accent="accent">
       <slot name="rules" />
