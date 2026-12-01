@@ -71,7 +71,7 @@ for (const file of htmlFiles) {
 }
 
 // --- search engine pages (plan 21) ---------------------------------------------------------
-const SITE = 'https://stefanniedermaier.github.io/riddles/'
+const SITE = 'https://riddles.niedermaier.bayern/'
 const attr = (html, pattern) => pattern.exec(html)?.[1]
 const titles = new Map()
 const indexable = new Set()
@@ -161,7 +161,7 @@ else {
 
 // --- size budgets -----------------------------------------------------------------------
 const assets = files.filter((file) => ['.js', '.css'].includes(extname(file)))
-const initialAssets = [...indexHtml.matchAll(/(?:src|href)="\/riddles\/(assets\/[^"]+\.(?:js|css))"/g)]
+const initialAssets = [...indexHtml.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)]
   .map((match) => join(dist, match[1]))
 const sizes = {
   initial: initialAssets.reduce((sum, file) => sum + gzipKb(file), 0),

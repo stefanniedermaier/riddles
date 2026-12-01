@@ -12,7 +12,7 @@ npm run dev
 ```
 
 The dev server listens on all interfaces (`--host`), so you can open
-`http://<your-computer-ip>:5173/riddles/` on a phone in the same network.
+`http://<your-computer-ip>:5173/` on a phone in the same network.
 
 > The service worker is only active in production builds. Browsers register service
 > workers only on `https://` or `localhost`, so to test offline mode use `npm run build &&

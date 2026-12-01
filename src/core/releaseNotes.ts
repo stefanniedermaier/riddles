@@ -20,6 +20,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.19.0',
+    date: '2026-12-01',
+    en: [
+      'New game: Tilt Maze – tilt your phone and roll a steel ball through a wooden maze into the goal. Also with a daily maze.',
+      'Riddles has a new address: riddles.niedermaier.bayern. Shared links and images show it.',
+      'Coming from the old address? Export a backup there (Settings → Backup) and import it here to keep your games and statistics.',
+    ],
+    de: [
+      'Neues Spiel: Tilt Maze – neige dein Handy und roll eine Stahlkugel durch ein Holzlabyrinth ins Ziel. Auch mit Tageslabyrinth.',
+      'Riddles hat eine neue Adresse: riddles.niedermaier.bayern. Geteilte Links und Bilder zeigen sie.',
+      'Von der alten Adresse umgezogen? Exportiere dort ein Backup (Einstellungen → Backup) und importiere es hier, damit Spielstände und Statistik erhalten bleiben.',
+    ],
+  },
+  {
     version: '0.18.3',
     date: '2026-11-30',
     en: [

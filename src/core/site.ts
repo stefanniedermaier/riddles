@@ -2,8 +2,8 @@
  * The public structure of the site: where it lives, the language prefix and the links of
  * older versions.
  *
- * - English pages live under the base path (`/riddles/sudoku/`), German pages under
- *   `/riddles/de/…`. Both run the same app; the page language decides the app language
+ * - English pages live under the base path (`/sudoku/`), German pages under
+ *   `/de/…`. Both run the same app; the page language decides the app language
  *   while the language setting is "system" (see `i18n.ts`), so search engines get German
  *   content on German pages.
  * - Before history routing the app used hash links (`#/sudoku?challenge=…`). Shared links,
@@ -13,9 +13,9 @@
 import type { Locale } from './i18n'
 
 /** Public address of the site (canonical URLs, sitemap, link previews). */
-const SITE_ORIGIN = 'https://stefanniedermaier.github.io'
+const SITE_ORIGIN = 'https://riddles.niedermaier.bayern'
 
-/** Base path of the app (`/riddles/`). */
+/** Base path of the app (`/`). */
 export const BASE = import.meta.env.BASE_URL
 
 /** Path prefix of each language below the base path. */
@@ -27,13 +27,13 @@ export function pageLocaleOf(pathname: string, base = BASE): Locale | null {
   return pathname === de.slice(0, -1) || pathname.startsWith(de) ? 'de' : null
 }
 
-/** Router base for the page at `pathname`: `/riddles/` or `/riddles/de/`. */
+/** Router base for the page at `pathname`: `/` or `/de/`. */
 export function routerBase(pathname: string, base = BASE): string {
   return `${base}${LOCALE_PREFIX[pageLocaleOf(pathname, base) ?? 'en']}`
 }
 
 /**
- * Path of an old hash link (`/riddles/#/sudoku?challenge=easy` → `/riddles/sudoku?challenge=easy`),
+ * Path of an old hash link (`/#/sudoku?challenge=easy` → `/sudoku?challenge=easy`),
  * or `null` when the location has no hash route.
  */
 export function legacyHashTarget(location: Pick<Location, 'pathname' | 'hash'>, base = BASE): string | null {
@@ -48,7 +48,7 @@ export function rewriteLegacyHash(): void {
   if (target !== null) window.history.replaceState(window.history.state, '', target)
 }
 
-/** Absolute URL of a path below the base path in a language (`sudoku/` → `https://…/riddles/de/sudoku/`). */
+/** Absolute URL of a path below the base path in a language (`sudoku/` → `https://…/de/sudoku/`). */
 export function pageUrl(path: string, language: Locale = 'en'): string {
   return `${SITE_ORIGIN}${BASE}${LOCALE_PREFIX[language]}${path}`
 }

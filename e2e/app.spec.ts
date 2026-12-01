@@ -23,7 +23,7 @@ test('home lists all games and opens a game', async ({ page }) => {
   const cards = page.locator('.game-card')
   await expect(cards).toHaveCount(GAMES.length)
   await cards.first().click()
-  await expect(page).toHaveURL(/\/riddles\/sudoku$/)
+  await expect(page).toHaveURL(/\/sudoku$/)
   await expect(page.locator('main')).toBeVisible()
 })
 
@@ -83,10 +83,10 @@ test('settings check for updates and report the latest version', async ({ page }
 test.describe('addresses (plan 21)', () => {
   test('old hash links open the same page under its path', async ({ page }) => {
     await page.goto('./#/crowns?challenge=easy&result=1%3A23&kind=time')
-    await expect(page).toHaveURL(/\/riddles\/stars\?challenge=easy&result=1(%3A|:)23&kind=time$/)
+    await expect(page).toHaveURL(/\/stars\?challenge=easy&result=1(%3A|:)23&kind=time$/)
     await expect(page.locator('h1')).toHaveText('Stars')
     await page.goto('./#/sudoku')
-    await expect(page).toHaveURL(/\/riddles\/sudoku$/)
+    await expect(page).toHaveURL(/\/sudoku$/)
   })
 
   test('German pages show the app in German, with German head and links', async ({ page }) => {
@@ -94,10 +94,10 @@ test.describe('addresses (plan 21)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de')
     await expect(page.getByText('Neues Spiel')).toBeVisible()
     await expect(page).toHaveTitle('Mines – kostenlos online und offline · Riddles')
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/riddles\/de\/mines\/$/)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/de\/mines\/$/)
     await page.goto('./de/')
     await page.locator('.game-card', { hasText: 'Sudoku' }).click()
-    await expect(page).toHaveURL(/\/riddles\/de\/sudoku$/)
+    await expect(page).toHaveURL(/\/de\/sudoku$/)
   })
 
   test('only the texts of the shown language are loaded; switching loads the other one', async ({ page }) => {
@@ -120,14 +120,14 @@ test.describe('addresses (plan 21)', () => {
     await expect(page.locator('h1')).toHaveText('Stars')
     await expect(page.locator('.prerender')).toHaveCount(0)
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og\/en\/crowns\.jpg$/)
-    await expect(page.locator('link[hreflang="de"]')).toHaveAttribute('href', /\/riddles\/de\/stars\/$/)
+    await expect(page.locator('link[hreflang="de"]')).toHaveAttribute('href', /\/de\/stars\/$/)
   })
 
   test('a page reload keeps the page (also play views)', async ({ page }) => {
     await page.goto('./merge/play/small?new=1')
     await expect(page.locator('.merge-board')).toBeVisible()
     await page.reload()
-    await expect(page).toHaveURL(/\/riddles\/(merge\/play\/small|merge)$/)
+    await expect(page).toHaveURL(/\/(merge\/play\/small|merge)$/)
     await page.goto('./stats/')
     await expect(page.locator('h1')).toHaveText('Statistics')
   })
@@ -139,6 +139,6 @@ test('without JavaScript a game page shows its static content', async ({ browser
   await page.goto('./de/sudoku/')
   await expect(page.locator('h1')).toHaveText('Sudoku')
   await expect(page.getByText('So wird gespielt')).toBeVisible()
-  await expect(page.locator('a[hreflang="en"]')).toHaveAttribute('href', '/riddles/sudoku/')
+  await expect(page.locator('a[hreflang="en"]')).toHaveAttribute('href', '/sudoku/')
   await context.close()
 })
