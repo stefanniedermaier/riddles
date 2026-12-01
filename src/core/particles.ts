@@ -4,7 +4,11 @@
  * Particles are plain objects updated with simple physics (velocity, gravity, drag, spin)
  * and drawn every animation frame. The loop only runs while particles are alive, so an
  * idle layer costs nothing. Coordinates are CSS pixels relative to the canvas.
+ *
+ * A frame allocates nothing: dead particles are dropped in place and every particle is
+ * placed with one `setTransform` (no `save` / `restore`).
  */
+import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 
 type ParticleShape = 'drop' | 'spark' | 'star' | 'confetti' | 'ring'
 
@@ -44,6 +48,7 @@ export class ParticleLayer {
   private last = 0
   private width = 0
   private height = 0
+  private dpr = 1
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null
@@ -56,6 +61,7 @@ export class ParticleLayer {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1)
     this.width = rect.width
     this.height = rect.height
+    this.dpr = dpr
     this.canvas.width = Math.max(1, Math.round(rect.width * dpr))
     this.canvas.height = Math.max(1, Math.round(rect.height * dpr))
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -87,6 +93,15 @@ export class ParticleLayer {
     }
   }
 
+  /**
+   * Resizes the canvas if its CSS size no longer matches its resolution (cheap enough to call
+   * before every spawn: one layout read).
+   */
+  fit(): void {
+    const width = this.canvas.getBoundingClientRect().width
+    if (Math.abs(width * Math.min(2, globalThis.devicePixelRatio || 1) - this.canvas.width) > 2) this.resize()
+  }
+
   clear(): void {
     this.particles = []
     this.ctx?.clearRect(0, 0, this.width, this.height)
@@ -104,8 +119,9 @@ export class ParticleLayer {
     const ctx = this.ctx!
     ctx.clearRect(0, 0, this.width, this.height)
 
-    const alive: Particle[] = []
-    for (const p of this.particles) {
+    const particles = this.particles
+    let alive = 0
+    for (const p of particles) {
       p.age += dt
       if (p.age >= p.life) continue
       const drag = Math.pow(p.drag, dt)
@@ -116,10 +132,12 @@ export class ParticleLayer {
       p.rot += p.spin * dt
       p.flip += dt * 9
       this.draw(ctx, p)
-      alive.push(p)
+      particles[alive++] = p
     }
-    this.particles = alive
-    this.frame = alive.length > 0 ? requestAnimationFrame(this.tick) : 0
+    particles.length = alive
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
+    ctx.globalAlpha = 1
+    this.frame = alive > 0 ? requestAnimationFrame(this.tick) : 0
     if (!this.frame) ctx.clearRect(0, 0, this.width, this.height)
   }
 
@@ -127,9 +145,11 @@ export class ParticleLayer {
     const t = p.age / p.life
     // Fade out over the last 40 % of the life.
     ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4
-    ctx.save()
-    ctx.translate(p.x, p.y)
-    ctx.rotate(p.rot)
+    // Translate to the particle and rotate by `rot`, on top of the device pixel ratio.
+    const k = this.dpr
+    const cos = Math.cos(p.rot) * k
+    const sin = Math.sin(p.rot) * k
+    ctx.setTransform(cos, sin, -sin, cos, p.x * k, p.y * k)
     switch (p.shape) {
       case 'drop': {
         const r = p.size * (1 - t * 0.5)
@@ -185,7 +205,40 @@ export class ParticleLayer {
         break
       }
     }
-    ctx.restore()
-    ctx.globalAlpha = 1
+  }
+}
+
+/**
+ * A particle layer on the canvas in `canvas`, created when the component mounts and destroyed
+ * when it unmounts; it follows window resizes. Call `fit` before measuring positions for a
+ * spawn when the canvas box may have changed without a window resize. Before mounting (and
+ * without a canvas) `spawn` does nothing.
+ */
+export function useParticleLayer(canvas: Readonly<Ref<HTMLCanvasElement | null>>) {
+  let layer: ParticleLayer | null = null
+
+  function resize(): void {
+    layer?.resize()
+  }
+
+  onMounted(() => {
+    if (canvas.value) layer = new ParticleLayer(canvas.value)
+    window.addEventListener('resize', resize)
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', resize)
+    layer?.destroy()
+    layer = null
+  })
+
+  return {
+    spawn(list: ParticleInit[]): void {
+      layer?.spawn(list)
+    },
+    resize,
+    fit: () => layer?.fit(),
+    /** Whether the layer exists (mounted, with a canvas). */
+    ready: () => layer !== null,
   }
 }
