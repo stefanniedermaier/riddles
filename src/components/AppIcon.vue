@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * An inline SVG icon from `icons.ts`, decorative (`aria-hidden`); `size` in pixels.
+ */
 import { computed } from 'vue'
 
 import { icons, type IconName, type IconPath } from './icons'

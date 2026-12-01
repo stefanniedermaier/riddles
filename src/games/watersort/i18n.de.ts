@@ -26,7 +26,7 @@ export const de: Messages<typeof en> = {
     toMenu: 'Water-Sort-Menü',
     rules: 'Regeln',
     tubes: 'Gläser',
-    tube: 'Glas {n}',
+    tube: '{n}: Glas',
     empty: 'leer',
     selected: 'aufgenommen',
     layers: 'von unten nach oben: {list}',

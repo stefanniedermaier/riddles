@@ -10,7 +10,8 @@ import AppIcon from './AppIcon.vue'
  * option's own icon (tool groups). A radio group: one tab stop, arrow keys choose.
  */
 const props = defineProps<{
-  options: readonly { value: T; label: string }[]
+  /** `lang`: the option's label is in another language than the page (WCAG 3.1.2). */
+  options: readonly { value: T; label: string; lang?: string }[]
   label?: string
 }>()
 
@@ -37,6 +38,7 @@ function onKey(event: KeyboardEvent): void {
       :class="{ 'segmented__option--active': model === option.value }"
       :aria-checked="model === option.value"
       :tabindex="rovingTabindex(index, selected)"
+      :lang="option.lang"
       @click="model = option.value"
       @keydown="onKey"
     >

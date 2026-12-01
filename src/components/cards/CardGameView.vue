@@ -15,7 +15,6 @@ import { HINT_COST, UNDO_COST, WIN_BONUS, cardSaveKey, replay, timeBonus } from 
 import { formatDuration, formatNumber } from '@/core/format'
 import { gameName, t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
-import { allowAnyOrientation } from '@/core/orientation'
 import { recordDaily } from '@/core/daily'
 import { decodeSeed, moveOrigin, originOf } from '@/core/seeded'
 import { recordFinish, recordStart } from '@/core/stats'
@@ -157,10 +156,7 @@ function later(fn: () => void, ms: number): void {
   timers.add(id)
 }
 
-let restoreOrientation = () => {}
-
 onMounted(() => {
-  restoreOrientation = allowAnyOrientation()
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pagehide', persist)
   window.addEventListener('keydown', onKeydown)
@@ -168,7 +164,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  restoreOrientation()
   areaObserver?.disconnect()
   startToken++
   persist()

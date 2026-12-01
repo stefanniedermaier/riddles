@@ -1,4 +1,5 @@
 import { expect, expectAccessible, test } from './fixtures'
+import { openInApp } from './navigation'
 
 /** URL slugs of the games (Stars' id is `crowns`). */
 const GAMES = ['sudoku', 'stars', 'links', 'nonogram', 'arrows', 'shapes', 'merge', 'blocks', 'snake', 'bubbles', 'caveflyer', 'mines', 'pipes', 'watersort', 'codebreaker', 'solitaire', 'spider', 'freecell', 'tripeaks']
@@ -124,7 +125,11 @@ test.describe('addresses (plan 21)', () => {
   })
 
   test('a page reload keeps the page (also play views)', async ({ page }) => {
+    // A ?new= link loaded from outside opens the lobby (it never replaces a saved game) …
     await page.goto('./merge/play/small?new=1')
+    await expect(page).toHaveURL(/\/riddles\/merge$/)
+    // … within the app it starts the game.
+    await openInApp(page, 'merge/play/small?new=1')
     await expect(page.locator('.merge-board')).toBeVisible()
     await page.reload()
     await expect(page).toHaveURL(/\/(merge\/play\/small|merge)$/)

@@ -24,7 +24,8 @@ export const en = {
     toMenu: 'Water Sort menu',
     rules: 'Rules',
     tubes: 'Tubes',
-    tube: 'Tube {n}',
+    /** Starts with the number shown under the tube (WCAG 2.5.3, label in name). */
+    tube: '{n}: tube',
     empty: 'empty',
     selected: 'picked up',
     layers: 'from bottom to top: {list}',

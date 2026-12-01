@@ -72,6 +72,14 @@ body {
   color: var(--color-accent);
 }
 
+.prerender address {
+  font-style: normal;
+}
+
+.prerender__legal {
+  margin-top: var(--space-6);
+}
+
 #app {
   min-height: 100dvh;
   display: flex;
@@ -302,4 +310,18 @@ main:has(> .game-backdrop) {
 /* Page headings receive focus after a route change (core/routeFocus.ts); no ring there. */
 [data-route-focus]:focus {
   outline: none;
+}
+
+/* Notice shown instead of the app inside another site's frame (src/core/framing.ts). */
+.framed {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.framed a {
+  color: var(--color-accent);
+  font-weight: 600;
 }

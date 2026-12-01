@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * A centred spinner with an optional label, announced politely to screen readers (`role="status"`).
+ */
 defineProps<{ label?: string }>()
 </script>
 

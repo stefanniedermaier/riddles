@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * Renders the queued toasts (`core/toast`) in a polite live region; mounted once in `App.vue`.
+ */
 import { toasts } from '@/core/toast'
 </script>
 

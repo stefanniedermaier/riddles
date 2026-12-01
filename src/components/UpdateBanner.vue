@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * Starts the service-worker update check (`core/update`), shows a toast once the app works offline
+ * and a banner with a reload button when a new version is waiting.
+ */
 import { watch } from 'vue'
 
 import { t } from '@/core/i18n'

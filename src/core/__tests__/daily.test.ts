@@ -101,12 +101,13 @@ describe('the home screen row', () => {
     expect(byStreak(games, '2026-11-30').map((game) => game.id)).toEqual(['mines', 'links', 'sudoku', 'pipes'])
   })
 
-  it('leaves out the games switched off in the settings', () => {
+  it('leaves out the games switched off in the settings', async () => {
     expect(isDailyOnHome('sudoku')).toBe(true)
     setDailyOnHome('sudoku', false)
     setDailyOnHome('sudoku', false)
     expect(isDailyOnHome('sudoku')).toBe(false)
     expect(isDailyOnHome('links')).toBe(true)
+    await Promise.resolve() // persistent refs write in a microtask
     expect(JSON.parse(localStorage.getItem('riddles:daily:home:v1')!)).toEqual(['sudoku'])
     setDailyOnHome('sudoku', true)
     expect(isDailyOnHome('sudoku')).toBe(true)

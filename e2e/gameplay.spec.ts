@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, expectAccessible, test } from './fixtures'
+import { openInApp } from './navigation'
 
 /** The stored game of a puzzle (`riddles:<game>:current:v1`), or null. */
 function savedGame(page: Page, game: string): Promise<unknown> {
@@ -114,7 +115,8 @@ test('Snake: the calm speed moves one step per key, saves, resumes and ends at t
 })
 
 test('Snake: the real-time game starts on input and pauses when the page is hidden', async ({ page }) => {
-  await page.goto('./snake/play/open?new=1')
+  await page.goto('./snake/')
+  await openInApp(page, 'snake/play/open?new=1')
   await expect(page.getByText('Swipe, tap or press an arrow key to start')).toBeVisible()
   await page.keyboard.press('ArrowUp')
   await expect(page.getByText('Swipe, tap or press an arrow key to start')).toBeHidden()
@@ -177,7 +179,8 @@ test('Bubbles: a shot is saved, the run resumes from the lobby, and a level can 
 })
 
 test('Bubbles: the clock starts with the first shot and pauses when the page is hidden', async ({ page }) => {
-  await page.goto('./bubbles/play/time?new=1')
+  await page.goto('./bubbles/')
+  await openInApp(page, 'bubbles/play/time?new=1')
   await expect(page.getByText('The clock starts with your first shot')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByText('The clock starts with your first shot')).toBeHidden()

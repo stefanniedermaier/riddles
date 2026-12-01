@@ -55,6 +55,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
+/** Smallest visible strip of a covered face-up card in a fanned column (px). */
+const MIN_UP_STEP = 24
+
 const gap = computed(() => gapFor(props.columns))
 const cardW = computed(() => cardWidth(props.piles, props.columns, size.value.width, size.value.height))
 const cardH = computed(() => cardW.value * CARD_RATIO)
@@ -98,8 +101,10 @@ const layout = computed(() => {
       const above = pile.slots.slice(0, -1)
       const downs = above.filter((slot) => !isUp(slot)).length
       const ups = above.length - downs
+      // A face-up card shows a strip of at least 24 px (a target size of WCAG 2.5.8), also
+      // with small cards (FreeCell's eight columns on a phone) – as long as the column fits.
       let downStep = h * 0.15
-      let upStep = h * 0.28
+      let upStep = Math.max(h * 0.28, MIN_UP_STEP)
       if (downs * downStep + ups * upStep > room) {
         if (downs) downStep = Math.max(h * 0.05, Math.min(downStep, (room - ups * upStep) / downs))
         if (ups && downs * downStep + ups * upStep > room) upStep = Math.max(h * 0.2, (room - downs * downStep) / ups)
@@ -267,17 +272,43 @@ function slotStyle(box: PileBox): Record<string, string> {
 
 const cursor = ref<{ pile: string; index: number } | null>(null)
 
-/** Positions the keyboard can reach: pickable cards, or the pile itself (index = length). */
-const stops = computed(() =>
-  props.piles.map((pile) => {
+/** A face-down card outside the stock: hidden from screen readers, so never focusable. */
+function isHiddenCard(pile: PileView, index: number): boolean {
+  const slot = pile.slots[index]
+  return slot !== undefined && !isUp(slot) && pile.id !== 's'
+}
+
+interface Stop {
+  pile: string
+  indexes: number[]
+  /** Holds cards that can be picked up (not just the pile itself). */
+  pickable: boolean
+}
+
+/**
+ * Positions the keyboard can reach: the pickable cards of a pile; otherwise its top visible
+ * card, or the empty pile itself (index 0). Piles of face-down cards only (TriPeaks' covered
+ * cards) are skipped: they are hidden from screen readers.
+ */
+const stops = computed<Stop[]>(() =>
+  props.piles.flatMap((pile): Stop[] => {
     const indexes = pile.slots.map((_, i) => i).filter((i) => isUp(pile.slots[i]!) && props.canPick(pile.id, i))
-    return { pile: pile.id, indexes: indexes.length ? indexes : [Math.max(0, pile.slots.length - 1)] }
+    if (indexes.length) return [{ pile: pile.id, indexes, pickable: true }]
+    if (!pile.slots.length) return [{ pile: pile.id, indexes: [0], pickable: false }]
+    const visible = pile.slots.map((_, i) => i).filter((i) => !isHiddenCard(pile, i))
+    return visible.length ? [{ pile: pile.id, indexes: [visible.at(-1)!], pickable: false }] : []
   }),
 )
 
+/** Where the keyboard starts: the first pile with a card to pick up, else the first stop. */
+const defaultCursor = computed(() => {
+  const stop = stops.value.find((s) => s.pickable) ?? stops.value[0]
+  return stop ? { pile: stop.pile, index: stop.indexes.at(-1)! } : null
+})
+
 function isCursor(pile: string, index: number): boolean {
-  const c = cursor.value ?? { pile: props.piles[0]?.id ?? '', index: stops.value[0]?.indexes.at(-1) ?? 0 }
-  return c.pile === pile && c.index === index
+  const c = cursor.value ?? defaultCursor.value
+  return c !== null && c.pile === pile && c.index === index
 }
 
 function focusCursor(): void {
@@ -288,7 +319,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
   const list = stops.value
   if (!list.length) return
-  const current = cursor.value ?? { pile: list[0]!.pile, index: list[0]!.indexes.at(-1)! }
+  const current = cursor.value ?? defaultCursor.value!
   let p = Math.max(0, list.findIndex((s) => s.pile === current.pile))
   let i = list[p]!.indexes.indexOf(current.index)
   if (i < 0) i = list[p]!.indexes.length - 1
@@ -381,7 +412,7 @@ function onFocus(pile: string, index: number): void {
       :style="cardStyle(card)"
       :aria-label="cardInfo.get(card.id)?.label"
       :aria-hidden="!card.up && card.pile !== 's' ? 'true' : undefined"
-      :tabindex="isCursor(card.pile, card.index) ? 0 : -1"
+      :tabindex="isCursor(card.pile, card.index) && (card.up || card.pile === 's') ? 0 : -1"
       :data-cursor="isCursor(card.pile, card.index)"
       :data-pile="card.pile"
       :data-index="card.index"

@@ -47,6 +47,7 @@ export function save(key: string, value: unknown): boolean {
   }
 }
 
+/** Deletes a key; storage failures are ignored. */
 export function remove(key: string): void {
   try {
     backend()?.removeItem(STORAGE_PREFIX + key)
@@ -55,6 +56,7 @@ export function remove(key: string): void {
   }
 }
 
+/** Whether a value is stored under `key` (valid or not). */
 export function has(key: string): boolean {
   try {
     return backend()?.getItem(STORAGE_PREFIX + key) != null
@@ -75,13 +77,45 @@ export function listKeys(): string[] {
   return keys.sort()
 }
 
-/** Removes every key that belongs to this app. */
+/** Removes every key that belongs to this app (pending persistent-ref writes are dropped). */
 export function clearAll(): void {
+  dirty.clear()
   for (const key of listKeys()) remove(key)
   persistentRefs.clear()
 }
 
 const persistentRefs = new Map<string, Ref<unknown>>()
+
+/** Persistent refs changed since the last write, written together in a microtask. */
+const dirty = new Map<string, Ref<unknown>>()
+let flushQueued = false
+
+/**
+ * Writes all pending persistent-ref changes now. Runs automatically after the current task,
+ * when the page is hidden or unloaded, and before an export or import.
+ */
+export function flushPersistentRefs(): void {
+  flushQueued = false
+  const entries = [...dirty]
+  dirty.clear()
+  for (const [key, state] of entries) save(key, state.value)
+}
+
+function markDirty(key: string, state: Ref<unknown>): void {
+  dirty.set(key, state)
+  if (flushQueued) return
+  flushQueued = true
+  queueMicrotask(() => {
+    if (flushQueued) flushPersistentRefs()
+  })
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushPersistentRefs)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPersistentRefs()
+  })
+}
 
 export interface PersistentRefOptions<T> {
   /** Validates / migrates raw stored data; return `undefined` to fall back to the default. */
@@ -89,8 +123,9 @@ export interface PersistentRefOptions<T> {
 }
 
 /**
- * A Vue ref that is loaded from storage once and written back on every (deep) change.
- * Refs are shared per key, so all components see the same reactive value.
+ * A Vue ref that is loaded from storage once and written back after (deep) changes.
+ * Changes made in the same task are batched into one write (a microtask later, or earlier
+ * via `flushPersistentRefs`). Refs are shared per key, so all components see the same value.
  */
 export function usePersistentRef<T>(
   key: string,
@@ -101,7 +136,8 @@ export function usePersistentRef<T>(
   if (existing) return existing as Ref<T>
 
   const state = ref(load(key, fallback, options.parse)) as Ref<T>
-  watch(state, (value) => save(key, value), { deep: true, flush: 'sync' })
+  // `sync` only marks the key; the (possibly large) value is serialised once per batch.
+  watch(state, () => markDirty(key, state as Ref<unknown>), { deep: true, flush: 'sync' })
   persistentRefs.set(key, state)
   return state
 }
@@ -117,9 +153,21 @@ export interface ExportFile {
   data: Record<string, unknown>
 }
 
+/**
+ * Why a backup could not be read or restored. `message` is a code: `not-json`, `wrong-format`,
+ * `too-large` or `storage-failed` (the data did not fit; the previous data was restored).
+ */
 export class ImportError extends Error {}
 
+/** Largest backup file accepted (characters / bytes); real backups are a few kilobytes. */
+export const MAX_IMPORT_SIZE = 5 * 1024 * 1024
+
+/** Keys a backup may contain (the app's own keys look like `sudoku:current:v1`). */
+const SAFE_KEY = /^[a-zA-Z0-9:._-]{1,80}$/
+
+/** A snapshot of all app data (pending writes included), to be saved as a backup file. */
 export function exportData(version: string): ExportFile {
+  flushPersistentRefs()
   const data: Record<string, unknown> = {}
   for (const key of listKeys()) {
     data[key] = load<unknown>(key, null)
@@ -127,8 +175,15 @@ export function exportData(version: string): ExportFile {
   return { app: 'riddles', format: 1, version, exportedAt: new Date().toISOString(), data }
 }
 
-/** Parses and validates the text of an export file. Throws `ImportError` when invalid. */
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * Parses and validates the text of an export file. Throws `ImportError` when it is too large,
+ * not JSON, not a Riddles backup or contains keys the app would never write.
+ */
 export function parseExport(text: string): ExportFile {
+  if (text.length > MAX_IMPORT_SIZE) throw new ImportError('too-large')
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -136,24 +191,43 @@ export function parseExport(text: string): ExportFile {
     throw new ImportError('not-json')
   }
   if (
-    typeof raw !== 'object' ||
-    raw === null ||
-    (raw as ExportFile).app !== 'riddles' ||
-    (raw as ExportFile).format !== 1 ||
-    typeof (raw as ExportFile).data !== 'object' ||
-    (raw as ExportFile).data === null
+    !isPlainObject(raw) ||
+    raw.app !== 'riddles' ||
+    raw.format !== 1 ||
+    !isPlainObject(raw.data) ||
+    !Object.keys(raw.data).every((key) => SAFE_KEY.test(key))
   ) {
     throw new ImportError('wrong-format')
   }
-  return raw as ExportFile
+  return raw as unknown as ExportFile
 }
 
-/** Replaces all app data with the content of an export file. Reload the app afterwards. */
+/**
+ * Replaces all app data with the content of an export file. All or nothing: if any value
+ * cannot be stored (quota), the previous data is restored and `ImportError('storage-failed')`
+ * is thrown. Reload the app afterwards.
+ */
 export function importData(file: ExportFile): void {
-  clearAll()
-  for (const [key, value] of Object.entries(file.data)) {
-    save(key, value)
+  flushPersistentRefs()
+  const store = backend()
+  if (!store) throw new ImportError('storage-failed')
+  const snapshot = new Map<string, string>()
+  for (const key of listKeys()) {
+    const text = store.getItem(STORAGE_PREFIX + key)
+    if (text !== null) snapshot.set(key, text)
   }
+  clearAll()
+  const ok = Object.entries(file.data).every(([key, value]) => SAFE_KEY.test(key) && save(key, value))
+  if (ok) return
+  clearAll()
+  for (const [key, text] of snapshot) {
+    try {
+      store.setItem(STORAGE_PREFIX + key, text)
+    } catch {
+      // Restoring what fitted before cannot normally fail; nothing more can be done here.
+    }
+  }
+  throw new ImportError('storage-failed')
 }
 
 /**

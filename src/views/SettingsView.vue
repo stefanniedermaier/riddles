@@ -14,7 +14,16 @@ import { useDragScroll } from '@/core/dragScroll'
 import { formatDate } from '@/core/format'
 import { t } from '@/core/i18n'
 import { settings } from '@/core/settings'
-import { clearAll, exportData, importData, parseExport, type ExportFile } from '@/core/storage'
+import {
+  ImportError,
+  MAX_IMPORT_SIZE,
+  clearAll,
+  exportData,
+  importData,
+  parseExport,
+  requestPersistentStorage,
+  type ExportFile,
+} from '@/core/storage'
 import { showToast } from '@/core/toast'
 import { applyUpdate, checkForUpdate, updateAvailable } from '@/core/update'
 import { markSeen, showAllNotes } from '@/core/whatsNew'
@@ -47,8 +56,9 @@ async function updateApp(): Promise<void> {
 
 const localeOptions = computed(() => [
   { value: 'system', label: t('settings.languageSystem') },
-  { value: 'en', label: 'English' },
-  { value: 'de', label: 'Deutsch' },
+  // Each language in its own name, marked up as that language for screen readers.
+  { value: 'en', label: 'English', lang: 'en' },
+  { value: 'de', label: 'Deutsch', lang: 'de' },
 ])
 const themeOptions = computed(() => [
   { value: 'system', label: t('settings.themeSystem') },
@@ -115,6 +125,8 @@ onMounted(revealSelectedGame)
 // --- Export ---------------------------------------------------------------
 
 async function exportBackup(): Promise<void> {
+  // The player cares about their data: ask the browser not to evict it (no prompt at startup).
+  void requestPersistentStorage()
   const file = exportData(version)
   const name = `riddles-backup-${file.exportedAt.slice(0, 10)}.json`
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
@@ -152,6 +164,10 @@ async function onFileChosen(event: Event): Promise<void> {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+  if (file.size > MAX_IMPORT_SIZE) {
+    showToast(t('settings.importFailed'))
+    return
+  }
   try {
     pendingImport.value = parseExport(await file.text())
   } catch {
@@ -161,7 +177,13 @@ async function onFileChosen(event: Event): Promise<void> {
 
 function confirmImport(): void {
   if (!pendingImport.value) return
-  importData(pendingImport.value)
+  try {
+    importData(pendingImport.value)
+  } catch (error) {
+    pendingImport.value = null
+    showToast(t(error instanceof ImportError && error.message === 'storage-failed' ? 'settings.importNoSpace' : 'settings.importFailed'))
+    return
+  }
   // The backup carries the version it was made with; its release notes are not news.
   markSeen()
   window.location.reload()

@@ -79,3 +79,27 @@ describe('activity and averages', () => {
     expect(stats.scoredRuns).toBe(2)
   })
 })
+
+describe('stored statistics', () => {
+  it('drops invalid games, variants and optional fields', async () => {
+    const { parseStatsStore } = await import('../stats')
+    expect(parseStatsStore([])).toBeUndefined()
+    expect(parseStatsStore('x')).toBeUndefined()
+    expect(
+      parseStatsStore({
+        sudoku: 'x',
+        crowns: {
+          easy: { started: 2, finished: 1, totalTimeMs: 5000, bestTimeMs: 5000, lastPlayedAt: '2026-11-01T10:00:00Z' },
+          hard: { started: -1, finished: 0, totalTimeMs: 0 },
+          medium: 'x',
+          expert: { started: 1, finished: 0, totalTimeMs: 0, bestTimeMs: 'fast', bestScore: Infinity, lastPlayedAt: 'never' },
+        },
+      }),
+    ).toEqual({
+      crowns: {
+        easy: { started: 2, finished: 1, totalTimeMs: 5000, bestTimeMs: 5000, lastPlayedAt: '2026-11-01T10:00:00Z' },
+        expert: { started: 1, finished: 0, totalTimeMs: 0 },
+      },
+    })
+  })
+})

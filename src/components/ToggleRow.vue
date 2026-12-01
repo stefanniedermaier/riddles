@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * A settings row: label (and optional description) with a switch; the whole row toggles `v-model`.
+ */
 import { useId } from 'vue'
 
 import SwitchControl from './SwitchControl.vue'

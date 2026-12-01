@@ -25,6 +25,7 @@ export function dateKey(now: Date = new Date()): string {
 /** Today's key; tests replace the clock with `setDailyClock`. */
 let clock: () => Date = () => new Date()
 
+/** Today's local date key (`YYYY-MM-DD`), from the replaceable clock. */
 export const today = (): string => dateKey(clock())
 
 /** For tests: a fixed clock (or back to the real one with no argument). */
@@ -176,6 +177,7 @@ const dailyHiddenOnHome = usePersistentRef<GameId[]>('daily:home:v1', [], {
       : undefined,
 })
 
+/** Whether the game's daily is listed in the home screen's row (reactive; default: yes). */
 export function isDailyOnHome(game: GameId): boolean {
   return !dailyHiddenOnHome.value.includes(game)
 }
