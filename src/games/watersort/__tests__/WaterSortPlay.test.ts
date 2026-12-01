@@ -56,6 +56,8 @@ describe('WaterSortPlay', () => {
     const { wrapper, router, tap, button } = await start()
     expect(router.currentRoute.value.query.new).toBeUndefined()
     expect(wrapper.findAll('.tube')).toHaveLength(6)
+    // The accessible name starts with the number shown under the tube (label in name).
+    expect(wrapper.find('[data-tube="4"]').attributes('aria-label')).toMatch(/^5: tube, empty/)
     expect(saved()).toBeNull()
     await tap(0)
     expect(wrapper.find('[data-tube="0"]').classes()).toContain('tube--selected')
