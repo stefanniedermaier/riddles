@@ -1,6 +1,6 @@
 # 27 – Tilt Maze
 
-**Status:** proposed – open questions at the end (*Decisions*), not implemented yet.
+**Status:** decided (see *Decisions*), first version implemented (see *Notes on the implementation*).
 Docs to add: `docs/games/tiltmaze.md`.
 
 The tilt-maze genre: a ball lies in a maze seen from above. The player **tilts the phone**
@@ -72,12 +72,12 @@ affect it, and no `Permissions-Policy` header blocks it (GitHub Pages sends none
 
 ## 2. Difficulties and maze generator
 
-| Difficulty | Maze (cols × rows, portrait) | Holes                 | Checkpoints | Notes                          |
-| ---------- | ---------------------------- | --------------------- | ----------- | ------------------------------ |
-| Easy       | 5 × 7                        | none                  | –           | wide corridors, slow ball      |
-| Medium     | 7 × 10                       | few, off the main path | 1          |                                |
-| Hard       | 9 × 13                       | more, some next to the path | 2     |                                |
-| Expert     | 11 × 16                      | many, also on the path with a way around | 3 | narrower corridors |
+| Difficulty | Maze (cols × rows, landscape) | Holes                 | Checkpoints | Notes                          |
+| ---------- | ----------------------------- | --------------------- | ----------- | ------------------------------ |
+| Easy       | 8 × 5                         | none                  | –           | wide corridors                 |
+| Medium     | 11 × 7                        | 5, off the main path  | 1           |                                |
+| Hard       | 14 × 9                        | 10, 2 on the path with a way around | 2 |                          |
+| Expert     | 17 × 11                       | 16, 4 on the path with a way around | 3 | smaller ball             |
 
 - **Perfect maze** (exactly one path between any two cells) by the recursive backtracker on
   a seeded RNG (`core/rng.ts`), then a few walls are removed (Hard, Expert: 5–10 %) to create
@@ -211,8 +211,7 @@ calibrate() // current attitude becomes "flat"
 
 - **Lobby** (`/tiltmaze/`): four difficulties with best times, daily maze, *Continue*,
   how-to, control hint ("Tilt your phone" or "Drag on the field").
-- **Play:** board centred, fits width and height (portrait and landscape; in landscape the
-  maze is generated transposed so it fills the screen – part of the seed variant). HUD: time,
+- **Play:** board centred, fits width and height; always landscape (see *Decisions* 6). HUD: time,
   falls, pause. Before the first movement: "Tilt to roll".
 - **Result:** time, falls, best, *New maze*, share link (seed), daily streak.
 - **Theme proposal** (to decide): a wooden box with a steel ball – warm wood floor, darker
@@ -283,17 +282,39 @@ calibrate() // current attitude becomes "flat"
 phone delivers no events; use a local HTTPS certificate (e.g. `@vitejs/plugin-basic-ssl` as a
 dev dependency) or a deployed preview for device tests.
 
-## Decisions (open)
+## Decisions
 
-1. **Name:** proposal "Tilt Maze" in both languages (neutral, descriptive, like "Cave Flyer").
-   Alternatives: "Roll Maze", German "Kugellabyrinth". A look into TMview / DPMA before the
-   release is still advised (not a legal check).
-2. **Theme:** wooden box with steel ball (proposal) – or marble on stone, glass marble in a
-   garden, ball of light in a crystal maze.
-3. **Modes:** only the four difficulties + daily maze to begin with; ideas for later: levels
-   with hand-tuned elements (moving walls, slopes, switches), time attack, a "zen" maze
-   without holes.
-4. **Holes from Medium on** or only from Hard on?
-5. **Haptics** on wall hits (Android only) – plan 01 lists vibration as not in scope for v1;
-   keep it out or add a setting?
-6. **Landscape:** transposed maze (proposal) or always portrait maze with letterboxing.
+1. **Name:** "Tilt Maze" in both languages (neutral, descriptive, like "Cave Flyer"). A look
+   into TMview / DPMA before the release is still advised (not a legal check).
+2. **Theme:** wooden box with a steel ball.
+3. **Modes:** the four difficulties + daily maze; levels, time attack and a zen maze are ideas.
+4. **Holes from Medium on.**
+5. **Haptics:** a short vibration on hard wall hits and falls, **switchable off in the game's
+   settings** (on by default; only where `navigator.vibrate` exists, i.e. not on iOS).
+6. **Always landscape:** the maze is always wider than tall. Where the screen is portrait
+   (rotation lock, browser tab, iOS) the board is drawn turned by 90° – the player turns the
+   phone to the left (top of the phone to the left, like `landscape-primary`) – and the tilt is
+   mapped through that turn as well (`content angle = screen angle + 90°`). The app asks for a
+   landscape lock while the game is open (best effort, installed Android app) and goes back to
+   portrait when leaving. §7's "transposed maze in landscape" is replaced by this.
+
+## Notes on the implementation
+
+- **Sensor maths:** instead of using `beta` / `gamma` directly (they jump where `gamma` passes
+  ±90°), `core/tilt.ts` turns them into the direction of gravity in the device frame and
+  measures the tilt against the calibrated direction by the smallest rotation between the
+  two (Rodrigues). So the sensitivity is the same however steeply the phone is held.
+- **Axis mapping:** `screenTilt(device, screenAngle, contentAngle)` = rotation by
+  −(screen angle + content angle). A portrait screen with the board turned by 90° behaves
+  exactly like a screen turned to the left (`landscape-primary`); both are tested. The signs
+  of `screen.orientation.angle` on iOS still need a check on a real iPhone (manual device
+  check in §11).
+- **Holes:** in cell centres; a hole blocks its cell, so "on the path with a way around"
+  means the shortest way changes. Holes never touch each other, the start or the goal.
+- **Loop:** Cave Flyer's fixed-step loop moved to `core/useFixedLoop.ts` and is shared.
+- **Tuning:** with `ACCEL` 9, `FRICTION` 0.45, `V_MAX` 6.5 the steering bot needs about 9 s
+  (Easy), 13 s (Medium), 16 s (Hard) and 20 s (Expert) and never falls – people will be slower
+  and fall now and then.
+- **Not done yet:** the debug page for tuning on a real phone (§12 step 1), HTTPS for the dev
+  server (`@vitejs/plugin-basic-ssl`) – device tests run on a deployed preview instead.
+

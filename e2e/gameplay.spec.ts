@@ -190,3 +190,55 @@ test('Bubbles: the clock starts with the first shot and pauses when the page is 
   await page.waitForTimeout(1200)
   expect(await page.locator('.hud__value').nth(1).textContent()).toBe(clock)
 })
+
+test('Tilt Maze: the arrow keys roll the ball; the game is saved and resumes from the lobby', async ({ page }) => {
+  await page.goto('./tiltmaze/play?new=easy&seed=e2e')
+  await expect(page.locator('.field-note')).toBeVisible()
+  await page.keyboard.down('ArrowRight')
+  await page.keyboard.down('ArrowDown')
+  await expect(page.locator('.field-note')).toBeHidden()
+  await page.waitForTimeout(800)
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.up('ArrowDown')
+  await page.keyboard.press('p')
+  await expect(page.getByText(/^Paused/)).toBeVisible()
+  const saved = (await savedGame(page, 'tiltmaze')) as { run: { started: boolean; ticks: number } } | null
+  expect(saved?.run.started).toBe(true)
+  expect(saved?.run.ticks).toBeGreaterThan(20)
+  await page.goto('./tiltmaze/')
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await expect(page).toHaveURL(/\/tiltmaze\/play$/)
+  await expect(page.getByText(/^Paused/)).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('Tilt Maze: tilting the phone rolls the ball (synthetic sensor events)', async ({ page }, testInfo) => {
+  // Tilt is the automatic control on touch devices only.
+  test.skip(testInfo.project.name !== 'mobile', 'touch devices only')
+  await page.addInitScript(() => {
+    // Like iOS: the sensor needs permission, given here.
+    Object.assign(DeviceOrientationEvent, { requestPermission: () => Promise.resolve('granted') })
+  })
+  await page.goto('./tiltmaze/play?new=easy&seed=e2e')
+  await expect(page.getByText(/hold it comfortably and tap/)).toBeVisible()
+  const send = (beta: number, gamma: number) =>
+    page.evaluate(([b, g]) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta: b, gamma: g })), [beta, gamma])
+  await page.locator('.maze-field__board').tap()
+  await send(30, 0)
+  await expect(page.locator('.field-note')).toBeHidden()
+  // Tilt in all four directions in turn: the ball leaves its corner on the open side.
+  for (const [beta, gamma] of [
+    [30, 20],
+    [30, -20],
+    [50, 0],
+    [10, 0],
+  ] as const) {
+    for (let i = 0; i < 12; i++) {
+      await send(beta, gamma)
+      await page.waitForTimeout(25)
+    }
+  }
+  await page.keyboard.press('p')
+  const saved = (await savedGame(page, 'tiltmaze')) as { run: { started: boolean } } | null
+  expect(saved?.run.started).toBe(true)
+})

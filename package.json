@@ -2,7 +2,7 @@
   "name": "riddles",
   "version": "0.18.3",
   "private": true,
-  "description": "Free puzzle games as an installable, offline Progressive Web App: Sudoku, Nonograms, Solitaire, Minesweeper and 15 more – no ads, no account, no tracking.",
+  "description": "Free puzzle games as an installable, offline Progressive Web App: Sudoku, Nonograms, Solitaire, Minesweeper and 16 more – no ads, no account, no tracking.",
   "license": "MIT",
   "type": "module",
   "repository": {

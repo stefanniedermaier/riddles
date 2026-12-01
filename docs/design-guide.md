@@ -98,7 +98,7 @@ Every lobby uses the same building blocks, in this order:
 
 1. `GameBackdrop` (via `LobbyHero`) – page background in the game colour with a motif:
    grid (Sudoku, Nonogram, Blocks, Merge), dots (Stars, Links, Code Breaker), stripes
-   (Arrows), scales (Snake), fireflies (Cave Flyer), meadow (Mines), pipe runs (Pipes), bubbles (Water Sort), green felt (card
+   (Arrows), scales (Snake), fireflies (Cave Flyer), maze walls (Tilt Maze), meadow (Mines), pipe runs (Pipes), bubbles (Water Sort), green felt (card
    games). Shapes uses its garden scene instead (`tint=false` + `GardenBackdrop`).
 2. `LobbyHero` – banner in the game colour: logo on a white tile, name, tagline, a few
    faded copies of the logo. **No animation.**

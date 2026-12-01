@@ -22,6 +22,7 @@ import { en as solitaire } from '@/games/solitaire/i18n'
 import { en as spider } from '@/games/spider/i18n'
 import { en as sudoku } from '@/games/sudoku/i18n'
 import { en as tripeaks } from '@/games/tripeaks/i18n'
+import { en as tiltmaze } from '@/games/tiltmaze/i18n'
 import { en as watersort } from '@/games/watersort/i18n'
 
 export default {
@@ -43,6 +44,7 @@ export default {
   solitaire,
   spider,
   sudoku,
+  tiltmaze,
   tripeaks,
   watersort,
 }

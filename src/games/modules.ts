@@ -15,6 +15,7 @@ import snake from './snake/module'
 import solitaire from './solitaire/module'
 import spider from './spider/module'
 import sudoku from './sudoku/module'
+import tiltmaze from './tiltmaze/module'
 import tripeaks from './tripeaks/module'
 import watersort from './watersort/module'
 
@@ -22,6 +23,6 @@ import watersort from './watersort/module'
  * All games in their default display order – the only list of games in the app.
  * Adding a game means adding its module here (see docs/architecture.md).
  */
-export const gameModules = [sudoku, crowns, links, nonogram, arrows, shapes, merge, blocks, snake, bubbles, caveflyer, mines, pipes, watersort, codebreaker, solitaire, spider, freecell, tripeaks] as const
+export const gameModules = [sudoku, crowns, links, nonogram, arrows, shapes, merge, blocks, snake, bubbles, caveflyer, tiltmaze, mines, pipes, watersort, codebreaker, solitaire, spider, freecell, tripeaks] as const
 
 export type GameId = (typeof gameModules)[number]['id']

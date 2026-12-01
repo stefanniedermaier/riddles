@@ -122,8 +122,8 @@ Lobby ──"Hard"──▶ Play view ──pool.take('hard')──▶ cached pu
 
 ## Shared puzzles and the daily puzzle (plan 19)
 
-Games whose puzzle follows from a seed – the logic puzzles, the card games and Cave Flyer –
-declare `seeded` in their descriptor: the **generator version**, the variant of the daily
+Games whose puzzle follows from a seed – the logic puzzles, the card games, Cave Flyer and
+Tilt Maze – declare `seeded` in their descriptor: the **generator version**, the variant of the daily
 puzzle and the play route of a given puzzle.
 
 - **Links:** after a win, the share button sends a challenge link into the lobby with the
@@ -177,6 +177,7 @@ incompatible format change instead of crashing the app.
 | `blocks:current:v1`          | Running Blocks game                         |
 | `snake:current:<mode>:v1`    | Running Snake game per mode; `snake:records:v1` = speed of the best score, settings: `snake:settings` |
 | `caveflyer:current:<mode>:v3` | Running Cave Flyer flight (saved on every pause); `caveflyer:records:v1` = speed of the best score, settings: `caveflyer:settings` |
+| `tiltmaze:current:v1`        | Running Tilt Maze game: the ball's run (the maze follows from its seed) and the clock, saved on every pause; settings: `tiltmaze:settings` |
 | `bubbles:current:<mode>:v1` | Running Bubbles game per mode; `bubbles:progress:v1` = next level and stars, `bubbles:records:v1` = speed of the best time score, settings: `bubbles:settings` |
 | `mines:current:v1`           | Running Mines game (pool: `mines:pool:v1`, settings: `mines:settings`) |
 | `pipes:current:v1`           | Running Pipes game                          |
