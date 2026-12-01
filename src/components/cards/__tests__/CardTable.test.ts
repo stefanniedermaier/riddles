@@ -72,4 +72,26 @@ describe('CardTable', () => {
     expect(wrapper.emitted('tap')).toEqual([['t1', 0]])
     wrapper.unmount()
   })
+
+  it('starts the keyboard on the first pickable face-up card; hidden cards are never focusable', () => {
+    settings.value.locale = 'en'
+    // TriPeaks-like: the first piles hold covered (face-down) cards only.
+    const peaks: PileView[] = [
+      { id: 'p0', x: 0, y: 0, slots: [faceDown(1), faceDown(2)], fan: 'none', label: 'Peak 1' },
+      { id: 'p1', x: 1, y: 0, slots: [faceDown(3), 9], fan: 'none', label: 'Peak 2' },
+      { id: 'w', x: 2, y: 0, slots: [30], fan: 'none', label: 'Waste' },
+    ]
+    const wrapper = mount(CardTable, {
+      props: { piles: peaks, deck, columns: 3, canPick: (pile: string) => pile === 'p1' },
+      attachTo: document.body,
+    })
+    const tabbable = wrapper.findAll('[tabindex="0"]')
+    expect(tabbable).toHaveLength(1)
+    expect(tabbable[0]!.attributes('data-pile')).toBe('p1')
+    expect(tabbable[0]!.attributes('data-index')).toBe('1')
+    for (const hidden of wrapper.findAll('[aria-hidden="true"]')) {
+      if (hidden.element.tagName === 'BUTTON') expect(hidden.attributes('tabindex')).toBe('-1')
+    }
+    wrapper.unmount()
+  })
 })
