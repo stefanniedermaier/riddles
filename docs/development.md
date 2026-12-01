@@ -29,6 +29,7 @@ The dev server listens on all interfaces (`--host`), so you can open
 | `npm run lint`       | ESLint with type information (`npm run lint:fix` to fix)  |
 | `npm run type-check` | `vue-tsc --build` for app, tests and config files         |
 | `npm run build`      | Type-check + production build to `dist/`, including the prerendered search engine pages and the sitemap |
+| `npm run build-only` | The same build without the type-check (`vite build` + `scripts/prerender.ts`) |
 | `npm run preview`    | Serve `dist/` (with service worker)                       |
 | `npm run icons`      | Regenerate icons from `public/logo.svg`                   |
 | `npm run og-images`  | Render the link preview images to `public/og/` (Playwright; `CHROMIUM_PATH` picks another Chromium) |
@@ -36,6 +37,13 @@ The dev server listens on all interfaces (`--host`), so you can open
 | `npm run audit:ci`   | Registry signatures + vulnerability audit (as in CI)      |
 | `npm run knip`       | Unused files, dependencies and exports (fails CI)         |
 | `npm run check:dist` | Build output: CSP, no source maps/`eval`, PWA files, size budgets |
+| `npm run release:check` | Tag, `package.json`/lockfile version, `CHANGELOG.md` section and `src/core/releaseNotes.ts` entry agree (`scripts/check-release.mjs`; see [deployment](deployment.md#release-checklist)) |
+
+Other scripts: `scripts/seo.ts` builds the head and static body of every public page from the
+app's catalogues, `scripts/prerender.ts` writes them, `404.html` and `sitemap.xml` after the
+Vite build (see [architecture](architecture.md#addresses-and-search-engines));
+`scripts/github/configure-repo.sh` applies the GitHub repository settings and rulesets
+(GitHub CLI with admin rights, see [security](security.md)).
 
 ## Dependencies
 
@@ -60,6 +68,23 @@ The dev server listens on all interfaces (`--host`), so you can open
 - Run a subset: `npx vitest run src/games/sudoku`.
 - Generators take a seed – when a puzzle misbehaves, note its `seed` (stored in the save
   game) and reproduce it in a test.
+
+## Debugging
+
+- **Reproduce a puzzle:** every seeded puzzle can be opened directly with
+  `/<slug>/play?new=<variant>&seed=<base 36>` (`playProps` in `src/games/routes.ts`),
+  e.g. from a share link (*Play this puzzle* in the lobby) or from the `seed` in a save game
+  (decimal in storage – `seed.toString(36)` gives the link form). Card games store seed,
+  variant and moves, so a reported game replays exactly.
+- **Inspect stored data:** DevTools → *Application* → *Local Storage*: every key starts with
+  `riddles:` (table in [architecture](architecture.md#state--persistence)). Deleting a key
+  resets just that part; *Settings → Your data* exports everything as one JSON file.
+- **Service worker and offline:** only in production builds – `npm run build-only && npm run
+  preview` (on `localhost`). The dev server registers none, so caches cannot hide changes
+  there; to test an update prompt, build again and reload the preview, or clear it in DevTools
+  → *Application* → *Service workers*.
+- **Vue components:** no devtools plugin is bundled; the Vue Devtools browser extension works
+  with `npm run dev`.
 
 ## Conventions
 
@@ -113,7 +138,15 @@ loader to `catalogueLoaders` (`src/i18n/index.ts`), extend `Locale` and `detectL
    in the descriptor's `migrate()` (run once at start-up, must be idempotent).
 6. Test the play view with a fixed puzzle (`vi.spyOn(<game>Pool, 'take')` or the card game's
    `deal`), not with live generation; no fixed sleeps – wait for a state (`vi.waitFor`).
-7. Document it in `docs/games/<id>.md`.
+7. If the puzzle follows from a seed, declare `seeded: { version: 1, daily: '<variant>', play:
+   seededPlay('<id>') }` in the descriptor (`seededPlay` from `src/games/routes.ts`; a custom
+   `play` where the route needs more, as in Sudoku or Cave Flyer). This enables share links to
+   the same puzzle, the daily puzzle and its toggle in the game's settings
+   (`GameSettingsPanel.vue`). Add the game to the golden tests in
+   `src/games/__tests__/seeded.golden.test.ts`; whenever a later change alters the puzzles of a
+   seed, bump `seeded.version` and the test's expected version together – see
+   [shared puzzles](architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+8. Document it in `docs/games/<id>.md`.
 
 ## Icons
 

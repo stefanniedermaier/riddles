@@ -396,6 +396,12 @@ function drawStalagmite(f: Frame, points: readonly [Corner, Corner, Corner]): vo
   ctx.stroke()
 }
 
+/** Scratch arrays of `drawWeb` (screen positions of a web's corners). */
+const webX: number[] = []
+const webY: number[] = []
+/** The rings of a web's spiral, as fractions of the way from the hub to the edge. */
+const SPIRAL = [0.22, 0.4, 0.58, 0.76, 0.92]
+
 /**
  * A spider web: an orb web with spokes from the hub and a sagging spiral, held by one to three
  * thin threads to the walls. The web itself is deadly – a pale halo behind it and a bright
@@ -406,7 +412,14 @@ export function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void
   const sway = view.motion ? Math.sin(view.time * 1.1 + web.hub.x) * 0.025 * u : 0
   const hx = toX(web.hub.x) + sway
   const hy = toY(web.hub.y)
-  const pts = web.points.map((p) => ({ x: toX(p.x) + sway, y: toY(p.y) }))
+  // The web's corners on screen, in arrays reused from frame to frame.
+  const n = web.points.length
+  const px = webX
+  const py = webY
+  for (let i = 0; i < n; i++) {
+    px[i] = toX(web.points[i]!.x) + sway
+    py[i] = toY(web.points[i]!.y)
+  }
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   // Threads to the walls.
@@ -420,7 +433,10 @@ export function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void
   ctx.stroke()
   // The web's area: halo and a faint veil.
   const outline = new Path2D()
-  pts.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)))
+  for (let i = 0; i < n; i++) {
+    if (i === 0) outline.moveTo(px[i]!, py[i]!)
+    else outline.lineTo(px[i]!, py[i]!)
+  }
   outline.closePath()
   ctx.strokeStyle = f.pal.hazardHalo
   ctx.lineWidth = 0.3 * u
@@ -429,23 +445,27 @@ export function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void
   ctx.fill(outline)
   // Spokes (to the corners and to the middle of each edge) and the sagging spiral.
   const silk = new Path2D()
-  pts.forEach((p, i) => {
-    const q = pts[(i + 1) % pts.length]!
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
     silk.moveTo(hx, hy)
-    silk.lineTo(p.x, p.y)
+    silk.lineTo(px[i]!, py[i]!)
     silk.moveTo(hx, hy)
-    silk.lineTo((p.x + q.x) / 2, (p.y + q.y) / 2)
-  })
-  for (const k of [0.22, 0.4, 0.58, 0.76, 0.92]) {
-    const ring = pts.map((p) => ({ x: hx + (p.x - hx) * k, y: hy + (p.y - hy) * k }))
-    ring.forEach((p, i) => {
-      const q = ring[(i + 1) % ring.length]!
-      const mx = (p.x + q.x) / 2
-      const my = (p.y + q.y) / 2
-      if (i === 0) silk.moveTo(p.x, p.y)
+    silk.lineTo((px[i]! + px[j]!) / 2, (py[i]! + py[j]!) / 2)
+  }
+  for (const k of SPIRAL) {
+    // A ring of the spiral: the corners pulled towards the hub by `k`.
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      const ax = hx + (px[i]! - hx) * k
+      const ay = hy + (py[i]! - hy) * k
+      const bx = hx + (px[j]! - hx) * k
+      const by = hy + (py[j]! - hy) * k
+      const mx = (ax + bx) / 2
+      const my = (ay + by) / 2
+      if (i === 0) silk.moveTo(ax, ay)
       // Each strand sags a little towards the hub.
-      silk.quadraticCurveTo(mx + (hx - mx) * 0.14, my + (hy - my) * 0.14, q.x, q.y)
-    })
+      silk.quadraticCurveTo(mx + (hx - mx) * 0.14, my + (hy - my) * 0.14, bx, by)
+    }
   }
   ctx.strokeStyle = C.web
   ctx.lineWidth = Math.max(1, 0.026 * u)
@@ -460,14 +480,14 @@ export function drawWeb(f: Frame, web: Extract<Obstacle, { kind: 'web' }>): void
   f.hazards.push(outline)
   // Dew drops along the spiral.
   ctx.fillStyle = C.dew
-  pts.forEach((p, i) => {
+  for (let i = 0; i < n; i++) {
     const k = 0.4 + ((i * 3) % 5) * 0.12
     const twinkle = view.motion ? 0.45 + 0.55 * Math.abs(Math.sin(view.time * 2.5 + i * 1.9)) : 0.9
     ctx.globalAlpha = twinkle
     ctx.beginPath()
-    ctx.arc(hx + (p.x - hx) * k, hy + (p.y - hy) * k, Math.max(1, 0.035 * u), 0, TAU)
+    ctx.arc(hx + (px[i]! - hx) * k, hy + (py[i]! - hy) * k, Math.max(1, 0.035 * u), 0, TAU)
     ctx.fill()
-  })
+  }
   ctx.globalAlpha = 1
 }
 

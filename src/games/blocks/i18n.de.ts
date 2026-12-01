@@ -12,7 +12,6 @@ export const de: Messages<typeof en> = {
     classic: 'Klassisch',
   },
   lobby: {
-    howToTitle: 'So geht’s',
     howTo:
       'Ziehe eines der drei Teile aufs Feld – oder tippe ein Teil und dann ein Feld an. Jede volle Reihe und Spalte verschwindet. Teile lassen sich nicht drehen.',
     howToScore:
@@ -35,16 +34,12 @@ export const de: Messages<typeof en> = {
     keyboardHint: 'Tasten: 1–3 wählen ein Teil, Pfeile bewegen, Enter legt.',
   },
   pause: {
-    title: 'Pause',
-    newGame: 'Neues Spiel',
     confirmNew: 'Dieses Spiel beenden und ein neues starten?',
-    quit: 'Zurück zum Menü',
   },
   result: {
     gameOver: 'Kein Platz mehr',
     lines: 'Linien abgeräumt',
     moves: 'Teile gelegt',
-    playAgain: 'Nochmal spielen',
     menu: 'Menü',
   },
 }

@@ -7,7 +7,6 @@ export const en = {
     about: 'Water sort puzzle: pour coloured water from tube to tube until each holds one colour. 4 to 12 colours, always solvable, unlimited undo.',
   },
   sizeLabel: '{colors} colours',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Sort the water: in the end every tube is full with one colour or empty.',
@@ -22,9 +21,9 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Start this level again from the beginning?',
     toMenu: 'Water Sort menu',
-    rules: 'Rules',
     tubes: 'Tubes',
-    tube: 'Tube {n}',
+    /** Starts with the number shown under the tube (WCAG 2.5.3, label in name). */
+    tube: '{n}: tube',
     empty: 'empty',
     selected: 'picked up',
     layers: 'from bottom to top: {list}',

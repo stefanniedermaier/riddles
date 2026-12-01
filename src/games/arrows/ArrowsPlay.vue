@@ -62,7 +62,7 @@ const arrowsLeft = computed(() =>
 /** "Easy · 6×6" – shown in the HUD (the app bar is too narrow for it on phones). */
 const levelLabel = computed(() =>
   puzzle.value
-    ? t('arrows.variantLabel', {
+    ? t('common.variantLabel', {
         difficulty: t(`difficulty.${puzzle.value.difficulty}`),
         size: t('arrows.sizeLabel', { size: puzzle.value.size }),
       })
@@ -176,7 +176,7 @@ session.init()
     :title="t('arrows.name')"
     back-to="/arrows"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('arrows.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('arrows.rules.title')"
   >
     <ArrowsRules />

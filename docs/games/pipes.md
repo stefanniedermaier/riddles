@@ -51,6 +51,18 @@ then gets a random rotation; at least half of the tiles must look different from
 and the start must not be solved. Deterministic per seed, takes well under a millisecond – no
 worker or pool.
 
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Pipes*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Pipes has no
+options of its own – its settings panel only holds this toggle. Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+
 ## Storage
 
 | Key                | Content                                                          |

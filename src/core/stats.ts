@@ -1,9 +1,12 @@
 /**
- * Local statistics per game and variant (difficulty or mode).
- * Persisted under `riddles:stats:v1`.
+ * Local statistics per game and variant (difficulty or mode), persisted under
+ * `riddles:stats:v1`, and the days on which anything was played (`riddles:activity:v1`, for
+ * "days played" and day streaks). Stored data is validated field by field when loaded; invalid
+ * entries are dropped instead of breaking the statistics.
  */
 import type { GameId } from '@/games/types'
-import { usePersistentRef } from './storage'
+import { isNonNegativeInt } from './guards'
+import { requestPersistentStorage, usePersistentRef } from './storage'
 
 export interface VariantStats {
   /** Games started. */
@@ -25,9 +28,42 @@ export interface VariantStats {
 
 type StatsStore = Record<string, Record<string, VariantStats>>
 
-const store = usePersistentRef<StatsStore>('stats:v1', {}, {
-  parse: (raw) => (typeof raw === 'object' && raw !== null ? (raw as StatsStore) : undefined),
-})
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isAmount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+/** A stored variant entry, or `undefined` if its required fields are invalid (optional ones are dropped). */
+function parseVariantStats(raw: unknown): VariantStats | undefined {
+  if (!isRecord(raw) || !isNonNegativeInt(raw.started) || !isNonNegativeInt(raw.finished) || !isAmount(raw.totalTimeMs)) {
+    return undefined
+  }
+  const stats: VariantStats = { started: raw.started, finished: raw.finished, totalTimeMs: raw.totalTimeMs }
+  if (isAmount(raw.bestTimeMs)) stats.bestTimeMs = raw.bestTimeMs
+  if (typeof raw.bestScore === 'number' && Number.isFinite(raw.bestScore)) stats.bestScore = raw.bestScore
+  if (typeof raw.totalScore === 'number' && Number.isFinite(raw.totalScore)) stats.totalScore = raw.totalScore
+  if (isNonNegativeInt(raw.scoredRuns)) stats.scoredRuns = raw.scoredRuns
+  if (typeof raw.lastPlayedAt === 'string' && !Number.isNaN(Date.parse(raw.lastPlayedAt))) stats.lastPlayedAt = raw.lastPlayedAt
+  return stats
+}
+
+/** The stored statistics with every invalid game or variant entry dropped. */
+export function parseStatsStore(raw: unknown): StatsStore | undefined {
+  if (!isRecord(raw)) return undefined
+  const result: StatsStore = {}
+  for (const [game, variants] of Object.entries(raw)) {
+    if (!isRecord(variants)) continue
+    const valid: Record<string, VariantStats> = {}
+    for (const [variant, entry] of Object.entries(variants)) {
+      const stats = parseVariantStats(entry)
+      if (stats) valid[variant] = stats
+    }
+    result[game] = valid
+  }
+  return result
+}
+
+const store = usePersistentRef<StatsStore>('stats:v1', {}, { parse: parseStatsStore })
 
 function emptyStats(): VariantStats {
   return { started: 0, finished: 0, totalTimeMs: 0 }
@@ -39,7 +75,7 @@ function entry(gameId: GameId, variant: string): VariantStats {
 }
 
 // ---------------------------------------------------------------------------
-// Activity: the days on which anything was played (for "days played" and day streaks).
+// Activity (`activity:v1`): the days on which anything was played (for "days played" and day streaks).
 
 /** Local calendar day as `YYYY-MM-DD`. */
 export function dayKey(date: Date = new Date()): string {
@@ -90,12 +126,26 @@ export function summarizeActivity(days: readonly string[], today: string = dayKe
   return { activeDays: sorted.length, currentStreak: current, bestStreak: best }
 }
 
+/** Days played and day streaks of all games together. */
 export function getActivity(): ActivitySummary {
   return summarizeActivity(activity.value)
 }
 
 // ---------------------------------------------------------------------------
 
+let keepAsked = false
+
+/**
+ * After a finished game there is something worth keeping: ask the browser once per session
+ * not to evict our data (never at start-up, where Firefox would prompt without context).
+ */
+function askToKeepData(): void {
+  if (keepAsked) return
+  keepAsked = true
+  void requestPersistentStorage()
+}
+
+/** Counts a started game of a variant and marks today as played. */
 export function recordStart(gameId: GameId, variant: string): void {
   const stats = entry(gameId, variant)
   stats.started += 1
@@ -108,11 +158,17 @@ export interface FinishResult {
   newBestScore: boolean
 }
 
+/**
+ * Counts a finished game (solved puzzle or completed run) and marks today as played. Adds
+ * `timeMs` / `score` to the sums for the averages and keeps the best of each. The result says
+ * whether a previous best was beaten (the very first result is never a "new best").
+ */
 export function recordFinish(
   gameId: GameId,
   variant: string,
   result: { timeMs?: number; score?: number },
 ): FinishResult {
+  askToKeepData()
   const stats = entry(gameId, variant)
   stats.finished += 1
   stats.lastPlayedAt = new Date().toISOString()
@@ -144,10 +200,15 @@ export function getStats(gameId: GameId): Record<string, VariantStats> {
   return store.value[gameId] ?? {}
 }
 
+/** The stats of one variant (read-only use); a fresh all-zero entry if it was never played. */
 export function getVariantStats(gameId: GameId, variant: string): VariantStats {
   return store.value[gameId]?.[variant] ?? emptyStats()
 }
 
+/**
+ * Deletes the statistics of one game, or with no argument of all games together with the
+ * activity days. Daily results and saved games are kept.
+ */
 export function resetStats(gameId?: string): void {
   if (gameId) {
     delete store.value[gameId]

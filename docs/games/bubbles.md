@@ -23,7 +23,8 @@ each won level and the level to play next (`bubbles:progress:v1`). Levels give n
 
 ### Speeds (time mode)
 
-A setting (lobby and *Settings → Bubbles*); a run keeps the speed it was started with.
+A setting (*Settings → Game settings → Bubbles*, or the settings button in the game's menu); a
+run keeps the speed it was started with.
 
 | Speed  | Ceiling drop at the start → fastest |
 | ------ | ----------------------------------- |
@@ -137,7 +138,8 @@ src/games/bubbles/
   index.ts             descriptor (modes, score statistics, settings panel)
   routes.ts            /bubbles (lobby) and /bubbles/play/:variant
   logic/               grid, trace, engine, levels, bot, types
-  useCeilingClock.ts   frame clock of the time mode
+  useCeilingClock.ts   frame clock of the time mode (core/frameLoop.ts; the clock is not
+                       reactive – the HUD updates on full seconds and row pushes)
   BubblesBoard.vue     holo field, turret, aiming, flight, pops, falls, particles
   BubbleArt.vue        one orb (colour + glyph, asteroid, nova mine, prism orb)
   BubbleDefs.vue       shared gradients of the orbs

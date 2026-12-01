@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, expectAccessible, test } from './fixtures'
+import { openInApp } from './navigation'
 
 /** The stored game of a puzzle (`riddles:<game>:current:v1`), or null. */
 function savedGame(page: Page, game: string, version = 1): Promise<unknown> {
@@ -114,7 +115,8 @@ test('Snake: the calm speed moves one step per key, saves, resumes and ends at t
 })
 
 test('Snake: the real-time game starts on input and pauses when the page is hidden', async ({ page }) => {
-  await page.goto('./snake/play/open?new=1')
+  await page.goto('./snake/')
+  await openInApp(page, 'snake/play/open?new=1')
   await expect(page.getByText('Swipe, tap or press an arrow key to start')).toBeVisible()
   await page.keyboard.press('ArrowUp')
   await expect(page.getByText('Swipe, tap or press an arrow key to start')).toBeHidden()
@@ -177,7 +179,8 @@ test('Bubbles: a shot is saved, the run resumes from the lobby, and a level can 
 })
 
 test('Bubbles: the clock starts with the first shot and pauses when the page is hidden', async ({ page }) => {
-  await page.goto('./bubbles/play/time?new=1')
+  await page.goto('./bubbles/')
+  await openInApp(page, 'bubbles/play/time?new=1')
   await expect(page.getByText('The clock starts with your first shot')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByText('The clock starts with your first shot')).toBeHidden()
@@ -192,7 +195,8 @@ test('Bubbles: the clock starts with the first shot and pauses when the page is 
 })
 
 test('Tilt Maze: the arrow keys roll the ball; the game is saved and resumes from the lobby', async ({ page }) => {
-  await page.goto('./tiltmaze/play?new=easy&seed=e2e')
+  await page.goto('./tiltmaze/')
+  await openInApp(page, 'tiltmaze/play?new=easy&seed=e2e')
   await expect(page.locator('.field-note')).toBeVisible()
   await page.keyboard.down('ArrowRight')
   await page.keyboard.down('ArrowDown')
@@ -219,7 +223,8 @@ test('Tilt Maze: tilting the phone rolls the ball (synthetic sensor events)', as
     // Like iOS: the sensor needs permission, given here.
     Object.assign(DeviceOrientationEvent, { requestPermission: () => Promise.resolve('granted') })
   })
-  await page.goto('./tiltmaze/play?new=easy&seed=e2e')
+  await page.goto('./tiltmaze/')
+  await openInApp(page, 'tiltmaze/play?new=easy&seed=e2e')
   await expect(page.getByText(/upright and comfortably and tap/)).toBeVisible()
   const send = (beta: number, gamma: number) =>
     page.evaluate(([b, g]) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta: b, gamma: g })), [beta, gamma])

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
+import { gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
-import { createTouchGuard } from '@/core/touchGuard'
+import { useGridStroke } from '@/core/useGridPointer'
 import type { LineRef } from './logic/lines'
 import { CROSSED, FILLED, type CellMark } from './logic/types'
+
+/** Smallest cell size in CSS px (WCAG 2.5.8 target size). */
+const MIN_CELL_PX = 24
 
 const props = defineProps<{
   width: number
@@ -34,7 +38,6 @@ const emit = defineEmits<{
 
 const wrap = ref<HTMLElement | null>(null)
 const board = ref<HTMLElement | null>(null)
-const total = computed(() => props.width * props.height)
 
 // --- Sizing: fit grid + clues into the available area --------------------------------------
 
@@ -62,7 +65,8 @@ const layout = computed(() => {
         56,
       ),
     )
-    cell = Math.max(cell, 12)
+    // Cells stay tappable (WCAG 2.5.8); a board too big for the screen scrolls instead.
+    cell = Math.max(cell, MIN_CELL_PX)
   }
   return { cell, font, rowClueW, colClueH }
 })
@@ -117,106 +121,60 @@ const hintCol = computed(() => (props.hintLine?.kind === 'col' ? props.hintLine.
 
 // --- Pointer input ------------------------------------------------------------------------
 
-let pointerId: number | null = null
-let lastCell = -1
-
-/** Cell under the pointer: browser hit testing, geometric fallback without the border. */
-function cellAt(event: PointerEvent): number {
-  const el = board.value
-  if (!el) return -1
-  const hit =
-    typeof document.elementFromPoint === 'function'
-      ? document.elementFromPoint(event.clientX, event.clientY)
-      : null
-  const cellEl = hit?.closest<HTMLElement>('[data-cell]')
-  if (cellEl && el.contains(cellEl)) return Number(cellEl.dataset.cell)
-
-  const rect = el.getBoundingClientRect()
-  const width = el.clientWidth || rect.width
-  const height = el.clientHeight || rect.height
-  const x = event.clientX - rect.left - el.clientLeft
-  const y = event.clientY - rect.top - el.clientTop
-  if (x < 0 || y < 0 || x >= width || y >= height) return -1
-  return Math.floor((y / height) * props.height) * props.width + Math.floor((x / width) * props.width)
-}
-
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    // A second finger: end the stroke the first one is painting.
-    if (pointerId !== null) {
-      pointerId = null
-      lastCell = -1
-      emit('end')
-    }
-    return
-  }
-  if (props.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
-  const cell = cellAt(event)
-  if (cell < 0) return
-  try {
-    board.value?.setPointerCapture(event.pointerId)
-  } catch {
-    // Not supported (e.g. synthetic events) – painting still works inside the board.
-  }
-  pointerId = event.pointerId
-  lastCell = cell
-  cursor.value = cell
-  emit('start', cell)
-}
-
-function onPointerMove(event: PointerEvent): void {
-  if (pointerId === null || event.pointerId !== pointerId) return
-  const cell = cellAt(event)
-  if (cell < 0 || cell === lastCell) return
-  lastCell = cell
-  emit('move', cell)
-}
-
-function finish(event: PointerEvent): void {
-  touches.up(event)
-  if (pointerId === null || event.pointerId !== pointerId) return
-  pointerId = null
-  lastCell = -1
-  emit('end')
-}
+const pointer = useGridStroke({
+  board,
+  columns: () => props.width,
+  rows: () => props.height,
+  disabled: () => props.disabled,
+  onStart: (cell) => {
+    cursor.value = cell
+    emit('start', cell)
+  },
+  onMove: (cell) => emit('move', cell),
+  onEnd: () => emit('end'),
+})
 
 // --- Keyboard -----------------------------------------------------------------------------
 
+/** Prefix for cell ids (the focused grid points screen readers to the cursor cell). */
+const idPrefix = useId()
 const cursor = ref<number | null>(null)
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
   const current = cursor.value ?? 0
-  let r = Math.floor(current / props.width)
-  let c = current % props.width
-  switch (event.key) {
-    case 'ArrowUp':
-      r = Math.max(0, r - 1)
-      break
-    case 'ArrowDown':
-      r = Math.min(props.height - 1, r + 1)
-      break
-    case 'ArrowLeft':
-      c = Math.max(0, c - 1)
-      break
-    case 'ArrowRight':
-      c = Math.min(props.width - 1, c + 1)
-      break
-    case ' ':
-    case 'Enter':
-      event.preventDefault()
-      cursor.value = current
-      emit('start', current)
-      emit('end')
-      return
-    default:
-      return
+  if ((event.key === 'Enter' || event.key === ' ') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault()
+    cursor.value = current
+    emit('start', current)
+    emit('end')
+    return
   }
+  const next = gridCursorTarget(event, current, props.width, props.height)
+  if (next === null) return
   event.preventDefault()
-  cursor.value = r * props.width + c
+  cursor.value = next
+}
+
+const clueText = (clue: readonly number[] | undefined): string =>
+  clue?.length ? clue.join(' ') : t('nonogram.play.clueEmpty')
+
+/** Screen reader text of a cell: position, mark, mistake and the clues of its lines. */
+function cellLabel(cell: number): string {
+  const row = Math.floor(cell / props.width)
+  const col = cell % props.width
+  const mark = props.cells[cell]
+  const parts = [
+    t('nonogram.play.cell', { row: row + 1, col: col + 1 }),
+    mark === FILLED
+      ? t('nonogram.play.cellFilled')
+      : mark === CROSSED
+        ? t('nonogram.play.cellCrossed')
+        : t('nonogram.play.cellEmpty'),
+  ]
+  if (props.wrong?.has(cell)) parts.push(t('nonogram.play.cellWrong'))
+  parts.push(t('nonogram.play.cellClues', { row: clueText(props.rowClues[row]), col: clueText(props.colClues[col]) }))
+  return parts.join(', ')
 }
 </script>
 
@@ -273,25 +231,36 @@ function onKeydown(event: KeyboardEvent): void {
         role="grid"
         tabindex="0"
         :aria-label="t('nonogram.play.board', { width, height })"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="finish"
-        @pointercancel="finish"
-        @lostpointercapture="finish"
+        :aria-activedescendant="cursor !== null ? `${idPrefix}-${cursor}` : undefined"
+        @pointerdown="pointer.onPointerDown"
+        @pointermove="pointer.onPointerMove"
+        @pointerup="pointer.onPointerUp"
+        @pointercancel="pointer.onPointerCancel"
+        @lostpointercapture="pointer.onPointerCancel"
         @keydown="onKeydown"
+        @focus="cursor === null && (cursor = 0)"
         @contextmenu.prevent
       >
-        <div
-          v-for="cell in total"
-          :key="cell - 1"
-          class="cell"
-          role="gridcell"
-          :data-cell="cell - 1"
-          :class="cellClasses(cell - 1)"
-        >
-          <svg v-if="cells[cell - 1] === CROSSED" class="cell__cross" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
-          </svg>
+        <div v-for="row in height" :key="row" class="row" role="row">
+          <div
+            v-for="col in width"
+            :id="`${idPrefix}-${(row - 1) * width + col - 1}`"
+            :key="col"
+            class="cell"
+            role="gridcell"
+            :data-cell="(row - 1) * width + col - 1"
+            :class="cellClasses((row - 1) * width + col - 1)"
+            :aria-label="cellLabel((row - 1) * width + col - 1)"
+          >
+            <svg
+              v-if="cells[(row - 1) * width + col - 1] === CROSSED"
+              class="cell__cross"
+              viewBox="0 0 10 10"
+              aria-hidden="true"
+            >
+              <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -301,12 +270,11 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .nonogram-wrap {
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  /* A board above the minimum cell size scrolls inside its area, never the page. */
+  overflow: auto;
 }
 
 .nonogram {
@@ -314,6 +282,8 @@ function onKeydown(event: KeyboardEvent): void {
   --guide-line: color-mix(in srgb, var(--color-border-strong) 55%, transparent);
   --fill: var(--game-nonogram);
 
+  /* Centred while it fits; scrollable from its start edge when it does not. */
+  margin: auto;
   display: grid;
   grid-template-columns: var(--row-clue-w) calc(var(--cell) * var(--w) + 6px);
   grid-template-rows: var(--col-clue-h) calc(var(--cell) * var(--h) + 6px);
@@ -390,6 +360,10 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: default;
 }
 
+.row {
+  display: contents;
+}
+
 .cell {
   position: relative;
   min-width: 0;
@@ -454,8 +428,19 @@ function onKeydown(event: KeyboardEvent): void {
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
-.board:focus-visible .cell--cursor {
-  box-shadow: inset 0 0 0 2px var(--color-text);
+/*
+ * Keyboard cursor: a dark and a light ring, so one of them stands out on every cell state
+ * (empty, filled, crossed, wrong, hint) in both themes (WCAG 1.4.11, 2.4.7).
+ */
+.board:focus-visible .cell--cursor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-shadow:
+    inset 0 0 0 2px #111,
+    inset 0 0 0 4px #fff;
+  pointer-events: none;
 }
 
 .nonogram--solved .cell__cross {

@@ -12,9 +12,8 @@ export const en = {
     large: 'Large · 5×5',
   },
   lobby: {
-    howToTitle: 'How to play',
     howTo:
-      'Swipe (or use the arrow keys) to slide all tiles. Two equal tiles that meet merge into their sum. After every move a new tile appears. Reach the target tile – and keep going until no move is left.',
+      'Swipe, use the direction buttons or the arrow keys to slide all tiles. Two equal tiles that meet merge into their sum. After every move a new tile appears. Reach the target tile – and keep going until no move is left.',
     target: 'Reach {target}',
     continue: 'Continue · {score} points',
     best: 'Best {score}',
@@ -22,15 +21,17 @@ export const en = {
   },
   play: {
     board: 'Merge board',
-    swipeHint: 'Swipe or use the arrow keys',
-    tile: '{value}',
+    swipeHint: 'Swipe, use the buttons or the arrow keys',
+    cell: 'Row {row}, column {col}: {value}',
+    empty: 'empty',
+    /** After every move (screen readers): the rows and the score. */
+    row: 'Row {n}: {cells}.',
+    summary: '{rows} Score {score}.',
+    noMove: 'No tile can move that way.',
     best: 'Best',
     target: 'Target',
   },
   pause: {
-    title: 'Paused',
-    newGame: 'New game',
-    quit: 'Back to menu',
     confirmNew: 'Start a new game? The current score is recorded.',
   },
   target: {
@@ -44,7 +45,6 @@ export const en = {
     highestTile: 'Top tile',
     moves: 'Moves',
     newRecordTile: 'New top tile!',
-    playAgain: 'Play again',
     menu: 'Merge menu',
   },
 }

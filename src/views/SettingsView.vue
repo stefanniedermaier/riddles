@@ -7,21 +7,30 @@ import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import GameArt from '@/components/GameArt.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import DailyHomeList from '@/components/DailyHomeList.vue'
 import GameOrderList from '@/components/GameOrderList.vue'
+import GameSettingsPanel from '@/components/GameSettingsPanel.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useDragScroll } from '@/core/dragScroll'
 import { formatDate } from '@/core/format'
 import { t } from '@/core/i18n'
 import { settings } from '@/core/settings'
-import { clearAll, exportData, importData, parseExport, type ExportFile } from '@/core/storage'
+import {
+  ImportError,
+  MAX_IMPORT_SIZE,
+  clearAll,
+  exportData,
+  importData,
+  parseExport,
+  requestPersistentStorage,
+  type ExportFile,
+} from '@/core/storage'
 import { showToast } from '@/core/toast'
 import { applyUpdate, checkForUpdate, updateAvailable } from '@/core/update'
 import { markSeen, showAllNotes } from '@/core/whatsNew'
 import { repoUrl } from '@/core/legal'
 import { onRovingKey, rovingTabindex } from '@/core/rovingFocus'
 import { visibleGames } from '@/games/layout'
-import { settingsPanelOf } from '@/games/settingsPanels'
+import { hasSettings } from '@/games/settingsPanels'
 import type { GameId } from '@/games/types'
 
 const version = __APP_VERSION__
@@ -47,8 +56,9 @@ async function updateApp(): Promise<void> {
 
 const localeOptions = computed(() => [
   { value: 'system', label: t('settings.languageSystem') },
-  { value: 'en', label: 'English' },
-  { value: 'de', label: 'Deutsch' },
+  // Each language in its own name, marked up as that language for screen readers.
+  { value: 'en', label: 'English', lang: 'en' },
+  { value: 'de', label: 'Deutsch', lang: 'de' },
 ])
 const themeOptions = computed(() => [
   { value: 'system', label: t('settings.themeSystem') },
@@ -61,18 +71,13 @@ const motionOptions = computed(() => [
   { value: 'reduced', label: t('settings.motionReduced') },
 ])
 
-/** Shown games with a daily puzzle (Settings → Daily puzzles). */
-const hasDailies = computed(() => visibleGames.value.some((game) => game.seeded))
-
 // --- Game settings: pick a game, then change its options -------------------
 
 const route = useRoute()
 
-/** Shown games that have options, in the player's order. */
+/** Shown games that have options (their own or the daily puzzle), in the player's order. */
 const configurableGames = computed(() =>
-  visibleGames.value
-    .map((game) => ({ id: game.id, panel: settingsPanelOf(game.id) }))
-    .filter((game) => game.panel !== null),
+  visibleGames.value.filter((game) => hasSettings(game.id)).map((game) => ({ id: game.id })),
 )
 
 const selectedGame = ref<GameId | null>(null)
@@ -85,9 +90,6 @@ function onTabKey(event: KeyboardEvent): void {
   const game = target === null ? undefined : configurableGames.value[target]
   if (game) selectedGame.value = game.id
 }
-const selectedPanel = computed(
-  () => configurableGames.value.find((game) => game.id === selectedGame.value)?.panel ?? null,
-)
 
 // Preselect the game from `?game=<id>` (deep link), otherwise the first one.
 watch(
@@ -123,6 +125,8 @@ onMounted(revealSelectedGame)
 // --- Export ---------------------------------------------------------------
 
 async function exportBackup(): Promise<void> {
+  // The player cares about their data: ask the browser not to evict it (no prompt at startup).
+  void requestPersistentStorage()
   const file = exportData(version)
   const name = `riddles-backup-${file.exportedAt.slice(0, 10)}.json`
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
@@ -160,6 +164,10 @@ async function onFileChosen(event: Event): Promise<void> {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+  if (file.size > MAX_IMPORT_SIZE) {
+    showToast(t('settings.importFailed'))
+    return
+  }
   try {
     pendingImport.value = parseExport(await file.text())
   } catch {
@@ -169,7 +177,13 @@ async function onFileChosen(event: Event): Promise<void> {
 
 function confirmImport(): void {
   if (!pendingImport.value) return
-  importData(pendingImport.value)
+  try {
+    importData(pendingImport.value)
+  } catch (error) {
+    pendingImport.value = null
+    showToast(t(error instanceof ImportError && error.message === 'storage-failed' ? 'settings.importNoSpace' : 'settings.importFailed'))
+    return
+  }
   // The backup carries the version it was made with; its release notes are not news.
   markSeen()
   window.location.reload()
@@ -218,13 +232,6 @@ function resetAll(): void {
       <GameOrderList />
     </section>
 
-    <template v-if="hasDailies">
-      <h2 class="section-title">{{ t('settings.dailyHome') }}</h2>
-      <section class="card">
-        <DailyHomeList />
-      </section>
-    </template>
-
     <template v-if="configurableGames.length">
       <h2 class="section-title">{{ t('settings.gameSettings') }}</h2>
       <section class="card">
@@ -254,7 +261,7 @@ function resetAll(): void {
           class="game-settings__panel"
           :aria-labelledby="selectedGame ? `game-tab-${selectedGame}` : undefined"
         >
-          <component :is="selectedPanel" v-if="selectedPanel" :key="selectedGame ?? ''" />
+          <GameSettingsPanel v-if="selectedGame" :key="selectedGame" :game="selectedGame" />
         </div>
       </section>
     </template>

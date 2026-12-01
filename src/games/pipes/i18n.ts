@@ -7,7 +7,6 @@ export const en = {
     about: 'Pipe puzzle: turn the tiles until the water from the source reaches every pipe with no open ends. Expert mode with three sources.',
   },
   sizeLabel: '{width}×{height}',
-  variantLabel: '{difficulty} · {size}',
   sources: '{n} sources',
   rules: {
     title: 'How to play',
@@ -24,7 +23,6 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Start this puzzle again from the beginning?',
     toMenu: 'Pipes menu',
-    rules: 'Rules',
     board: 'Pipes board, {width} columns by {height} rows',
     cell: 'row {row}, column {col}',
     source: 'source',

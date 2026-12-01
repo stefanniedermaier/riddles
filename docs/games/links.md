@@ -35,7 +35,8 @@ when it changes a different colour than the previous drag. Solving with exactly 
 colour and without hints is **perfect**. The result dialog shows time, moves, hints and offers
 *New game*, *Links menu* and *Home*.
 
-Settings → Links → **Letters on dots** shows a letter (A–L) on every dot, so colours can be
+The setting **Letters on dots** (*Settings → Game settings → Links*, or the settings button in
+the game's menu) shows a letter (A–L) on every dot, so colours can be
 told apart without colour vision. The 12-colour palette (`palette.ts`) has light and dark
 variants of the same colour families, chosen for a minimum pairwise CIEDE2000 distance of
 22.8 (light) / 20.7 (dark) and at least 3:1 contrast to the board; the most distinct colours
@@ -92,6 +93,17 @@ Pure functions for strokes (`beginStroke`, `extendStroke`, `strokePaths`), state
 (`isConnected`, `coveredCells`, `isSolved`), hints (`hintColor`, `applyHint`) and move counting
 (`countMove`). During a drag, other colours' lines are derived from their state at drag start
 and cut at the first cell the new line uses – that is why cut lines come back when pulled back.
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Links*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage
 

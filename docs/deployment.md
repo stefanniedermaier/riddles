@@ -60,7 +60,7 @@ tag vX.Y.Z:    release-check ──┐
    ```bash
    npm version X.Y.Z --no-git-tag-version   # updates package.json + package-lock.json
    # edit CHANGELOG.md, then
-   npm run release:check                    # tag/version/changelog consistency
+   npm run release:check                    # tag/version/changelog/release notes consistency
    ```
 
 2. Merge the PR (all checks green).
@@ -108,16 +108,26 @@ Run the same checks locally with `npm run check:deps` and `npm run audit:ci`.
 > they require GitHub Advanced Security (Code Security); otherwise remove these jobs from
 > `needs` of `deploy`.
 
-## Base path
+## Domain and base path
 
-The site is served at the root of its own subdomain, `riddles.niedermaier.bayern`
-(*Settings → Pages → Custom domain*, DNS: `CNAME riddles → stefanniedermaier.github.io.`,
-*Enforce HTTPS* on). Deployed via GitHub Actions, so no `CNAME` file is needed in the build.
-GitHub redirects the old address `stefanniedermaier.github.io/riddles/…` to it.
+The app runs at the root of its own domain, <https://riddles.niedermaier.bayern/>
+(`base: '/'` in `vite.config.ts`, manifest `id: '/'`, relative `start_url` and `scope`).
+The domain is set as the *custom domain* of GitHub Pages (repository settings → Pages, with
+*Enforce HTTPS*); its DNS has a `CNAME` record `riddles` → `stefanniedermaier.github.io`.
+The site is deployed via GitHub Actions, so no `CNAME` file is needed in the build.
+GitHub redirects the former address `https://stefanniedermaier.github.io/riddles/…` to the
+same path on the custom domain, so old links keep working.
 
-The base path is `/` (`base` in `vite.config.ts`, manifest `id`); the manifest uses relative
-`start_url` and `scope` (`./`). The public origin is set in `src/core/site.ts`,
-`scripts/seo.ts` and `scripts/check-dist.mjs` – change all three together with the domain.
+The own domain is also a security boundary: browser storage is per origin, so no other
+GitHub Pages site of the account can read the app's data (see [security](security.md)).
+The public address is configured in three places – `SITE_ORIGIN` in `src/core/site.ts` and
+`scripts/seo.ts`, `SITE` in `scripts/check-dist.mjs` – and in `public/robots.txt`.
+
+> **Moving data from the old address:** storage does not move with the domain. Players
+> who used the app at `stefanniedermaier.github.io/riddles/` find their saves and statistics
+> only there: an installed app or a tab with the service worker keeps running the old
+> version from its cache – *Settings → Export backup* there, *Import backup* on the new
+> domain.
 
 Routing uses real paths (`/sudoku/`). Every public page exists as a prerendered
 file (`npm run build-only` runs `scripts/prerender.ts` after `vite build`); any other path –
@@ -150,8 +160,11 @@ installed, the service worker serves the shell for every path. See
 ## Release checklist
 
 See the QA checklist in [plan/05-docs-release.md](../plan/05-docs-release.md#4-manual-qa-checklist-before-each-release).
-Bump `version` in `package.json` (shown in Settings → About) and update the
-[changelog](../CHANGELOG.md).
+Bump `version` in `package.json` (shown in Settings → About), update the
+[changelog](../CHANGELOG.md) and add the player-facing entry for the version (English and
+German) to `src/core/releaseNotes.ts` – the *What's new* dialog. `npm run release:check`
+(`scripts/check-release.mjs`, also run by CI for tag builds) fails if the tag, `package.json`,
+`package-lock.json`, the changelog section or the release notes entry disagree.
 
 ## Troubleshooting
 

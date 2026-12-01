@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import {
   ImportError,
+  MAX_IMPORT_SIZE,
   clearAll,
+  flushPersistentRefs,
   exportData,
   has,
   importData,
@@ -64,5 +66,55 @@ describe('storage', () => {
     expect(() => parseExport('nope')).toThrow(ImportError)
     expect(() => parseExport('{"app":"other","format":1,"data":{}}')).toThrow(ImportError)
     expect(() => parseExport('{"app":"riddles","format":2,"data":{}}')).toThrow(ImportError)
+  })
+  it('rejects oversized files, arrays as data and unsafe keys', () => {
+    const wrap = (data: unknown) => JSON.stringify({ app: 'riddles', format: 1, version: '1', exportedAt: '', data })
+    expect(() => parseExport(' '.repeat(MAX_IMPORT_SIZE + 1))).toThrow('too-large')
+    expect(() => parseExport(wrap([1, 2]))).toThrow('wrong-format')
+    expect(() => parseExport(wrap({ 'bad key!': 1 }))).toThrow('wrong-format')
+    expect(() => parseExport(wrap({ ['x'.repeat(81)]: 1 }))).toThrow('wrong-format')
+    expect(parseExport(wrap({ 'sudoku:current:v1': 1 })).data).toEqual({ 'sudoku:current:v1': 1 })
+  })
+
+  it('restores the previous data when an import does not fit', () => {
+    save('keep', { old: true })
+    const file = parseExport(JSON.stringify({ app: 'riddles', format: 1, version: '1', exportedAt: '', data: { a: 1, b: 2 } }))
+    const original = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'riddles:b') throw new DOMException('full', 'QuotaExceededError')
+      original.call(this, key, value)
+    })
+    try {
+      expect(() => importData(file)).toThrow('storage-failed')
+    } finally {
+      spy.mockRestore()
+    }
+    expect(listKeys()).toEqual(['keep'])
+    expect(load('keep', null)).toEqual({ old: true })
+  })
+
+  it('batches persistent-ref changes into one write and flushes on demand', async () => {
+    const state = usePersistentRef('batched', { a: 0, b: 0 })
+    const spy = vi.spyOn(Storage.prototype, 'setItem')
+    state.value.a = 1
+    state.value.b = 2
+    expect(spy).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(spy).toHaveBeenCalledTimes(1)
+    state.value.a = 3
+    flushPersistentRefs()
+    expect(load('batched', null)).toEqual({ a: 3, b: 2 })
+    // The export sees pending changes too.
+    state.value.b = 4
+    expect(exportData('1').data.batched).toEqual({ a: 3, b: 4 })
+    spy.mockRestore()
+  })
+
+  it('drops pending writes when all data is cleared', async () => {
+    const state = usePersistentRef('dropped', { n: 0 })
+    state.value.n = 1
+    clearAll()
+    await Promise.resolve()
+    expect(has('dropped')).toBe(false)
   })
 })

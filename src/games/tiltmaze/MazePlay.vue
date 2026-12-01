@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -14,7 +15,8 @@ import { dialogOpen } from '@/core/dialogs'
 import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
-import { preferPortrait } from '@/core/orientation'
+import { isTypingTarget } from '@/core/input'
+import { lockPortrait } from '@/core/orientation'
 import { randomSeed } from '@/core/rng'
 import { decodeSeed, originOf } from '@/core/seeded'
 import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
@@ -350,8 +352,8 @@ let resultTimer: ReturnType<typeof setTimeout> | undefined
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey || dialogOpen.value) return
+  if (isTypingTarget(event.target)) return
   const target = event.target instanceof Element ? event.target : null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
   if (key in KEY_DIRS) {
     event.preventDefault()
@@ -479,15 +481,17 @@ const resultRows = computed(() => {
 // ---------------------------------------------------------------------------
 // Lifecycle
 
+let unlockOrientation: () => void = () => {}
+
 onMounted(() => {
   if (!current) {
     // Nothing to resume – back to the lobby.
     void router.replace({ name: 'tiltmaze' })
     return
   }
-  // Portrait is the app's default (`preferPortrait` at start-up); asked again in case a
-  // card game left the lock at "any".
-  preferPortrait()
+  // The tilt needs a fixed orientation (essential, WCAG 1.3.4): portrait while the maze is
+  // open, lifted again when it closes.
+  unlockOrientation = lockPortrait()
   window.addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('blur', onBlur)
@@ -499,6 +503,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unlockOrientation()
   clearTimeout(resultTimer)
   clearTimeout(sensorTimer)
   cancelAnimationFrame(idleFrame)
@@ -588,18 +593,21 @@ onBeforeUnmount(() => {
     <p class="visually-hidden" aria-live="polite">{{ announce }}</p>
   </main>
 
-  <AppDialog :open="menuOpen" :title="t('tiltmaze.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
+  <PauseMenu
+    v-model:open="menuOpen"
+    :title="t('tiltmaze.pause.title')"
+    new-icon="plus"
+    :new-label="t('tiltmaze.pause.newGame')"
+    :quit-label="t('tiltmaze.play.toMenu')"
+    @new="requestNew"
+    @quit="toMenu"
+  >
+    <template #before>
       <AppButton v-if="useTilt" block @click="recalibrate">{{ t('tiltmaze.play.recalibrate') }}</AppButton>
       <AppButton icon="restart" block @click="restart">{{ t('tiltmaze.pause.restart') }}</AppButton>
       <AppButton icon="info" block @click="openRules">{{ t('common.rules') }}</AppButton>
-      <AppButton block @click="requestNew">{{ t('tiltmaze.pause.newGame') }}</AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('tiltmaze.play.toMenu') }}</AppButton>
-    </div>
-  </AppDialog>
+    </template>
+  </PauseMenu>
 
   <ConfirmDialog
     :open="confirmNew"
@@ -787,11 +795,5 @@ onBeforeUnmount(() => {
   .hint {
     display: none;
   }
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

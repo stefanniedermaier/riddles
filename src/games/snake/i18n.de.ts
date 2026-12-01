@@ -26,7 +26,6 @@ export const de: Messages<typeof en> = {
     calm: 'Ruhig',
   },
   lobby: {
-    howToTitle: 'So wird gespielt',
     howTo:
       'Wische auf dem Spielfeld, nutze die Richtungstasten oder die Pfeiltasten, um die Schlange zu lenken. Jede Frucht macht sie länger. Beiß dich nicht selbst – und stoße in Klassisch und Labyrinth nicht an die Wand.',
     howToCalm:
@@ -43,11 +42,6 @@ export const de: Messages<typeof en> = {
     resume: 'Pause – tippen zum Weiterspielen',
     hint: 'Wischen, Tasten oder Pfeiltasten verwenden',
     calmHint: 'Jede Richtung bewegt die Schlange um ein Feld',
-    pad: 'Richtung',
-    up: 'Hoch',
-    down: 'Runter',
-    left: 'Links',
-    right: 'Rechts',
     summary: 'Länge {length}. Frucht: {where}.',
     here: 'gefressen',
     noFood: 'keine mehr',
@@ -59,9 +53,6 @@ export const de: Messages<typeof en> = {
     },
   },
   pause: {
-    title: 'Pause',
-    newGame: 'Neues Spiel',
-    quit: 'Zurück zum Menü',
     confirmNew: 'Dieses Spiel beenden und ein neues starten? Die Punkte werden gewertet.',
   },
   result: {
@@ -69,7 +60,6 @@ export const de: Messages<typeof en> = {
     won: 'Das Spielfeld ist voll!',
     length: 'Länge',
     speed: 'Tempo',
-    playAgain: 'Nochmal spielen',
     menu: 'Snake-Menü',
   },
   settings: {

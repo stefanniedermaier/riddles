@@ -65,6 +65,24 @@ describe('search engine pages', async () => {
     expect(renderNotFound(TEMPLATE, games)).toContain('noindex')
   })
 
+  it('shows the imprint and the privacy notice without JavaScript, linked from every page', () => {
+    for (const locale of ['en', 'de'] as const) {
+      const imprint = bodyOf(pages.find((p) => p.locale === locale && p.path === 'imprint/')!, games)
+      expect(imprint).toContain('<address>Stefan Niedermaier<br />')
+      expect(imprint).toContain('href="mailto:stefan@niedermaier.bayern"')
+      const privacy = bodyOf(pages.find((p) => p.locale === locale && p.path === 'privacy/')!, games)
+      expect(privacy).toContain(locale === 'de' ? 'Widerspruchsrecht' : 'Right to object')
+      expect(privacy).toContain('<address>')
+    }
+    const prefix = (locale: string) => (locale === 'de' ? '/de/' : '/')
+    for (const page of pages) {
+      const body = bodyOf(page, games)
+      expect(body).toContain(`href="${prefix(page.locale)}imprint/"`)
+      expect(body).toContain(`href="${prefix(page.locale)}privacy/"`)
+    }
+    expect(renderNotFound(TEMPLATE, games)).toContain('href="/privacy/"')
+  })
+
   it('lists exactly the indexable pages in the sitemap', () => {
     const xml = sitemap(pages, '2026-11-26')
     expect(xml.match(/<url>/g)).toHaveLength(pages.filter((p) => p.indexable).length)

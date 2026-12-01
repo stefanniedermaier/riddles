@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, shallowRef, watch, type ShallowRef } from 'vue'
 
-import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
-import AppDialog from '@/components/AppDialog.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ArcadeBar from '@/components/ArcadeBar.vue'
+import ArcadeMain from '@/components/ArcadeMain.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { dialogOpen } from '@/core/dialogs'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
 import { randomSeed } from '@/core/rng'
-import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
+import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import BubblesBoard, { type Flight, type Ghost } from './BubblesBoard.vue'
 import BubblesGoal from './BubblesGoal.vue'
@@ -41,12 +38,10 @@ import { clampAngle } from './logic/trace'
 import { BOMB } from './logic/types'
 import { chosenAimLine, chosenControls, chosenSpeed } from './options'
 import { bubblesSettings } from './settings'
-import { clearRun, levelProgress, loadRun, recordBestSpeed, recordLevelWin, saveRun } from './store'
+import { levelProgress, recordBestSpeed, recordLevelWin, runSlot } from './store'
 import { useCeilingClock } from './useCeilingClock'
 
 const props = defineProps<PlayRouteProps & { variant: Variant }>()
-
-const router = useRouter()
 
 /** How long pops and falls play before the result dialog opens (with motion). */
 const END_DELAY_MS = 750
@@ -61,48 +56,75 @@ function createRun(): BubblesRun {
   return newRun(props.variant, randomSeed(), { speed: chosenSpeed.value })
 }
 
-const isNew = props.newGame === '1'
-const run = shallowRef<BubblesRun | null>(isNew ? createRun() : loadRun(props.variant))
-
-if (isNew) {
-  // Drop `?new=1` right away so a reload resumes this run instead of starting another one.
-  void router.replace({ name: 'bubbles-play', params: { variant: props.variant } })
-}
-
-/** What the board shows: the field before a shot until the bubble has landed. */
-const view = shallowRef<Pick<BubblesRun, 'cells' | 'parity' | 'marked'> | null>(run.value)
-
-// ---------------------------------------------------------------------------
-// Persistence – after every shot, on every pause and when leaving.
-
-/** A shot in flight: its outcome is applied when the bubble lands. */
-let pending: { outcome: ShotResult; parity: Parity } | null = null
-
-function persist(): void {
-  const current = pending?.outcome.run ?? run.value
-  if (!current || current.over) return
-  if (current.shots === 0 && current.clockMs === 0) clearRun(props.variant)
-  else saveRun(current)
-}
-
-// ---------------------------------------------------------------------------
-// Dialogs and result
-
-const menuOpen = ref(false)
-const showRules = ref(false)
-const confirmNew = ref(false)
-
 type GameResult =
   | { kind: 'over'; score: number; best: number; shots: number; newBest: boolean }
   | { kind: 'won'; level: number; score: number; bonus: number; total: number; shots: number }
   | { kind: 'lost'; level: number; score: number }
 
-const result = ref<GameResult | null>(null)
+/**
+ * Time on the ceiling clock (time mode). Not reactive – it changes every frame: the run on
+ * screen keeps the value of its last change, the HUD gets whole seconds (`dropIn`), and a
+ * saved run gets the exact value.
+ */
+let clockMs = 0
+
+// ---------------------------------------------------------------------------
+// Session: a new run (`?new=1`) or the saved one of this mode; saved after every shot, on
+// every pause and when leaving.
+
+const slot = runSlot(props.variant)
+const session = useArcadeSession<BubblesRun, GameResult>({
+  gameId: 'bubbles',
+  variant: props.variant,
+  slot,
+  newGame: props.newGame,
+  params: { variant: props.variant },
+  create: createRun,
+  snapshot,
+  hasMoves: (current) => current.shots > 0 || current.clockMs > 0,
+  // A level is not scored until it is won.
+  abandon: () => {
+    if (props.variant !== 'levels') recordScore(run.value!)
+  },
+  confirmNew: () => props.variant !== 'levels' && !!run.value && run.value.shots > 0 && !run.value.over,
+  restart: reset,
+  pause,
+  onKeydown,
+})
+const { menuOpen, showRules, confirmNew, result } = session
+
+const run: ShallowRef<BubblesRun | null> = shallowRef(session.initial)
+clockMs = session.initial?.clockMs ?? 0
+
+const title = computed(() =>
+  t('common.arcade.title', {
+    game: t('bubbles.name'),
+    variant: run.value && props.variant === 'levels' ? t('bubbles.play.level', { level: run.value.level }) : t(`bubbles.variants.${props.variant}`),
+  }),
+)
+
+/** What the board shows: the field before a shot until the bubble has landed. */
+const view = shallowRef<Pick<BubblesRun, 'cells' | 'parity' | 'marked'> | null>(run.value)
+
+// ---------------------------------------------------------------------------
+// Persistence
+
+/** A shot in flight: its outcome is applied when the bubble lands. */
+let pending: { outcome: ShotResult; parity: Parity } | null = null
+
+/** The run to save: the outcome of a shot in flight counts, with the clock's exact time. */
+function snapshot(): BubblesRun | null {
+  const current = pending?.outcome.run ?? run.value
+  if (!current || current.over) return null
+  return current.clockMs === clockMs ? current : { ...current, clockMs }
+}
+
+// ---------------------------------------------------------------------------
+// Result
+
 const ending = ref(false)
 
-const bestScore = computed(() =>
-  Math.max(getVariantStats('bubbles', props.variant).bestScore ?? 0, run.value?.score ?? 0),
-)
+const bestScore = session.best(() => run.value?.score ?? 0)
 
 // ---------------------------------------------------------------------------
 // Clock (time mode)
@@ -123,13 +145,21 @@ const clock = useCeilingClock({
     const current = run.value
     // A shot in flight is resolved against the field it was fired at: the clock waits for it.
     if (!current || pending) return
-    const outcome = tick(current, ms)
+    clockMs += ms
+    if (clockMs < dropInterval(current)) {
+      syncDropIn()
+      return
+    }
+    // The ceiling comes down: only now does the run on screen change.
+    const outcome = tick({ ...current, clockMs }, 0)
+    clockMs = outcome.run.clockMs
     run.value = outcome.run
+    syncDropIn()
     if (outcome.pushed) {
       view.value = outcome.run
       pushKey.value++
       if (outcome.run.over) finishRun(outcome.run)
-      else persist()
+      else session.persist()
     }
   },
 })
@@ -142,13 +172,20 @@ watch(clockShouldRun, (on) => (on ? clock.start() : clock.pause()), { immediate:
 function pause(): void {
   if (props.variant !== 'time' || !clockStarted.value || blocked.value) return
   paused.value = true
-  persist()
+  session.persist()
 }
 
-/** Seconds until the ceiling comes down. */
-const dropIn = computed(() =>
-  run.value ? Math.max(0, Math.ceil((dropInterval(run.value) - run.value.clockMs) / 1000)) : 0,
-)
+/** Seconds until the ceiling comes down (updated when the whole second changes). */
+const dropIn = ref(0)
+
+function syncDropIn(): void {
+  const current = run.value
+  const seconds = current ? Math.max(0, Math.ceil((dropInterval(current) - clockMs) / 1000)) : 0
+  if (dropIn.value !== seconds) dropIn.value = seconds
+}
+
+// The interval depends on the rows pushed so far (and a new run starts the clock again).
+watch(run, syncDropIn, { immediate: true })
 
 // ---------------------------------------------------------------------------
 // Shots
@@ -170,18 +207,9 @@ function onShoot(at: number): void {
   if (!current || locked.value) return
   const outcome = shoot(current, at)
   if (outcome.cell < 0) return
-  if (current.shots === 0 && current.clockMs === 0) recordStart('bubbles', props.variant)
+  session.countStart(snapshot() ?? current)
   pending = { outcome, parity: current.parity }
   flight.value = { id: ++ids, points: outcome.path, value: outcome.shot }
-}
-
-const timers = new Set<ReturnType<typeof setTimeout>>()
-function later(fn: () => void, ms: number): void {
-  const timer = setTimeout(() => {
-    timers.delete(timer)
-    fn()
-  }, ms)
-  timers.add(timer)
 }
 
 function onLanded(): void {
@@ -204,7 +232,7 @@ function onLanded(): void {
   if (added.length > 0 && motionEnabled.value) {
     ghosts.value = [...ghosts.value, ...added]
     const gone = new Set(added.map((g) => g.id))
-    later(() => (ghosts.value = ghosts.value.filter((g) => !gone.has(g.id))), GHOST_MS)
+    session.later(() => (ghosts.value = ghosts.value.filter((g) => !gone.has(g.id))), GHOST_MS)
   }
 
   celebrate(outcome, parity)
@@ -217,7 +245,7 @@ function onLanded(): void {
   if (danger.value) summary.value += ` ${t('bubbles.play.danger')}`
 
   if (outcome.run.over) finishRun(outcome.run)
-  else persist()
+  else session.persist()
 }
 
 // ---------------------------------------------------------------------------
@@ -259,12 +287,12 @@ function celebrate(outcome: ShotResult, parity: Parity): void {
     combo: outcome.run.combo >= 2 ? t('bubbles.play.combo', { n: formatNumber(comboMultiplier(outcome.run.combo)) }) : '',
   }
   popups.value = [...popups.value, popup]
-  later(() => (popups.value = popups.value.filter((p) => p.id !== popup.id)), 1100)
+  session.later(() => (popups.value = popups.value.filter((p) => p.id !== popup.id)), 1100)
   const word = praiseFor(outcome.popped.length + outcome.fallen.length, outcome.cleared)
   if (word) {
     const current = { id: ++ids, word }
     praise.value = current
-    later(() => {
+    session.later(() => {
       if (praise.value?.id === current.id) praise.value = null
     }, 1300)
   }
@@ -273,13 +301,13 @@ function celebrate(outcome: ShotResult, parity: Parity): void {
 function onSwap(): void {
   if (!run.value || locked.value) return
   run.value = swap(run.value)
-  persist()
+  session.persist()
 }
 
 function onHold(): void {
   if (!run.value || locked.value) return
   run.value = hold(run.value)
-  persist()
+  session.persist()
 }
 
 /** The field is one row away from the danger line. */
@@ -289,22 +317,21 @@ const danger = computed(() => !!view.value && lowestRow(view.value.cells) >= LIM
 // Result
 
 function recordScore(current: BubblesRun): boolean {
-  const before = getVariantStats('bubbles', props.variant).bestScore
-  const { newBestScore } = recordFinish('bubbles', props.variant, { score: current.score })
-  if (props.variant === 'time' && (before === undefined || current.score > before)) recordBestSpeed(current.speed)
-  return newBestScore
+  const { newBest, improved } = session.finish(current.score)
+  if (props.variant === 'time' && improved) recordBestSpeed(current.speed)
+  return newBest
 }
 
 function finishRun(current: BubblesRun): void {
   clock.pause()
-  clearRun(props.variant)
+  slot.clear()
   let outcome: GameResult
   if (props.variant === 'levels') {
     if (current.won) {
       const bonus = levelBonus(current)
       const total = current.score + bonus
       recordLevelWin(current.level)
-      recordFinish('bubbles', 'levels', { score: total })
+      session.finish(total)
       outcome = { kind: 'won', level: current.level, score: current.score, bonus, total, shots: current.shots }
     } else {
       outcome = { kind: 'lost', level: current.level, score: current.score }
@@ -319,7 +346,7 @@ function finishRun(current: BubblesRun): void {
   }
   if (motionEnabled.value) {
     ending.value = true
-    later(show, END_DELAY_MS)
+    session.later(show, END_DELAY_MS)
   } else {
     show()
   }
@@ -329,9 +356,7 @@ function finishRun(current: BubblesRun): void {
 // Keyboard
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || dialogOpen.value) return
   const target = event.target instanceof Element ? event.target : null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
   const step = event.shiftKey ? 0.5 : 2
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -369,63 +394,26 @@ function onTap(): void {
   if (paused.value && !blocked.value) paused.value = false
 }
 
-function onVisibilityChange(): void {
-  if (document.hidden) pause()
-}
-
-function onBlur(): void {
-  pause()
-}
-
 // ---------------------------------------------------------------------------
 // Menu & dialogs
 
 function reset(next: BubblesRun): void {
-  for (const timer of timers) clearTimeout(timer)
-  timers.clear()
   pending = null
   flight.value = null
   ghosts.value = []
   popups.value = []
   praise.value = null
-  menuOpen.value = false
-  confirmNew.value = false
-  result.value = null
   ending.value = false
   paused.value = false
   summary.value = ''
+  clockMs = next.clockMs
   run.value = next
   view.value = next
-  persist()
-}
-
-function startNew(): void {
-  const current = run.value
-  if (current && props.variant !== 'levels' && current.shots > 0 && !current.over) recordScore(current)
-  reset(createRun())
-}
-
-function requestNew(): void {
-  if (props.variant !== 'levels' && run.value && run.value.shots > 0 && !run.value.over) {
-    menuOpen.value = false
-    confirmNew.value = true
-  } else {
-    startNew()
-  }
 }
 
 /** Plays the current level (the next one after a win, the same one after a loss). */
 function playCurrentLevel(): void {
-  reset(createRun())
-}
-
-function toMenu(): void {
-  menuOpen.value = false
-  void returnTo(router, { name: 'bubbles' })
-}
-
-function toHome(): void {
-  void returnTo(router, { name: 'home' })
+  session.replace(createRun())
 }
 
 const resultTitle = computed(() => {
@@ -478,54 +466,26 @@ const share = computed(() => {
   }
 })
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-
+// A resumed time run waits for a tap before the ceiling moves again.
 onMounted(() => {
-  if (!run.value) {
-    // Nothing to resume – back to the lobby.
-    void router.replace({ name: 'bubbles' })
-    return
-  }
-  if (isNew) persist() // drops an older, replaced save of this mode
-  // A resumed time run waits for a tap before the ceiling moves again.
   if (props.variant === 'time' && clockStarted.value) paused.value = true
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('blur', onBlur)
-  window.addEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  for (const timer of timers) clearTimeout(timer)
-  clock.pause()
-  persist()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('blur', onBlur)
-  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <template>
   <SpaceBackdrop />
-  <AppBar :title="t(`bubbles.variants.${variant}`)" :back-to="{ name: 'bubbles' }">
-    <template #actions>
-      <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
-        <AppIcon name="info" />
-      </button>
-      <button
-        v-if="run"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('common.pause')"
-        :disabled="result !== null"
-        @click="menuOpen = true"
-      >
-        <AppIcon name="pause" />
-      </button>
-    </template>
-  </AppBar>
+  <ArcadeBar
+    v-model:rules-open="showRules"
+    :title="title"
+    :back-to="{ name: 'bubbles' }"
+    :can-pause="run !== null"
+    :pause-disabled="result !== null"
+    @pause="menuOpen = true"
+  >
+    <BubblesRules />
+  </ArcadeBar>
 
-  <main v-if="run && view" class="play">
+  <ArcadeMain v-if="run && view">
     <section class="hud">
       <div class="hud__stat bx-panel">
         <span class="bx-label">{{ t('common.score') }}</span>
@@ -601,32 +561,22 @@ onBeforeUnmount(() => {
 
     <p class="hint bx-panel">{{ t(`bubbles.play.hint.${chosenControls}`) }} · {{ t('bubbles.play.keys') }}</p>
     <p class="visually-hidden" aria-live="polite">{{ summary }}</p>
-  </main>
+  </ArcadeMain>
 
-  <AppDialog :open="menuOpen" :title="t('bubbles.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="restart" block @click="requestNew">
-        {{ variant === 'levels' ? t('bubbles.pause.restartLevel') : t('bubbles.pause.newGame') }}
-      </AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('bubbles.pause.quit') }}</AppButton>
-    </div>
-  </AppDialog>
-
-  <ConfirmDialog
-    :open="confirmNew"
-    :message="t('bubbles.pause.confirmNew')"
-    :confirm-label="t('bubbles.pause.newGame')"
-    @confirm="startNew"
-    @cancel="confirmNew = false"
+  <PauseMenu
+    v-model:open="menuOpen"
+    v-model:confirm="confirmNew"
+    :new-label="variant === 'levels' ? t('bubbles.pause.restartLevel') : undefined"
+    :confirm-message="t('bubbles.pause.confirmNew')"
+    @new="session.requestNew"
+    @confirmed="session.startNew"
+    @quit="session.toMenu"
   />
 
   <ResultDialog
-    :on-menu="toMenu"
+    :on-menu="session.toMenu"
     :menu-label="t('bubbles.result.menu')"
-    :on-home="toHome"
+    :on-home="session.toHome"
     :open="result !== null"
     :title="resultTitle"
     :subtitle="result?.kind === 'lost' ? t('bubbles.result.levelFailedText') : undefined"
@@ -643,30 +593,14 @@ onBeforeUnmount(() => {
       <AppButton v-else-if="result?.kind === 'lost'" variant="primary" block @click="playCurrentLevel">
         {{ t('bubbles.result.retry') }}
       </AppButton>
-      <AppButton v-else variant="primary" block @click="startNew">{{ t('bubbles.result.playAgain') }}</AppButton>
+      <AppButton v-else variant="primary" block @click="session.startNew">{{ t('common.arcade.playAgain') }}</AppButton>
     </template>
   </ResultDialog>
-  <AppDialog :open="showRules" :title="t('bubbles.lobby.howToTitle')" @close="showRules = false">
-    <BubblesRules />
-  </AppDialog>
 </template>
 
 <style src="./console.css"></style>
 
 <style scoped>
-.play {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
-}
-
 .hud {
   display: flex;
   gap: var(--space-2);
@@ -892,11 +826,5 @@ onBeforeUnmount(() => {
 
 :root[data-motion='reduced'] .popups {
   display: none;
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

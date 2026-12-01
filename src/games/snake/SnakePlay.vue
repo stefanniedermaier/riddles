@@ -1,74 +1,35 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, shallowRef, watch, type ShallowRef } from 'vue'
 
-import AppBar from '@/components/AppBar.vue'
 import AppButton from '@/components/AppButton.vue'
-import AppDialog from '@/components/AppDialog.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import GameBackdrop from '@/components/GameBackdrop.vue'
+import ArcadeBar from '@/components/ArcadeBar.vue'
+import ArcadeHud from '@/components/ArcadeHud.vue'
+import ArcadeMain from '@/components/ArcadeMain.vue'
+import DirectionPad from '@/components/DirectionPad.vue'
+import PauseMenu from '@/components/PauseMenu.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { dialogOpen } from '@/core/dialogs'
 import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
-import { returnTo } from '@/core/navigation'
+import { directionFromKey } from '@/core/input'
 import { randomSeed } from '@/core/rng'
-import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled } from '@/core/theme'
+import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import type { Variant } from './index'
 import { newRun, obstaclesOf, step, stepInterval, type SnakeRun } from './logic/engine'
 import { OPPOSITE, type Direction } from './logic/types'
 import SnakeBoard from './SnakeBoard.vue'
-import SnakePad from './SnakePad.vue'
 import SnakeRules from './SnakeRules.vue'
 import { snakeSettings } from './settings'
 import { chosenSpeed } from './speeds'
-import { clearRun, loadRun, recordBestSpeed, saveRun } from './store'
+import { recordBestSpeed, runSlot } from './store'
 import { useSnakeLoop } from './useSnakeLoop'
 
 const props = defineProps<PlayRouteProps & { variant: Variant }>()
 
-const router = useRouter()
-
 /** The death blink runs this long before the result dialog opens (with motion). */
 const DEATH_MS = 900
-
-// ---------------------------------------------------------------------------
-// Run setup: a new run (`?new=1`) or the saved one of this mode.
-
-const isNew = props.newGame === '1'
-const initial: SnakeRun | null = isNew ? newRun(props.variant, chosenSpeed.value, randomSeed()) : loadRun(props.variant)
-const run = shallowRef<SnakeRun | null>(initial)
-/** Tail cell given up by the last step (the board lets the tail glide out of it). */
-const leftTail = ref<number | null>(null)
-
-if (isNew) {
-  // Drop `?new=1` right away so a reload resumes this run instead of starting another one.
-  void router.replace({ name: 'snake-play', params: { variant: props.variant } })
-}
-
-const calm = computed(() => run.value?.speed === 'calm')
-const stones = computed(() => (run.value ? obstaclesOf(run.value) : []))
-
-// ---------------------------------------------------------------------------
-// Persistence – a run is saved once it has taken a step: on every fruit, every pause and
-// when leaving (not on every step).
-
-function persist(): void {
-  const current = run.value
-  if (!current || current.over) return
-  if (current.steps === 0) clearRun(props.variant)
-  else saveRun(current)
-}
-
-// ---------------------------------------------------------------------------
-// Dialogs and result
-
-const menuOpen = ref(false)
-const showRules = ref(false)
-const confirmNew = ref(false)
 
 interface GameOverResult {
   score: number
@@ -78,20 +39,49 @@ interface GameOverResult {
   newBest: boolean
 }
 
-const result = ref<GameOverResult | null>(null)
+// ---------------------------------------------------------------------------
+// Session: a new run (`?new=1`) or the saved one of this mode; saved once it has taken a
+// step – on every fruit, every pause and when leaving (not on every step).
+
+const slot = runSlot(props.variant)
+const session = useArcadeSession<SnakeRun, GameOverResult>({
+  gameId: 'snake',
+  variant: props.variant,
+  slot,
+  newGame: props.newGame,
+  params: { variant: props.variant },
+  create: () => newRun(props.variant, chosenSpeed.value, randomSeed()),
+  snapshot: (): SnakeRun | null => (run.value && !run.value.over ? run.value : null),
+  hasMoves: (current) => current.steps > 0,
+  abandon: () => recordRun(run.value!),
+  restart,
+  pause,
+  onKeydown,
+})
+const { menuOpen, showRules, confirmNew, result } = session
+
+const run: ShallowRef<SnakeRun | null> = shallowRef(session.initial)
+/** Tail cell given up by the last step (the board lets the tail glide out of it). */
+const leftTail = ref<number | null>(null)
+
+const calm = computed(() => run.value?.speed === 'calm')
+const stones = computed(() => (run.value ? obstaclesOf(run.value) : []))
+
 const dying = ref(false)
 
-const bestScore = computed(() =>
-  Math.max(getVariantStats('snake', props.variant).bestScore ?? 0, run.value?.score ?? 0),
-)
+const bestScore = session.best(() => run.value?.score ?? 0)
+
+const title = t('common.arcade.title', { game: t('snake.name'), variant: t(`snake.variants.${props.variant}`) })
 
 // ---------------------------------------------------------------------------
 // Steps
 
+const board = ref<InstanceType<typeof SnakeBoard> | null>(null)
+
 function advance(turn: Direction | undefined): boolean {
   const current = run.value
   if (!current || current.over) return false
-  if (current.steps === 0) recordStart('snake', props.variant)
+  session.countStart(current)
   const outcome = step(current, turn)
   run.value = outcome.run
   leftTail.value = outcome.leftTail
@@ -99,7 +89,7 @@ function advance(turn: Direction | undefined): boolean {
     finishRun(outcome.run)
     return false
   }
-  if (outcome.ate) persist()
+  if (outcome.ate) session.persist()
   return true
 }
 
@@ -107,6 +97,8 @@ const loop = useSnakeLoop({
   interval: () => (run.value ? stepInterval(run.value) : 1000),
   direction: () => run.value?.direction ?? 'right',
   step: advance,
+  // The glide between two cells goes straight to the board: nothing re-renders per frame.
+  onFrame: (progress) => board.value?.setProgress(progress),
 })
 
 /** Waiting for the first input – at the start and after every pause. */
@@ -122,7 +114,7 @@ function pause(): void {
   if (!loop.running.value) return
   loop.pause()
   waiting.value = true
-  persist()
+  session.persist()
 }
 
 const blocked = computed(
@@ -136,18 +128,15 @@ watch(dialogOpen, (open) => {
 
 /** Records score and best speed of a run that had steps. */
 function recordRun(current: SnakeRun): boolean {
-  const before = getVariantStats('snake', props.variant).bestScore
-  const { newBestScore } = recordFinish('snake', props.variant, { score: current.score })
+  const { newBest, improved } = session.finish(current.score)
   // The speed belongs to the best score: kept with the first score and every better one.
-  if (before === undefined || current.score > before) recordBestSpeed(props.variant, current.speed)
-  return newBestScore
+  if (improved) recordBestSpeed(props.variant, current.speed)
+  return newBest
 }
-
-let resultTimer: ReturnType<typeof setTimeout> | undefined
 
 function finishRun(current: SnakeRun): void {
   loop.pause()
-  clearRun(props.variant)
+  slot.clear()
   const newBest = recordRun(current)
   const show = () => {
     dying.value = false
@@ -161,7 +150,7 @@ function finishRun(current: SnakeRun): void {
   }
   if (motionEnabled.value && !current.won) {
     dying.value = true
-    resultTimer = setTimeout(show, DEATH_MS)
+    session.later(show, DEATH_MS)
   } else {
     show()
   }
@@ -205,82 +194,34 @@ function onTap(): void {
   else if (!loop.running.value) play()
 }
 
-const KEYS: Record<string, Direction> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  w: 'up',
-  s: 'down',
-  a: 'left',
-  d: 'right',
-}
-
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || dialogOpen.value) return
-  const target = event.target as HTMLElement | null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  const direction = KEYS[key]
+  const direction = directionFromKey(event.key)
   if (direction) {
     event.preventDefault()
     onTurn(direction)
     return
   }
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
   if (key === ' ' || key === 'p' || key === 'Escape') {
     // Space on a focused button presses that button instead.
-    if (key === ' ' && target?.closest('button')) return
+    if (key === ' ' && event.target instanceof Element && event.target.closest('button')) return
     event.preventDefault()
     if (loop.running.value) pause()
     else if (key !== 'Escape') onTap()
   }
 }
 
-// The app in the background, another window focused: pause.
-function onVisibilityChange(): void {
-  if (document.hidden) pause()
-}
-
-function onBlur(): void {
-  pause()
-}
-
 // ---------------------------------------------------------------------------
-// Menu & dialogs
+// New run
 
-function startNew(): void {
-  const current = run.value
-  if (current && current.steps > 0 && !current.over) recordRun(current)
-  clearTimeout(resultTimer)
+function restart(next: SnakeRun): void {
   loop.pause()
   loop.clear()
-  menuOpen.value = false
-  confirmNew.value = false
-  result.value = null
   dying.value = false
   waiting.value = true
   leftTail.value = null
   summary.value = ''
-  run.value = newRun(props.variant, chosenSpeed.value, randomSeed())
-  persist()
-}
-
-function requestNew(): void {
-  if (run.value && run.value.steps > 0 && !run.value.over) {
-    menuOpen.value = false
-    confirmNew.value = true
-  } else {
-    startNew()
-  }
-}
-
-function toMenu(): void {
-  menuOpen.value = false
-  void returnTo(router, { name: 'snake' })
-}
-
-function toHome(): void {
-  void returnTo(router, { name: 'home' })
+  run.value = next
 }
 
 const resultRows = computed(() => {
@@ -294,73 +235,38 @@ const resultRows = computed(() => {
   ]
 })
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-
-onMounted(() => {
-  if (!run.value) {
-    // Nothing to resume – back to the lobby.
-    void router.replace({ name: 'snake' })
-    return
-  }
-  if (isNew) persist() // drops an older, replaced save of this mode
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('blur', onBlur)
-  window.addEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  clearTimeout(resultTimer)
-  loop.pause()
-  persist()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('blur', onBlur)
-  window.removeEventListener('keydown', onKeydown)
-})
+const hud = computed(() =>
+  run.value
+    ? [
+        { label: t('common.score'), value: formatNumber(run.value.score) },
+        { label: t('snake.play.length'), value: formatNumber(run.value.body.length) },
+        { label: t('snake.play.best'), value: formatNumber(bestScore.value), accent: true },
+      ]
+    : [],
+)
 </script>
 
 <template>
-  <AppBar :title="t(`snake.variants.${variant}`)" :back-to="{ name: 'snake' }">
-    <template #actions>
-      <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
-        <AppIcon name="info" />
-      </button>
-      <button
-        v-if="run"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('common.pause')"
-        :disabled="result !== null"
-        @click="menuOpen = true"
-      >
-        <AppIcon name="pause" />
-      </button>
-    </template>
-  </AppBar>
+  <ArcadeBar
+    v-model:rules-open="showRules"
+    :title="title"
+    :back-to="{ name: 'snake' }"
+    :can-pause="run !== null"
+    :pause-disabled="result !== null"
+    @pause="menuOpen = true"
+  >
+    <SnakeRules />
+  </ArcadeBar>
 
-  <main v-if="run" class="play" :class="{ 'play--pad': snakeSettings.pad }">
-    <GameBackdrop game="snake" />
-    <section class="hud">
-      <div class="hud__stat">
-        <span class="hud__label">{{ t('common.score') }}</span>
-        <strong class="hud__value tabular">{{ formatNumber(run.score) }}</strong>
-      </div>
-      <div class="hud__stat">
-        <span class="hud__label">{{ t('snake.play.length') }}</span>
-        <strong class="hud__value tabular">{{ formatNumber(run.body.length) }}</strong>
-      </div>
-      <div class="hud__stat hud__stat--best">
-        <span class="hud__label">{{ t('snake.play.best') }}</span>
-        <strong class="hud__value tabular">{{ formatNumber(bestScore) }}</strong>
-      </div>
-    </section>
+  <ArcadeMain v-if="run" backdrop="snake" :class="{ 'play--pad': snakeSettings.pad }">
+    <ArcadeHud game="snake" :stats="hud" />
 
     <div class="board-wrap">
       <SnakeBoard
+        ref="board"
         :size="run.size"
         :body="run.body"
         :left-tail="leftTail"
-        :progress="loop.progress.value"
         :direction="run.direction"
         :food="run.food"
         :stones="stones"
@@ -375,33 +281,24 @@ onBeforeUnmount(() => {
       </p>
     </div>
 
-    <SnakePad v-if="snakeSettings.pad" @turn="onTurn" />
+    <DirectionPad v-if="snakeSettings.pad" game="snake" @turn="onTurn" />
     <p class="hint muted">{{ calm ? t('snake.play.calmHint') : t('snake.play.hint') }}</p>
     <p class="visually-hidden" aria-live="polite">{{ summary }}</p>
-  </main>
+  </ArcadeMain>
 
-  <AppDialog :open="menuOpen" :title="t('snake.pause.title')" @close="menuOpen = false">
-    <div class="menu">
-      <AppButton variant="primary" icon="play" block @click="menuOpen = false">
-        {{ t('common.resume') }}
-      </AppButton>
-      <AppButton icon="restart" block @click="requestNew">{{ t('snake.pause.newGame') }}</AppButton>
-      <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('snake.pause.quit') }}</AppButton>
-    </div>
-  </AppDialog>
-
-  <ConfirmDialog
-    :open="confirmNew"
-    :message="t('snake.pause.confirmNew')"
-    :confirm-label="t('snake.pause.newGame')"
-    @confirm="startNew"
-    @cancel="confirmNew = false"
+  <PauseMenu
+    v-model:open="menuOpen"
+    v-model:confirm="confirmNew"
+    :confirm-message="t('snake.pause.confirmNew')"
+    @new="session.requestNew"
+    @confirmed="session.startNew"
+    @quit="session.toMenu"
   />
 
   <ResultDialog
-    :on-menu="toMenu"
+    :on-menu="session.toMenu"
     :menu-label="t('snake.result.menu')"
-    :on-home="toHome"
+    :on-home="session.toHome"
     :open="result !== null"
     :title="result?.won ? t('snake.result.won') : t('snake.result.gameOver')"
     :share="result ? { game: 'snake', variant, result: formatNumber(result.score), kind: 'score', newBest: result.newBest } : undefined"
@@ -410,61 +307,12 @@ onBeforeUnmount(() => {
     :badge="result?.newBest ? t('common.newBest') : undefined"
   >
     <template #actions>
-      <AppButton variant="primary" block @click="startNew">{{ t('snake.result.playAgain') }}</AppButton>
+      <AppButton variant="primary" block @click="session.startNew">{{ t('common.arcade.playAgain') }}</AppButton>
     </template>
   </ResultDialog>
-  <AppDialog :open="showRules" :title="t('snake.lobby.howToTitle')" @close="showRules = false">
-    <SnakeRules />
-  </AppDialog>
 </template>
 
 <style scoped>
-.play {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
-}
-
-.hud {
-  display: flex;
-  gap: var(--space-2);
-  width: min(100%, 520px);
-}
-
-.hud__stat {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.hud__stat--best {
-  background: color-mix(in srgb, var(--game-snake) 14%, var(--color-surface));
-}
-
-.hud__label {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.hud__value {
-  font-size: var(--text-xl);
-  font-weight: 800;
-}
-
 .board-wrap {
   --reserved: 250px;
 
@@ -507,11 +355,5 @@ onBeforeUnmount(() => {
 .hint {
   font-size: var(--text-sm);
   text-align: center;
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 </style>

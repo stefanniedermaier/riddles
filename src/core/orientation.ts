@@ -1,12 +1,11 @@
 /**
- * Screen orientation.
+ * Screen orientation – locked only where the orientation is essential (WCAG 1.3.4).
  *
- * The web app manifest does **not** lock the orientation: many Android browsers do not let an
- * installed app lift a manifest lock again (`screen.orientation.lock('any')` is refused), so
- * the card games – which have a landscape layout – could never rotate. Instead the app asks
- * for portrait at start-up (`preferPortrait`) and the card games allow any orientation while
- * they are open. Where locking is not allowed (most browser tabs, iOS, some installed apps)
- * every view simply follows the device; all views work in landscape too.
+ * The app as a whole follows the device's rotation. Tilt Maze is the exception: the ball rolls
+ * with the device's tilt, so its play view asks for portrait while it is open (`lockPortrait`)
+ * and lifts the lock again when it closes. Where locking is not allowed (most browser tabs,
+ * iOS, some installed apps) the request is silently refused; Tilt Maze then turns its board
+ * with the screen instead.
  */
 interface Lockable {
   lock?: (orientation: string) => Promise<void>
@@ -17,23 +16,20 @@ function orientation(): Lockable | undefined {
   return typeof screen === 'undefined' ? undefined : (screen.orientation as unknown as Lockable | undefined)
 }
 
-function tryLock(value: 'portrait' | 'any'): void {
+/** Asks for portrait (best effort); returns the function that lifts the lock again. */
+export function lockPortrait(): () => void {
   try {
     orientation()
-      ?.lock?.(value)
+      ?.lock?.('portrait')
       .catch(() => {})
   } catch {
     // Not supported here.
   }
-}
-
-/** Portrait for the app in general (best effort). */
-export function preferPortrait(): void {
-  tryLock('portrait')
-}
-
-/** Allows any orientation; returns the function that goes back to portrait. */
-export function allowAnyOrientation(): () => void {
-  tryLock('any')
-  return preferPortrait
+  return () => {
+    try {
+      orientation()?.unlock?.()
+    } catch {
+      // Not supported here.
+    }
+  }
 }

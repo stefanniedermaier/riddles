@@ -20,17 +20,19 @@ const remaining = (digit: number): number => Math.max(0, (props.size ?? 9) - (pr
 
 <template>
   <div class="pad" :class="{ 'pad--notes': notesMode }" :style="{ '--n': digits.length }">
+    <!-- The name starts with the visible digit (WCAG 2.5.3, voice control: "click 1"). -->
     <button
       v-for="digit in digits"
       :key="digit"
       type="button"
       class="pad__key"
       :disabled="remaining(digit) === 0"
-      :aria-label="`${digit} – ${t('sudoku.play.remaining', { count: remaining(digit) })}`"
+      :aria-label="`${digit}, ${t('sudoku.play.remaining', { count: remaining(digit) })}`"
       @click="emit('input', digit)"
     >
       <span class="pad__digit">{{ digit }}</span>
-      <span class="pad__count tabular" aria-hidden="true">{{ remaining(digit) }}</span>
+      <!-- Drawn by CSS: the visible text of the button stays the digit (WCAG 2.5.3, label in name). -->
+      <span class="pad__count tabular" aria-hidden="true" :data-count="remaining(digit)"></span>
     </button>
   </div>
 </template>
@@ -87,5 +89,9 @@ const remaining = (digit: number): number => Math.max(0, (props.size ?? 9) - (pr
 .pad--notes .pad__digit {
   font-size: 1.15rem;
   color: var(--color-text-muted);
+}
+
+.pad__count::after {
+  content: attr(data-count);
 }
 </style>

@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+import { keyedBy } from '../keyedView'
 import { playProps } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
@@ -13,6 +14,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/shapes/play/:mode(zen|time|levels)',
     props: playProps,
     name: 'shapes-play',
-    component: () => import('./ShapesPlayRoute.vue'),
+    component: keyedBy('mode', () => import('./ShapesPlay.vue')),
   },
 ]

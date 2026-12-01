@@ -73,7 +73,9 @@ must reach the goal in 25 mazes of every size – the fairness check of generato
   → x/y as the sines of the tilt, dead zone 1.5°, low-pass ≈ 70 ms. iOS asks for permission on
   the first tap (`DeviceOrientationEvent.requestPermission`); refused or no readings within
   1.2 s → touch control with a note.
-- **Always portrait:** the app keeps its portrait lock (installed Android app). The board
+- **Always portrait:** the play view asks for portrait while it is open and lifts the lock
+  when it closes (`lockPortrait` in `core/orientation.ts`; honoured by installed Android apps –
+  the rest of the app follows the device's rotation, WCAG 1.3.4). The board
   takes the whole space: the HUD above it, or as a column beside it where that gives a larger
   board (a wide window). On a **phone** whose screen turned to landscape anyway (browser tab,
   iOS) the board and its HUD are turned back by the screen angle (`rotate(270deg)` at 90°,

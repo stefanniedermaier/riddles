@@ -19,7 +19,8 @@ next to it (`snake:records:v1`) and shown in the lobby.
 
 ## Speeds
 
-A setting (lobby and *Settings → Snake*); a run keeps the speed it was started with.
+A setting (*Settings → Game settings → Snake*, or the settings button in the game's menu); a
+run keeps the speed it was started with.
 
 | Speed  | Step at the start → fastest | Points per fruit |
 | ------ | --------------------------- | ---------------- |
@@ -58,9 +59,11 @@ does not change the direction of the last queued one is dropped.
 
 ## Loop and pausing
 
-`useSnakeLoop.ts`: one `requestAnimationFrame` loop with a fixed step (time accumulates per
-frame, a long frame counts as 250 ms at most) – the speed does not depend on the frame rate.
-`progress` (0…1) lets the board glide the head and the tail end between two cells.
+`useSnakeLoop.ts`: one `requestAnimationFrame` loop (`core/frameLoop.ts`) with a fixed step
+(time accumulates per frame, a long frame counts as 250 ms at most) – the speed does not
+depend on the frame rate. The loop is not reactive: per frame it hands the progress (0…1) to
+the board (`onFrame` → `setProgress`), which builds the body's path once per step and per frame
+only moves the gliding head and tail end – the play view does not re-render per frame.
 
 The game never moves without the player: it starts on the first input and pauses when the
 app is hidden, the window loses focus, any dialog opens or a second finger touches the
@@ -95,8 +98,8 @@ src/games/snake/
   routes.ts          /snake (lobby) and /snake/play/:variant
   logic/             engine, maze layouts, types
   useSnakeLoop.ts    real-time loop and turn queue
-  SnakeBoard.vue     SVG board, swipe and tap
-  SnakePad.vue       direction buttons
+  SnakeBoard.vue     SVG board, swipe (core/input.ts) and tap
+  (direction buttons: src/components/DirectionPad.vue, shared with Merge)
   SnakeLobby.vue     rules, speed, modes with best score
   SnakePlay.vue      HUD, board, pause, result
   SnakeSettings.vue  speed and direction buttons

@@ -7,7 +7,6 @@ export const en = {
     about: 'Arrow puzzle: tap the arrows in the right order – each one slides out only if its way is free. 6×6 to 12×12, always solvable, with hints.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Clear the board: tap an arrow and it slides out in the direction it points.',
@@ -25,7 +24,6 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Start this puzzle again from the beginning?',
     toMenu: 'Arrows menu',
-    rules: 'Rules',
     board: 'Arrows board, {size} by {size}',
     cell: 'row {row}, column {col}',
     arrowLabel: 'arrow pointing {direction}',

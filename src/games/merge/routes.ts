@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+import { keyedBy } from '../keyedView'
 import { playProps } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
@@ -13,6 +14,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/merge/play/:variant(small|classic|large)',
     props: playProps,
     name: 'merge-play',
-    component: () => import('./MergePlayRoute.vue'),
+    component: keyedBy('variant', () => import('./MergePlay.vue')),
   },
 ]

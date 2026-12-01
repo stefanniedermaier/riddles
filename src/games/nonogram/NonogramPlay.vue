@@ -11,7 +11,7 @@ import ResultDialog from '@/components/ResultDialog.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { checkMessage } from '@/core/check'
 import { formatDuration } from '@/core/format'
-import { diffCells, pushStep, revertStep } from '@/core/history'
+import { diffCells, dropLastStep, pushStep, revertStep } from '@/core/history'
 import { t } from '@/core/i18n'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
@@ -174,7 +174,7 @@ function undo(): void {
   if (!game.value || !canUndo.value) return
   const step = game.value.undo[game.value.undo.length - 1]!
   game.value.cells = revertStep(game.value.cells, step)
-  game.value.undo = game.value.undo.slice(0, -1)
+  game.value.undo = dropLastStep(game.value.undo)
   hint.value = null
   saveProgress()
 }
@@ -295,7 +295,7 @@ session.init()
     :title="title"
     back-to="/nonogram"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('nonogram.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('nonogram.rules.title')"
   >
     <NonogramRules />

@@ -57,4 +57,14 @@ describe('ArrowsBoard', () => {
     await board.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('tap')).toEqual([[2]])
   })
+
+  it('points screen readers to the cursor cell inside rows; Ctrl+arrow is left alone', async () => {
+    const wrapper = mountBoard()
+    const board = wrapper.find('.arrows-board')
+    expect(wrapper.findAll('[role="row"]')).toHaveLength(3)
+    await board.trigger('keydown', { key: 'ArrowDown' })
+    await board.trigger('keydown', { key: 'ArrowRight', ctrlKey: true })
+    const active = board.attributes('aria-activedescendant')!
+    expect(wrapper.find(`[id="${active}"]`).attributes('data-cell')).toBe('3')
+  })
 })

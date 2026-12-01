@@ -54,7 +54,7 @@ const params = computed(() => (game.value ? PARAMS[game.value.puzzle.difficulty]
 const guessesLeft = computed(() => (game.value ? params.value.guesses - game.value.guesses.length : 0))
 const levelLabel = computed(() =>
   game.value
-    ? t('codebreaker.variantLabel', {
+    ? t('common.variantLabel', {
         difficulty: t(`difficulty.${game.value.puzzle.difficulty}`),
         size: sizeLabel(game.value.puzzle.difficulty),
       })
@@ -237,7 +237,7 @@ session.init()
     :title="t('codebreaker.name')"
     back-to="/codebreaker"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('codebreaker.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('codebreaker.rules.title')"
   >
     <CodeBreakerRules />

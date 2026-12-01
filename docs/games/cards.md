@@ -34,10 +34,8 @@ On low landscape screens (≤ 540 px high) status and toolbar move into a narrow
 right, so the table gets the full height. Example 780 × 300 px (phone in landscape, browser
 bar visible): Solitaire 52 px, Spider, FreeCell and TriPeaks 48 px wide cards.
 The card table isolates its stacking context, so dialogs stay above the cards.
-The manifest does not lock the orientation (Android does not let an installed app lift such a
-lock again). The app asks for portrait at start-up and the play view of the card games allows
-any orientation while it is open (`src/core/orientation.ts`, Screen Orientation API). Where a
-device refuses locking, every view follows the device's rotation.
+The app does not lock the orientation (WCAG 1.3.4): every view, the card tables included,
+follows the device's rotation – only Tilt Maze, where the tilt needs it, asks for portrait.
 
 ## Saving and undo
 
@@ -47,7 +45,8 @@ takes back one action including the automatic moves after it. Saved after the fi
 
 ## Time or points
 
-Setting *Scoring* per game (default *Time*). Points mode shows the score instead of the timer.
+Setting *Scoring* per game (default *Time*; *Settings → Game settings → <game>* or the
+settings button in the game's menu). Points mode shows the score instead of the timer.
 Common rules: undo −2, hint −20, the score never goes below 0, a win adds +500 and a time bonus
 of max(0, 900 − seconds). Game-specific points are in each game's doc. Statistics always
 record both (`statKind: 'both'`); the statistics page shows best time and high score.
@@ -66,6 +65,29 @@ Every card and empty pile is a button with a label ("Column 3: 7 of hearts"); fa
 hidden from screen readers. Moves are announced in a live region. Card faces are white in both
 themes; suits ≥ 4.5:1, card edges ≥ 3:1 against the table. *Four-colour suits* (clubs green,
 diamonds blue) is optional – the suit symbol is always there.
+
+## Shared deals and the daily deal
+
+Each game declares `seeded: { version, daily, play: seededPlay(id) }` in its `index.ts`
+(plan 19, [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19)). A
+running game is its seed plus moves, so a won deal can be shared as a link to the same deal;
+the result dialog compares both results. The daily seed (`hashSeed('daily', game, variant,
+date)`) is grown into a solvable deal by the game's solver (`dealFrom` in `game.ts`) –
+deterministically, so everyone gets the same deal. The daily result keeps that final deal, so
+the lobby's daily card can still share it later. In points mode the best score of the day
+counts, otherwise the time of the first win.
+
+| Game      | Daily variant     | Generator version |
+| --------- | ----------------- | ----------------- |
+| Solitaire | Draw 1            | 1                 |
+| Spider    | 2 suits           | 1                 |
+| FreeCell  | 4 free cells      | 1                 |
+| TriPeaks  | Medium · no K–A   | 1                 |
+
+Every card game's settings panel ends with **Daily puzzle on the home screen** (*Settings →
+Game settings → <game>*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`): off removes the game from *Today's puzzles* on the home
+screen; the daily stays in the game's menu.
 
 ## Solver and hints
 

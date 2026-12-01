@@ -1,19 +1,12 @@
 import { computed } from 'vue'
 
+import { defineSpeedSetting } from '@/core/arcadeStore'
 import { t } from '@/core/i18n'
-import { isSpeed, SPEEDS, type Speed } from './logic/types'
+import { isSpeed, SPEEDS } from './logic/types'
 import { AIM_LINES, bubblesSettings, CONTROLS, isAimLine, isControls, type AimLine, type Controls } from './settings'
 
-/** The speed options of the time mode (settings view and lobby). */
-export const speedOptions = computed(() => SPEEDS.map((value) => ({ value, label: t(`bubbles.speeds.${value}`) })))
-
-/** Speed of new time runs, as a typed model for `SegmentedControl`. */
-export const chosenSpeed = computed<Speed>({
-  get: () => (isSpeed(bubblesSettings.value.speed) ? bubblesSettings.value.speed : 'normal'),
-  set: (speed) => {
-    bubblesSettings.value = { ...bubblesSettings.value, speed }
-  },
-})
+/** The speed options of the time mode (settings view) and the speed of new time runs. */
+export const { speedOptions, chosenSpeed } = defineSpeedSetting(bubblesSettings, 'bubbles', SPEEDS, isSpeed, 'normal')
 
 export const aimLineOptions = computed(() => AIM_LINES.map((value) => ({ value, label: t(`bubbles.aimLines.${value}`) })))
 

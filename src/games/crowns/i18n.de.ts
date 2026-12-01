@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Logikrätsel nach Art von Star Battle: ein Stern pro Zeile, Spalte und Region, Sterne berühren sich nie. 6×6 bis 10×10, rein logisch lösbar.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Setze in jede Zeile, jede Spalte und jede farbige Region genau einen Stern.',
@@ -20,7 +19,6 @@ export const de: Messages<typeof en> = {
   play: {
     clear: 'Leeren',
     clearConfirm: 'Alle Sterne und Markierungen entfernen?',
-    rules: 'Regeln',
     crownsPlaced: '{placed} / {total} Sterne',
     solvedText: 'Alle Sterne sind gesetzt.',
     undo: 'Rückgängig',

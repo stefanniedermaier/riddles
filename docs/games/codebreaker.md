@@ -24,8 +24,9 @@ artwork are original.
 | New code         | gives up and starts a new code (confirmation)                            |
 | Keyboard         | 1–8 colours, Backspace clears the last peg, Enter guesses                |
 
-Settings (Settings → Code Breaker): **Check guesses** (off) – a complete row that contradicts
-earlier clues is marked; **Show possible codes** (off) – how many codes still fit.
+Settings (*Settings → Game settings → Code Breaker*, or the settings button in the game's
+menu): **Check guesses** (off) – a complete row that contradicts earlier clues is marked;
+**Show possible codes** (off) – how many codes still fit.
 
 ## Difficulties
 
@@ -44,6 +45,17 @@ so far: it finds every code within the limit on every difficulty.
 `score` (exact / partial), `isConsistent`, `possibleCodes` (enumeration, ≤ 8⁶ = 262 144 codes)
 and `consistentGuess` (search from a random starting point). Codes are generated from a seed;
 no worker or pool.
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Code Breaker*, or the settings button in the game's
+menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen.
+Details: [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage
 

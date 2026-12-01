@@ -23,6 +23,8 @@ const de: Messages<typeof en> = {
     back: 'Zurück',
     close: 'Schließen',
     rules: 'Regeln',
+    /** A difficulty with its board size (the puzzle games' variants). */
+    variantLabel: '{difficulty} · {size}',
     cancel: 'Abbrechen',
     ok: 'OK',
     yes: 'Ja',
@@ -63,6 +65,19 @@ const de: Messages<typeof en> = {
     checkMany: '{count} Fehler gefunden – sie sind markiert.',
     mistakes: 'Fehler',
     gameSettings: 'Einstellungen: {game}',
+    /** Die Arcade-Spiele (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
+    arcade: {
+      title: '{game} · {variant}',
+      paused: 'Pause',
+      backToMenu: 'Zurück zum Menü',
+      playAgain: 'Nochmal spielen',
+      howToPlay: 'So wird gespielt',
+      pad: 'Richtung',
+      up: 'Hoch',
+      down: 'Runter',
+      left: 'Links',
+      right: 'Rechts',
+    },
   },
   difficulty: {
     easy: 'Leicht',
@@ -101,14 +116,15 @@ const de: Messages<typeof en> = {
     gameSettingsHint:
       'Wähle ein Spiel, um seine Optionen zu ändern. Du findest sie auch auf der Startseite jedes Spiels.',
     gamesHint:
-      'Zum Sortieren ziehen. Ausgeblendete Spiele behalten ihre Spielstände und Statistiken.',
+      'Zum Sortieren ziehen oder die Pfeile nutzen. Ausgeblendete Spiele behalten ihre Spielstände und Statistiken.',
     gameMove: '{game} verschieben (Pfeiltasten)',
+    gameMoveUp: '{game} nach oben',
+    gameMoveDown: '{game} nach unten',
     gameMoved: '{game} ist jetzt an Position {position}.',
     gameShow: '{game} anzeigen',
     hiddenGames: 'Ausgeblendete Spiele ({count})',
-    dailyHome: 'Tagesrätsel',
-    dailyHomeHint: 'Welche Spiele auf der Startseite unter „Heutige Rätsel“ erscheinen. Im Menü des Spiels bleibt das Tagesrätsel immer erreichbar.',
-    dailyShow: 'Tagesrätsel von {game} auf der Startseite zeigen',
+    dailyShow: 'Tagesrätsel auf der Startseite',
+    dailyShowHint: 'Unter „Heutige Rätsel“. Im Menü des Spiels bleibt das Tagesrätsel immer erreichbar.',
     data: 'Deine Daten',
     dataInfo:
       'Alles wird ausschließlich auf diesem Gerät gespeichert. Mit einer Sicherung kannst du es auf ein anderes Gerät übertragen.',
@@ -116,6 +132,7 @@ const de: Messages<typeof en> = {
     import: 'Sicherung importieren',
     importConfirm: 'Alle aktuellen Daten durch die Sicherung vom {date} ersetzen?',
     importFailed: 'Diese Datei ist keine gültige Riddles-Sicherung.',
+    importNoSpace: 'Die Sicherung passt nicht in den Speicher des Browsers. Deine bisherigen Daten bleiben unverändert.',
     reset: 'Alle Daten löschen',
     resetConfirm:
       'Alle gespeicherten Spiele, Statistiken und Einstellungen löschen? Das kann nicht rückgängig gemacht werden.',
@@ -216,7 +233,7 @@ const de: Messages<typeof en> = {
   },
   records: {
     title: 'Persönliche Rekorde',
-    share: 'Persönliche Rekorde teilen',
+    share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg ein Ergebnisbild und einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können; beim Tagesrätsel auch dessen Datum, bei Cave Flyer auch Strecke und Tempo) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Öffnest du einen solchen Link, wird das Ergebnis deines Freundes auf deinem Gerät gespeichert, um es neben deinem anzuzeigen. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
     shareGame: 'Deine Rekorde in {game} teilen',
     intro: 'Meine persönlichen Rekorde in {game}:',
     points: '{n} Punkte',
@@ -228,9 +245,9 @@ const de: Messages<typeof en> = {
     summaryTitle: 'Kurz gesagt',
     summary: 'Riddles erfasst keine personenbezogenen Daten. Es gibt kein Konto, keine Werbung, keine Analyse oder Nachverfolgung und keine Cookies.',
     storedTitle: 'Was gespeichert wird – nur auf deinem Gerät',
-    stored: 'Deine Einstellungen, laufende Spiele, Statistiken (inkl. der Tage, an denen du gespielt hast), Rekorde und vorbereitete Rätsel liegen im lokalen Speicher dieses Browsers bzw. dieser App. Die App-Dateien werden für die Offline-Nutzung zwischengespeichert. Nichts davon wird irgendwohin übertragen. Diese Speicherung ist für den Betrieb der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG), eine Einwilligung ist daher nicht nötig. Die Daten bleiben, bis du sie löschst (siehe unten). Tilt Maze liest den Bewegungssensor deines Geräts nur während des Spiels und nur, wenn du es erlaubst; die Werte bewegen sofort die Kugel und werden weder gespeichert noch übertragen.',
+    stored: 'Deine Einstellungen, laufende Spiele, Statistiken (inkl. der Tage, an denen du gespielt hast), Ergebnisse der Tagesrätsel, Rekorde, vorbereitete Rätsel, die Anordnung der Spiele, die zuletzt gesehene App-Version (für die Neuigkeiten) und – wenn du den Link eines Freundes öffnest – dessen Ergebnis für dieses Rätsel liegen im lokalen Speicher dieses Browsers bzw. dieser App. Die App-Dateien werden für die Offline-Nutzung zwischengespeichert. Nichts davon wird irgendwohin übertragen. Diese Speicherung ist für den Betrieb der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG), eine Einwilligung ist daher nicht nötig. Die Daten bleiben, bis du sie löschst (siehe unten). Tilt Maze liest den Bewegungssensor deines Geräts nur während des Spiels und nur, wenn du es erlaubst; die Werte bewegen sofort die Kugel und werden weder gespeichert noch übertragen.',
     hostingTitle: 'Hosting',
-    hosting: 'Die App wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Die App selbst stellt keine weiteren Netzwerkanfragen.',
+    hosting: 'Die App wird über GitHub Pages (GitHub, Inc., USA) ausgeliefert. GitHub ist unser Hosting-Anbieter: Beim Laden der Dateien (erster Aufruf, Prüfung auf Updates) verarbeitet GitHub technisch notwendige Verbindungsdaten wie deine IP-Adresse in seinen Server-Logs – in unserem Auftrag als Auftragsverarbeiter nach seinem Datenschutz-Vertrag und für eigene Zwecke wie die Sicherheit, wie in seiner Datenschutzerklärung beschrieben. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung der App (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in den USA verarbeitet werden; GitHub übermittelt sie auf Grundlage des EU-US Data Privacy Framework und der EU-Standardvertragsklauseln (Art. 45 und 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub. Die App selbst stellt keine weiteren Netzwerkanfragen.',
     githubPrivacy: 'Datenschutzerklärung von GitHub',
     shareTitle: 'Teilen',
     share: 'Die Teilen-Buttons übergeben den Link zur App – oder nach einem Sieg einen Link mit Spiel, Schwierigkeit, deiner Zeit bzw. Punktzahl und der Nummer des Rätsels (damit andere dasselbe Rätsel spielen können) bzw. deine persönlichen Rekorde je Schwierigkeit – an die Teilen-Funktion deines Geräts (oder kopieren ihn). Die App erfährt nicht, ob oder mit wem du teilst. Das Tagesrätsel entsteht allein aus dem Datum; kein Server wird gefragt.',
@@ -240,6 +257,8 @@ const de: Messages<typeof en> = {
     contact: 'Riddles ist ein privates, nicht-kommerzielles Open-Source-Projekt. Verantwortlich im Sinne der DSGVO (Fragen und Anliegen zum Datenschutz gern per E-Mail):',
     rightsTitle: 'Deine Rechte',
     rights: 'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO). Da die App selbst keine Daten über dich erhebt, betreffen diese Rechte vor allem die Verbindungsdaten bei GitHub. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. beim Bayerischen Landesamt für Datenschutzaufsicht (BayLDA).',
+    objectionTitle: 'Widerspruchsrecht (Art. 21 DSGVO)',
+    objection: 'Du hast das Recht, aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit gegen die Verarbeitung deiner Verbindungsdaten Widerspruch einzulegen, die auf Art. 6 Abs. 1 lit. f DSGVO beruht (Hosting, siehe oben). Nach einem Widerspruch werden diese Daten nicht mehr verarbeitet, es sei denn, es gibt zwingende schutzwürdige Gründe, die deine Interessen, Rechte und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Eine E-Mail an die unten genannte Adresse genügt. Ohne die Verbindungsdaten kann die App allerdings nicht ausgeliefert werden.',
     projectPage: 'Projektseite auf GitHub',
   },
   legal: {

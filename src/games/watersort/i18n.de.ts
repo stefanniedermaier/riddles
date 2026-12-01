@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Wasser-Sortier-Rätsel: Gieße farbiges Wasser um, bis jedes Röhrchen nur eine Farbe enthält. 4 bis 12 Farben, immer lösbar, unbegrenzt zurück.',
   },
   sizeLabel: '{colors} Farben',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Sortiere das Wasser: Am Ende ist jedes Glas mit einer Farbe gefüllt oder leer.',
@@ -24,9 +23,8 @@ export const de: Messages<typeof en> = {
     restart: 'Neu starten',
     restartConfirm: 'Dieses Level noch einmal von vorn beginnen?',
     toMenu: 'Water-Sort-Menü',
-    rules: 'Regeln',
     tubes: 'Gläser',
-    tube: 'Glas {n}',
+    tube: '{n}: Glas',
     empty: 'leer',
     selected: 'aufgenommen',
     layers: 'von unten nach oben: {list}',

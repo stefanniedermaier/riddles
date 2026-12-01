@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * A yes/no dialog (`AppDialog`) for actions that need confirmation; `danger` styles the confirm
+ * button as destructive. Emits `confirm` and `cancel`.
+ */
 import { t } from '@/core/i18n'
 import AppButton from './AppButton.vue'
 import AppDialog from './AppDialog.vue'

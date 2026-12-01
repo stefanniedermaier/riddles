@@ -85,7 +85,7 @@ const left = computed(() => (game.value ? minesLeft(game.value.puzzle, game.valu
 /** "Easy · 8×10" – shown in the HUD (the app bar is too narrow for it on phones). */
 const levelLabel = computed(() =>
   puzzle.value
-    ? t('mines.variantLabel', {
+    ? t('common.variantLabel', {
         difficulty: t(`difficulty.${puzzle.value.difficulty}`),
         size: t('mines.boardLabel', { width: puzzle.value.width, height: puzzle.value.height }),
       })
@@ -358,7 +358,7 @@ session.init()
     :title="t('mines.name')"
     back-to="/mines"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('mines.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('mines.rules.title')"
   >
     <MinesRules />
@@ -545,6 +545,9 @@ session.init()
   );
   /* Cells stay at least 26 px wide (WCAG 2.5.8); on short screens the page scrolls instead. */
   min-width: min(100%, calc(var(--cols) * 28px + 8px));
+  max-width: 100%;
+  /* On very narrow screens the board (cells ≥ 24 px, see MinesBoard) scrolls sideways here. */
+  overflow-x: auto;
 }
 
 .toolbar {

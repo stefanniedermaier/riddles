@@ -7,7 +7,6 @@ export const en = {
     about: 'Code breaking logic game: crack the hidden colour code – the pegs tell you how close you are. 4 to 6 pegs, 6 to 8 colours with shapes.',
   },
   sizeLabel: '{positions} pegs · {colors} colours',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Find the hidden code of coloured pegs within the allowed number of guesses.',
@@ -24,7 +23,6 @@ export const en = {
     restart: 'New code',
     restartConfirm: 'Give up this code and start a new one?',
     toMenu: 'Code Breaker menu',
-    rules: 'Rules',
     colors: 'Colours',
     color: 'colour {n}',
     secret: 'Hidden code',

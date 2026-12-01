@@ -7,13 +7,12 @@ export const en = {
     about: 'Numberlink puzzle: connect each pair of coloured dots – lines never cross and every cell gets filled. 5×5 to 11×11 with hints and undo.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'How to play',
     goal: 'Connect every pair of dots of the same colour with a line.',
     fill: 'Lines may not cross or branch – and every cell of the board has to be filled.',
     controls:
-      'Drag from a dot to draw. Drag back to shorten a line; drawing through another line cuts it.',
+      'Drag from a dot to draw – or tap a dot, then the cells to go through, and tap the last one again to finish. Drag back to shorten a line; drawing through another line cuts it.',
   },
   play: {
     connected: 'Links',
@@ -23,7 +22,6 @@ export const en = {
     restart: 'Restart',
     restartConfirm: 'Remove all lines?',
     toMenu: 'Links menu',
-    rules: 'Rules',
     hintShown: 'The {color} line is now drawn.',
     noHint: 'All lines are already correct.',
     board: 'Links board, {size} by {size}',

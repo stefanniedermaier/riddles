@@ -23,8 +23,9 @@ every level is generated on the device.
 | Hint     | shows the next move of a solution (both tubes highlighted), *Apply* pours. Following hints walks along one solution, so hints always lead to the goal. From a dead end: "undo some moves". |
 | Restart  | the same level from the start (confirmation)                                    |
 
-Setting (Settings → Water Sort): **Show symbols** (on) – a letter on every layer, so colours
-never have to be told apart by hue alone (WCAG 1.4.1); can be turned off.
+Setting (*Settings → Game settings → Water Sort*, or the settings button in the game's menu):
+**Show symbols** (on) – a letter on every layer, so colours never have to be told apart by hue
+alone (WCAG 1.4.1); can be turned off.
 
 ## Difficulties
 
@@ -45,6 +46,17 @@ Tubes are laid out in up to two balanced rows (max. 7 per row).
 - **Solver**: depth-first search over canonical states (tube order ignored) with move ordering
   (completing a tube first) and pruning (one-colour tube into an empty tube, more than one
   empty target). Node budget 150 000.
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Water Sort*, or the settings button in the game's
+menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen.
+Details: [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage
 

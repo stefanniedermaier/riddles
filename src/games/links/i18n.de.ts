@@ -9,13 +9,12 @@ export const de: Messages<typeof en> = {
     about: 'Numberlink-Rätsel: Verbinde gleichfarbige Punkte – Linien kreuzen sich nie und jedes Feld wird gefüllt. 5×5 bis 11×11 mit Hinweisen.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Verbinde jedes Paar gleichfarbiger Punkte mit einer Linie.',
     fill: 'Linien dürfen sich nicht kreuzen oder verzweigen – und jedes Feld muss gefüllt sein.',
     controls:
-      'Ziehe von einem Punkt aus, um zu zeichnen. Zurückziehen kürzt eine Linie; durch eine andere Linie zu zeichnen schneidet sie ab.',
+      'Ziehe von einem Punkt aus, um zu zeichnen – oder tippe einen Punkt und dann die Felder an, durch die die Linie führt; ein erneuter Tipp auf das letzte Feld beendet sie. Zurückziehen kürzt eine Linie; durch eine andere Linie zu zeichnen schneidet sie ab.',
   },
   play: {
     connected: 'Verbunden',
@@ -25,7 +24,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neustart',
     restartConfirm: 'Alle Linien entfernen?',
     toMenu: 'Links-Menü',
-    rules: 'Regeln',
     hintShown: 'Die Linie {color} ist jetzt eingezeichnet.',
     noHint: 'Alle Linien sind bereits richtig.',
     board: 'Links-Spielfeld, {size} mal {size}',

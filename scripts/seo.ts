@@ -22,6 +22,7 @@ import { pathToFileURL } from 'node:url'
 import appDe from '../src/i18n/de.ts'
 import appEn from '../src/i18n/en.ts'
 import { gameSlug } from '../src/games/slugs.ts'
+import { provider } from '../src/core/legal.ts'
 
 type Locale = 'en' | 'de'
 const LOCALES: readonly Locale[] = ['en', 'de']
@@ -245,6 +246,54 @@ function gameList(games: Game[], locale: Locale, except?: string): string {
   return `<ul>${items.join('')}</ul>`
 }
 
+const TEXTS = { en: appEn, de: appDe }
+
+/** The provider's address and e-mail, as `ProviderAddress.vue` shows them. */
+function providerAddress(locale: Locale): string {
+  const country = TEXTS[locale].legal.country
+  return (
+    `<address>${[provider.name, provider.street, provider.city, country].map(escape).join('<br />')}</address>` +
+    `<p><a href="mailto:${escape(provider.email)}">${escape(provider.email)}</a></p>`
+  )
+}
+
+/**
+ * The legal pages need to work without JavaScript too: the imprint with the provider's
+ * details, the privacy notice with all its sections – the same texts as the app's views.
+ */
+function legalContent(path: string, locale: Locale): string {
+  const app = TEXTS[locale]
+  const section = (title: string, ...parts: string[]) => `<h2>${escape(title)}</h2>${parts.join('')}`
+  const p = (text: string) => `<p>${escape(text)}</p>`
+  if (path === 'imprint/') {
+    const i = app.imprint
+    return section(i.providerTitle, providerAddress(locale), p(i.provider)) + section(i.contactTitle, p(i.contact))
+  }
+  if (path === 'privacy/') {
+    const v = app.privacy
+    return (
+      section(v.summaryTitle, p(v.summary)) +
+      section(v.storedTitle, p(v.stored)) +
+      section(v.hostingTitle, p(v.hosting)) +
+      section(v.shareTitle, p(v.share)) +
+      section(v.controlTitle, p(v.control)) +
+      section(v.rightsTitle, p(v.rights)) +
+      section(v.objectionTitle, p(v.objection)) +
+      section(v.contactTitle, p(v.contact), providerAddress(locale))
+    )
+  }
+  return ''
+}
+
+/** Links to the imprint and the privacy notice, on every static page. */
+function legalLinks(locale: Locale): string {
+  const app = TEXTS[locale]
+  return (
+    `<p class="prerender__legal"><a href="${hrefOf('imprint/', locale)}">${escape(app.imprint.link)}</a>` +
+    ` · <a href="${hrefOf('privacy/', locale)}">${escape(app.privacy.link)}</a></p>`
+  )
+}
+
 /** The static body (inside #app, between the `content:start` / `content:end` markers). */
 export function bodyOf(page: Page, games: Game[]): string {
   const app = APP[page.locale]
@@ -269,9 +318,9 @@ export function bodyOf(page: Page, games: Game[]): string {
       `<h1>${escape(t.name)}</h1><p>${escape(t.tagline)}</p><p>${escape(t.about)}</p>${rules}` +
       `<h2>${escape(app.seo.moreGames)}</h2>${gameList(games, page.locale, page.game!.id)}`
   } else {
-    main = `<h1>${escape(page.title ?? app.name)}</h1>`
+    main = `<h1>${escape(page.title ?? app.name)}</h1>${legalContent(page.path, page.locale)}`
   }
-  return `<div class="prerender">${nav}<main>${main}</main></div>`
+  return `<div class="prerender">${nav}<main>${main}</main>${legalLinks(page.locale)}</div>`
 }
 
 /** Replaces the head and body markers and the language of a built index.html. */
@@ -296,7 +345,7 @@ export function renderNotFound(template: string, games: Game[]): string {
   const head = [`<title>${escape(APP.en.notFound)} – ${escape(APP.en.name)}</title>`, '<meta name="robots" content="noindex" />'].join(
     '\n    ',
   )
-  const body = `<div class="prerender"><main><h1>${escape(APP.en.notFound)}</h1>${gameList(games, 'en')}</main></div>`
+  const body = `<div class="prerender"><main><h1>${escape(APP.en.notFound)}</h1>${gameList(games, 'en')}</main>${legalLinks('en')}</div>`
   return render(template, head, body, 'en')
 }
 

@@ -30,7 +30,8 @@ the pieces swap and slide back. In levels, a drop item may additionally always b
 one row **down** (see *Obstacles*). Input is locked while a move is animating.
 
 After 8 seconds without input a possible move pulses gently (can be switched off under
-*Settings → Shapes → Hint when idle*).
+*Hint when idle* in *Settings → Game settings → Shapes* or the settings button in the game's
+menu).
 
 ## Special pieces
 

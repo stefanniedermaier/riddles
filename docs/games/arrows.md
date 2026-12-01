@@ -29,8 +29,11 @@ There is **no undo** – it would make the hearts meaningless.
 After a failure the result dialog offers *Try again* (same puzzle), *New puzzle* and *Home*;
 after a win *New game*, *Arrows menu* and *Home*.
 
-Settings (Settings → Arrows): **Show what blocks an arrow** (default on) – after a bump, the
-cells between the arrow and the blocking arrow light up briefly.
+Settings (*Settings → Game settings → Arrows*, or the settings button in the game's menu):
+**Show what blocks an arrow** (default on) – after a bump, the cells between the arrow and the
+blocking arrow light up briefly.
+**Colour by direction** (default off) – every direction gets its own colour, which makes the
+puzzle easier.
 
 ## Difficulties
 
@@ -82,6 +85,17 @@ Generation time (Node, 40 seeds per difficulty):
 - `tapArrow` – exit or bump (with the blocker), lives, failure, completion.
 - `hintArrow` – an arrow that can leave now; among those, the one whose departure frees the
   most other arrows. Following hints always solves the puzzle.
+
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Arrows*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
 ## Storage keys
 

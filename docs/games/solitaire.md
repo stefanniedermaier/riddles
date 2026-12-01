@@ -31,6 +31,13 @@ apply to it (the rules in the game say so).
 turning the waste over: first time free, then −50 (draw 1) / −20 (draw 3). Plus the common rules
 in [cards.md](cards.md).
 
+## Shared deals & daily deal
+
+A won deal can be shared as a link to the same deal; the **daily deal** is *Draw 1*
+(generator version 1). Its daily toggle: **Daily puzzle on the home screen** (*Settings → Game
+settings → Solitaire*, or the settings button in the game's menu). See
+[cards.md](cards.md#shared-deals-and-the-daily-deal).
+
 ## Storage
 
 `solitaire:current:v1` (seed, variant, moves), `solitaire:pool:v1`, `solitaire:settings`.

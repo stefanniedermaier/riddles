@@ -26,6 +26,13 @@ Clear three peaks (plan: [plan/17-card-games.md](../../plan/17-card-games.md), e
 The *n*-th card in a row scores *n* × 10 (drawing from the stock ends the streak) · +250 per
 cleared peak, +1000 for the third · +50 per stock card left at a win. Plus the common rules.
 
+## Shared deals & daily deal
+
+A won deal can be shared as a link to the same deal; the **daily deal** is *Medium · no K–A*
+(generator version 1). Its daily toggle: **Daily puzzle on the home screen** (*Settings → Game
+settings → TriPeaks*, or the settings button in the game's menu). See
+[cards.md](cards.md#shared-deals-and-the-daily-deal).
+
 ## Storage
 
 `tripeaks:current:v1`, `tripeaks:pool:v1`, `tripeaks:settings`.

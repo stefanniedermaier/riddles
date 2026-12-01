@@ -10,7 +10,7 @@
  *   attempt), a score keeps the best of the day (Cave Flyer). Part of the backup like all data.
  *   The result keeps the puzzle's seed, so it can still be shared later (from the lobby).
  * - The home screen's *Today's puzzles* row lists the open dailies of the games the player has
- *   not switched off (`daily:home:v1`, Settings → Daily puzzles), longest current streak first.
+ *   not switched off (`daily:home:v1`, the game's settings), longest current streak first.
  */
 import type { GameId } from '@/games/types'
 import { hashSeed } from './rng'
@@ -25,6 +25,7 @@ export function dateKey(now: Date = new Date()): string {
 /** Today's key; tests replace the clock with `setDailyClock`. */
 let clock: () => Date = () => new Date()
 
+/** Today's local date key (`YYYY-MM-DD`), from the replaceable clock. */
 export const today = (): string => dateKey(clock())
 
 /** For tests: a fixed clock (or back to the real one with no argument). */
@@ -168,7 +169,7 @@ export function byStreak<T extends { id: GameId }>(games: readonly T[], now: str
 // ---------------------------------------------------------------------------
 // The home screen's row
 
-/** Games whose daily is not listed on the home screen (Settings → Daily puzzles). */
+/** Games whose daily is not listed on the home screen (the game's settings). */
 const dailyHiddenOnHome = usePersistentRef<GameId[]>('daily:home:v1', [], {
   parse: (raw) =>
     Array.isArray(raw)
@@ -176,6 +177,7 @@ const dailyHiddenOnHome = usePersistentRef<GameId[]>('daily:home:v1', [], {
       : undefined,
 })
 
+/** Whether the game's daily is listed in the home screen's row (reactive; default: yes). */
 export function isDailyOnHome(game: GameId): boolean {
   return !dailyHiddenOnHome.value.includes(game)
 }

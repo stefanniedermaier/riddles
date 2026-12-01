@@ -53,16 +53,16 @@ describe('useSnakeLoop', () => {
 
   it('reports the progress between steps, and 1 at rest', () => {
     const { loop, advance } = setup(100)
-    expect(loop.progress.value).toBe(1)
+    expect(loop.progress()).toBe(1)
     loop.start()
     advance(16)
     advance(48) // no step yet: at rest
-    expect(loop.progress.value).toBe(1)
+    expect(loop.progress()).toBe(1)
     advance(96) // one step, then part of the next interval
-    expect(loop.progress.value).toBeGreaterThan(0)
-    expect(loop.progress.value).toBeLessThan(1)
+    expect(loop.progress()).toBeGreaterThan(0)
+    expect(loop.progress()).toBeLessThan(1)
     loop.pause()
-    expect(loop.progress.value).toBe(1)
+    expect(loop.progress()).toBe(1)
   })
 
   it('queues up to two turns and drops turns that change nothing', () => {

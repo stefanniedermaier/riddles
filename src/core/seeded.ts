@@ -46,14 +46,19 @@ function isOrigin(raw: unknown): raw is PuzzleOrigin {
     Number.isInteger(o.seed) &&
     typeof o.variant === 'string' &&
     (o.daily === undefined || isDateKey(o.daily)) &&
-    (o.friend === undefined || (typeof o.friend === 'object' && o.friend !== null && typeof o.friend.result === 'string')) &&
+    (o.friend === undefined ||
+      (typeof o.friend === 'object' &&
+        o.friend !== null &&
+        typeof o.friend.result === 'string' &&
+        (o.friend.kind === undefined || o.friend.kind === 'time' || o.friend.kind === 'score') &&
+        (o.friend.distance === undefined || (Number.isFinite(o.friend.distance) && o.friend.distance >= 0)))) &&
     (o.speed === undefined || typeof o.speed === 'string')
   )
 }
 
 function read(): Origins {
   return load<Origins>(KEY, {}, (raw) => {
-    if (typeof raw !== 'object' || raw === null) return undefined
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
     return Object.fromEntries(Object.entries(raw).filter(([, origin]) => isOrigin(origin)))
   })
 }

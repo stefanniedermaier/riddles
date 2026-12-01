@@ -60,7 +60,6 @@ export const de: Messages<typeof en> = {
     score: 'Erreiche {target} Punkte',
   },
   lobby: {
-    howToTitle: 'So wird gespielt',
     howTo:
       'Die Kugel prallt von den Seitenwänden ab. Drei oder mehr sich berührende Kugeln einer Farbe platzen, und alles, was nicht mehr an der Decke hängt, fällt herunter – fallende Kugeln bringen die meisten Punkte.',
     howToAim: {
@@ -127,10 +126,7 @@ export const de: Messages<typeof en> = {
     cleared: 'Feld frei!',
   },
   pause: {
-    title: 'Pause',
-    newGame: 'Neues Spiel',
     restartLevel: 'Level neu starten',
-    quit: 'Zurück zum Menü',
     confirmNew: 'Dieses Spiel beenden und ein neues starten? Die Punkte werden gewertet.',
   },
   result: {
@@ -143,7 +139,6 @@ export const de: Messages<typeof en> = {
     bonus: 'Bonus für übrige Schüsse',
     total: 'Gesamt',
     speed: 'Tempo',
-    playAgain: 'Nochmal spielen',
     nextLevel: 'Nächstes Level',
     retry: 'Nochmal versuchen',
     menu: 'Bubbles-Menü',

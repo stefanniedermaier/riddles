@@ -14,9 +14,8 @@ export const de: Messages<typeof en> = {
     large: 'Groß · 5×5',
   },
   lobby: {
-    howToTitle: 'So geht’s',
     howTo:
-      'Wische (oder nutze die Pfeiltasten), um alle Kacheln zu verschieben. Treffen zwei gleiche Kacheln aufeinander, verschmelzen sie zu ihrer Summe. Nach jedem Zug erscheint eine neue Kachel. Erreiche die Zielkachel – und spiele weiter, bis kein Zug mehr möglich ist.',
+      'Wische, nutze die Richtungstasten oder die Pfeiltasten, um alle Kacheln zu verschieben. Treffen zwei gleiche Kacheln aufeinander, verschmelzen sie zu ihrer Summe. Nach jedem Zug erscheint eine neue Kachel. Erreiche die Zielkachel – und spiele weiter, bis kein Zug mehr möglich ist.',
     target: 'Ziel: {target}',
     continue: 'Fortsetzen · {score} Punkte',
     best: 'Rekord {score}',
@@ -24,15 +23,16 @@ export const de: Messages<typeof en> = {
   },
   play: {
     board: 'Merge-Spielfeld',
-    swipeHint: 'Wischen oder Pfeiltasten verwenden',
-    tile: '{value}',
+    swipeHint: 'Wischen, Richtungstasten oder Pfeiltasten verwenden',
+    cell: 'Zeile {row}, Spalte {col}: {value}',
+    empty: 'leer',
+    row: 'Zeile {n}: {cells}.',
+    summary: '{rows} {score} Punkte.',
+    noMove: 'In diese Richtung kann keine Kachel rutschen.',
     best: 'Rekord',
     target: 'Ziel',
   },
   pause: {
-    title: 'Pause',
-    newGame: 'Neues Spiel',
-    quit: 'Zurück zum Menü',
     confirmNew: 'Neues Spiel starten? Die aktuellen Punkte werden gewertet.',
   },
   target: {
@@ -46,7 +46,6 @@ export const de: Messages<typeof en> = {
     highestTile: 'Beste Kachel',
     moves: 'Züge',
     newRecordTile: 'Neue beste Kachel!',
-    playAgain: 'Nochmal spielen',
     menu: 'Merge-Menü',
   },
 }

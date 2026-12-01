@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
+import { gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
 import { resolvedTheme } from '@/core/theme'
-import { createTouchGuard } from '@/core/touchGuard'
+import { useGridStroke } from '@/core/useGridPointer'
 import type { Endpoint } from './logic/types'
 import { colorLabel, lineColor } from './palette'
 
@@ -63,78 +64,6 @@ const dots = computed(() =>
   ]),
 )
 
-// --- Pointer input ------------------------------------------------------------------
-
-let pointerId: number | null = null
-let lastCell = -1
-
-/** Cell under the pointer: browser hit testing, geometric fallback without the border. */
-function cellAt(event: PointerEvent): number {
-  const el = board.value
-  if (!el) return -1
-  const hit =
-    typeof document.elementFromPoint === 'function'
-      ? document.elementFromPoint(event.clientX, event.clientY)
-      : null
-  const cellEl = hit?.closest<HTMLElement>('[data-cell]')
-  if (cellEl && el.contains(cellEl)) return Number(cellEl.dataset.cell)
-
-  const rect = el.getBoundingClientRect()
-  const width = el.clientWidth || rect.width
-  const height = el.clientHeight || rect.height
-  const x = event.clientX - rect.left - el.clientLeft
-  const y = event.clientY - rect.top - el.clientTop
-  if (x < 0 || y < 0 || x >= width || y >= height) return -1
-  return Math.floor((y / height) * props.size) * props.size + Math.floor((x / width) * props.size)
-}
-
-/** A second finger (pinch to zoom) cancels the gesture: only one finger plays. */
-const touches = createTouchGuard()
-
-function onPointerDown(event: PointerEvent): void {
-  if (!touches.down(event)) {
-    // A second finger: end the line the first one is drawing.
-    if (pointerId !== null) {
-      pointerId = null
-      lastCell = -1
-      emit('end')
-    }
-    return
-  }
-  if (props.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
-  const cell = cellAt(event)
-  if (cell < 0) return
-  try {
-    board.value?.setPointerCapture(event.pointerId)
-  } catch {
-    // Not supported (e.g. synthetic events) – drawing still works inside the board.
-  }
-  pointerId = event.pointerId
-  lastCell = cell
-  emit('start', cell)
-}
-
-function onPointerMove(event: PointerEvent): void {
-  if (pointerId === null || event.pointerId !== pointerId) return
-  const cell = cellAt(event)
-  if (cell < 0 || cell === lastCell) return
-  lastCell = cell
-  emit('move', cell)
-}
-
-function finish(event: PointerEvent): void {
-  touches.up(event)
-  if (pointerId === null || event.pointerId !== pointerId) return
-  pointerId = null
-  lastCell = -1
-  emit('end')
-}
-
-// --- Keyboard input: a cursor; Enter/Space starts and ends a line, arrows draw ------
-
-const cursor = ref(0)
-const drawing = ref(false)
-
 /** Dot colour per cell, -1 if none. */
 const dotAt = computed(() => {
   const dots = new Array<number>(total.value).fill(-1)
@@ -152,32 +81,91 @@ function cellLabel(cell: number): string {
   return parts.join(', ')
 }
 
+/** Colour of the line a stroke from `cell` draws (a dot or a line on it), -1 if none. */
+function colorAt(cell: number): number {
+  const dot = dotAt.value[cell]!
+  return dot >= 0 ? dot : owners.value[cell]!
+}
+
+// --- Drawing state ------------------------------------------------------------------
+//
+// A line is drawn by dragging, or step by step (WCAG 2.5.1/2.5.7: no dragging needed):
+// - tap mode: a tap on a dot or a line starts it, every further tap extends it to the tapped
+//   cell (gaps are filled along the row, then the column), tapping the last cell again,
+//   reaching the matching dot or leaving the board finishes it;
+// - keyboard: Enter/Space starts and ends a line at the cursor, the arrow keys draw.
+
+/** Keyboard cursor; also follows the pointer. */
+const cursor = ref(0)
+/** A line is drawn by taps or keys (not by a drag in progress). */
+const drawing = ref(false)
+/** Colour of the line drawn in tap mode, -1 if not in tap mode. */
+const tapColor = ref(-1)
+
 function stopDrawing(): void {
+  tapColor.value = -1
   if (!drawing.value) return
   drawing.value = false
   emit('end')
 }
 
+// The line just reached its matching dot: a tapped line is finished.
+watch(
+  () => tapColor.value >= 0 && props.connected[tapColor.value] === true,
+  (done) => done && stopDrawing(),
+)
+
+// --- Pointer input ------------------------------------------------------------------
+
+const pointer = useGridStroke({
+  board,
+  columns: () => props.size,
+  rows: () => props.size,
+  disabled: () => props.disabled,
+  onStart: (cell) => {
+    if (drawing.value) {
+      // Tap mode (or a key-drawn line): the last cell again finishes, others extend.
+      if (cell === cursor.value) {
+        stopDrawing()
+        return false
+      }
+      cursor.value = cell
+      emit('move', cell)
+      return
+    }
+    cursor.value = cell
+    emit('start', cell)
+  },
+  onMove: (cell) => {
+    cursor.value = cell
+    emit('move', cell)
+  },
+  onEnd: ({ start, moved, cancelled }) => {
+    if (cancelled) stopDrawing()
+    // A drag in tap mode keeps the line open for further taps.
+    if (drawing.value) return
+    if (!moved && !cancelled && colorAt(start) >= 0) {
+      // A tap on a dot or a line: draw it on with further taps.
+      drawing.value = true
+      tapColor.value = colorAt(start)
+      return
+    }
+    emit('end')
+  },
+})
+
+// --- Keyboard input -------------------------------------------------------------------
+
+/** Prefix for cell ids (the focused grid points screen readers to the cursor cell). */
+const idPrefix = useId()
+
 function onKeydown(event: KeyboardEvent): void {
   if (props.disabled) return
-  const n = props.size
-  let r = Math.floor(cursor.value / n)
-  let c = cursor.value % n
+  const plain = !event.ctrlKey && !event.metaKey && !event.altKey
   switch (event.key) {
-    case 'ArrowUp':
-      r = Math.max(0, r - 1)
-      break
-    case 'ArrowDown':
-      r = Math.min(n - 1, r + 1)
-      break
-    case 'ArrowLeft':
-      c = Math.max(0, c - 1)
-      break
-    case 'ArrowRight':
-      c = Math.min(n - 1, c + 1)
-      break
     case ' ':
     case 'Enter':
+      if (!plain) return
       event.preventDefault()
       if (drawing.value) stopDrawing()
       else {
@@ -191,11 +179,10 @@ function onKeydown(event: KeyboardEvent): void {
       event.stopPropagation()
       stopDrawing()
       return
-    default:
-      return
   }
+  const next = gridCursorTarget(event, cursor.value, props.size)
+  if (next === null) return
   event.preventDefault()
-  const next = r * n + c
   if (next === cursor.value) return
   cursor.value = next
   if (drawing.value) emit('move', next)
@@ -210,26 +197,30 @@ function onKeydown(event: KeyboardEvent): void {
     :style="{ '--n': size }"
     role="grid"
     :aria-label="t('links.play.board', { size })"
+    :aria-activedescendant="`${idPrefix}-${cursor}`"
     tabindex="0"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="finish"
-    @pointercancel="finish"
-    @lostpointercapture="finish"
+    @pointerdown="pointer.onPointerDown"
+    @pointermove="pointer.onPointerMove"
+    @pointerup="pointer.onPointerUp"
+    @pointercancel="pointer.onPointerCancel"
+    @lostpointercapture="pointer.onPointerCancel"
     @keydown="onKeydown"
     @blur="stopDrawing"
     @contextmenu.prevent
   >
-    <div
-      v-for="cell in total"
-      :key="cell - 1"
-      class="cell"
-      role="gridcell"
-      :data-cell="cell - 1"
-      :aria-label="cellLabel(cell - 1)"
-      :aria-selected="drawing && cursor === cell - 1 ? true : undefined"
-      :style="cellStyle(cell - 1)"
-    />
+    <div v-for="row in size" :key="row" class="row" role="row">
+      <div
+        v-for="col in size"
+        :id="`${idPrefix}-${(row - 1) * size + col - 1}`"
+        :key="col"
+        class="cell"
+        role="gridcell"
+        :data-cell="(row - 1) * size + col - 1"
+        :aria-label="cellLabel((row - 1) * size + col - 1)"
+        :aria-selected="drawing && cursor === (row - 1) * size + col - 1 ? true : undefined"
+        :style="cellStyle((row - 1) * size + col - 1)"
+      />
+    </div>
 
     <svg class="overlay" :viewBox="`0 0 ${size} ${size}`" aria-hidden="true">
       <polyline
@@ -296,6 +287,10 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: default;
 }
 
+.row {
+  display: contents;
+}
+
 .cell {
   min-width: 0;
   min-height: 0;
@@ -312,7 +307,8 @@ function onKeydown(event: KeyboardEvent): void {
   stroke-dasharray: 0.16 0.1;
 }
 
-.links-board:focus-visible .cursor {
+.links-board:focus-visible .cursor,
+.cursor--drawing {
   display: block;
 }
 

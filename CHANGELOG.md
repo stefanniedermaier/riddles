@@ -6,6 +6,73 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Accessibility for more players, safer backups and a leaner code base.
+
+### Changed
+
+- **Daily puzzle on the home screen** is now switched on and off in each game's settings
+  (*Settings → Game settings* and the settings button in the game's menu); the separate list of
+  all games under *Settings → Daily puzzles* is gone.
+- **Links never discard a saved game:** a link that would start a new game opens the game's
+  menu instead.
+- **Colours:** the light theme's Stars, Sudoku, Links, Nonogram, Blocks, Shapes, TriPeaks and
+  Cave Flyer colours and the success green are a little darker, so all text reaches 4.5 : 1.
+- **No orientation lock:** the app follows the device's rotation everywhere; only Tilt Maze
+  asks for portrait while a maze is open.
+- **Sudoku** now works like the other puzzles: a new game replaces the saved one right away,
+  the result opens shortly after the win, and the menu's confirm button says *Start*.
+- **Page titles** name the game and the mode (e.g. "Snake · Classic").
+- German: the rules heading of Merge, Blocks and Shapes is "So wird gespielt" like everywhere.
+- Persistent storage is requested after the first finished game (or a backup export), not at
+  every start – Firefox no longer asks without context.
+
+### Added
+
+- **Draw Links by tapping:** tap a dot, then cell after cell; dragging still works.
+- **Merge:** direction buttons below the board, and a screen reader hears the rows and the
+  score after every move.
+- **Game order** in the settings has move-up / move-down buttons next to dragging.
+- **Screen readers** hear the cell under the cursor in Stars, Arrows, Links and Nonogram;
+  Nonogram cells name their state and clues.
+- **Imprint and privacy notice** are part of every page, also without JavaScript, and the
+  privacy notice has its own section on the right to object (Art. 21 GDPR).
+- **Protection against embedding:** inside another site's frame the app does not start but
+  offers to open itself in its own window.
+
+### Fixed
+
+- **Sudoku:** cells can be selected with Space and by screen readers; one Tab stop for the
+  board, and the focus follows the arrow keys. Digit pad names start with the digit.
+- **TriPeaks:** the keyboard no longer starts on a hidden face-down card.
+- **Board cells and overlapped cards** are at least 24 × 24 px (Mines Expert, Nonogram Hard,
+  FreeCell on small phones).
+- **Nonogram:** the cursor is visible on filled cells in the dark theme.
+- **Water Sort:** a tube's name starts with its visible number (voice control).
+- **Backup import** checks size, keys and storage space and restores the previous data if
+  writing fails; damaged statistics in a backup no longer break a game's statistics.
+- A game in progress is also saved when the page is closed (`pagehide`) in the arcade games.
+
+### Performance
+
+- **Snake** no longer re-renders the whole play view every frame; **Cave Flyer** stops drawing
+  behind the pause menu and dialogs; the **Bubbles** clock no longer re-renders the HUD per
+  frame; particles and storage writes are batched.
+- **Undo histories** are kept out of Vue's reactivity: a move with a long history costs about
+  a tenth of the time it did (Stars, Nonogram, Links, Pipes, Water Sort, Sudoku).
+
+### Internal
+
+- Shared building blocks instead of copies: `useArcadeSession`, `ArcadeLobby`, `PauseMenu`,
+  `ArcadeHud`, `ArcadeBar`, `ArcadeMain`, `DirectionPad` for the arcade games;
+  `useGridPointer` and `gridCursorTarget` for the grid boards; `PauseMenu` also in Sudoku and
+  Tilt Maze; `common.rules` / `common.variantLabel` instead of eight copies each; Sudoku on `usePuzzleSession`
+  and `PuzzleLobby`; `frameLoop`, `input`, `arcadeStore`, `useParticleLayer`, `keyedBy`.
+- CI: the attestation runs in its own tag-only job; the build job has read-only permissions.
+- e2e: axe checks the play view of every game.
+- Size budget for all JavaScript and CSS: 458 kB gzip (about 2 kB for the privacy notice,
+  framing protection, safe import and Merge's controls).
+- Docs: core module table, storage keys, daily puzzle per game, debugging tips, plan status.
+
 ## [0.19.1] – 2026-12-01
 
 Tilt Maze in portrait over the whole page, and a much harder Bubbles Endless.

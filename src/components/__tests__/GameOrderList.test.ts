@@ -31,6 +31,24 @@ describe('GameOrderList', () => {
     wrapper.unmount()
   })
 
+  it('moves a game with its up/down buttons, announces it and keeps the focus on the row', async () => {
+    const wrapper = mount(GameOrderList, { attachTo: document.body })
+    const row = (id: string) => wrapper.find(`.order__list [data-game="${id}"]`)
+    expect(row('sudoku').find('.order__step--up').attributes('disabled')).toBeDefined()
+    expect(row('sudoku').find('.order__step--down').attributes('aria-label')).toBe('Move Sudoku down')
+    await row('sudoku').find('.order__step--down').trigger('click')
+    await flushPromises()
+    expect(names(wrapper).slice(0, 2)).toEqual(['Stars', 'Sudoku'])
+    expect(wrapper.text()).toContain('Sudoku moved to position 2.')
+    expect(document.activeElement).toBe(row('sudoku').find('.order__step--down').element)
+    // Back to the top: the up button is disabled there, so the focus moves to "down".
+    await row('sudoku').find('.order__step--up').trigger('click')
+    await flushPromises()
+    expect(names(wrapper)[0]).toBe('Sudoku')
+    expect(document.activeElement).toBe(row('sudoku').find('.order__step--down').element)
+    wrapper.unmount()
+  })
+
   it('reorders by dragging the handle', async () => {
     const wrapper = mount(GameOrderList, { attachTo: document.body })
     const list = wrapper.find('.order__list').element as HTMLElement

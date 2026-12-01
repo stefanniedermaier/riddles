@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import { dropLastStep, pushStep } from '@/core/history'
+
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
@@ -65,7 +67,7 @@ const { status, game, stopwatch, result, showResult, showRules, markStarted, per
 const sorted = computed(() => game.value?.tubes.filter(isComplete).length ?? 0)
 const levelLabel = computed(() =>
   game.value
-    ? t('watersort.variantLabel', {
+    ? t('common.variantLabel', {
         difficulty: t(`difficulty.${game.value.puzzle.difficulty}`),
         size: sizeLabel(game.value.puzzle.difficulty),
       })
@@ -79,7 +81,7 @@ function doPour(g: WaterSortSave, from: number, to: number): boolean {
   if (!step) return false
   markStarted()
   g.tubes = step.tubes
-  g.history = [...g.history, step.move]
+  g.history = pushStep(g.history, step.move, Infinity)
   g.moves += 1
   const followsPlan = hintPlan[0]?.from === from && hintPlan[0]?.to === to
   hintPlan = followsPlan ? hintPlan.slice(1) : []
@@ -120,7 +122,7 @@ function undo(): void {
   if (!g || !canUndo.value) return
   const last = g.history[g.history.length - 1]!
   g.tubes = unpour(g.tubes, last)
-  g.history = g.history.slice(0, -1)
+  g.history = dropLastStep(g.history)
   g.moves += 1
   selected.value = null
   hint.value = null
@@ -186,7 +188,7 @@ session.init()
     :title="t('watersort.name')"
     back-to="/watersort"
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
-    :rules-label="t('watersort.play.rules')"
+    :rules-label="t('common.rules')"
     :rules-title="t('watersort.rules.title')"
   >
     <WaterSortRules />

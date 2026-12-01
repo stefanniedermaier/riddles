@@ -21,6 +21,13 @@ Two decks, ten columns (plan: [plan/17-card-games.md](../../plan/17-card-games.m
 
 Start 500 · −1 per move (dealing included) · +100 per completed run. Plus the common rules.
 
+## Shared deals & daily deal
+
+A won deal can be shared as a link to the same deal; the **daily deal** is *2 suits*
+(generator version 1). Its daily toggle: **Daily puzzle on the home screen** (*Settings → Game
+settings → Spider*, or the settings button in the game's menu). See
+[cards.md](cards.md#shared-deals-and-the-daily-deal).
+
 ## Storage
 
 `spider:current:v1`, `spider:pool:v1`, `spider:settings`.

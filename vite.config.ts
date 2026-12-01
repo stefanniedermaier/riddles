@@ -196,8 +196,7 @@ export default defineConfig({
         // (Chromium: link capturing; Android opens in-scope links in the app anyway).
         handle_links: 'preferred',
         launch_handler: { client_mode: ['navigate-existing', 'auto'] },
-        // No `orientation` lock: Android does not let the app lift it again for the card
-        // games' landscape layout. Portrait is requested at runtime (src/core/orientation.ts).
+        // No `orientation` lock (WCAG 1.3.4): every view works in portrait and landscape.
         theme_color: '#f6f5f2',
         background_color: '#f6f5f2',
         ...darkManifestColors,

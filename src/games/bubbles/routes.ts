@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+import { keyedBy } from '../keyedView'
 import { playProps } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
@@ -13,6 +14,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/bubbles/play/:variant(endless|levels|time)',
     props: playProps,
     name: 'bubbles-play',
-    component: () => import('./BubblesPlayRoute.vue'),
+    component: keyedBy('variant', () => import('./BubblesPlay.vue')),
   },
 ]

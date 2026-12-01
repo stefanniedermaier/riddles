@@ -23,7 +23,6 @@ export const en = {
     calm: 'Calm',
   },
   lobby: {
-    howToTitle: 'How to play',
     howTo:
       'Swipe on the board, use the direction buttons or the arrow keys to turn the snake. Every fruit makes it longer. Do not bite yourself – and in Classic and Maze, do not hit the wall.',
     howToCalm:
@@ -40,11 +39,6 @@ export const en = {
     resume: 'Paused – tap to continue',
     hint: 'Swipe, use the buttons or the arrow keys',
     calmHint: 'Every direction moves the snake one step',
-    pad: 'Direction',
-    up: 'Up',
-    down: 'Down',
-    left: 'Left',
-    right: 'Right',
     summary: 'Length {length}. Fruit: {where}.',
     here: 'eaten',
     noFood: 'none left',
@@ -56,9 +50,6 @@ export const en = {
     },
   },
   pause: {
-    title: 'Paused',
-    newGame: 'New game',
-    quit: 'Back to menu',
     confirmNew: 'End this game and start a new one? The score is recorded.',
   },
   result: {
@@ -66,7 +57,6 @@ export const en = {
     won: 'The board is full!',
     length: 'Length',
     speed: 'Speed',
-    playAgain: 'Play again',
     menu: 'Snake menu',
   },
   settings: {

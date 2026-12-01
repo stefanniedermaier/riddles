@@ -9,7 +9,6 @@ export const de: Messages<typeof en> = {
     about: 'Pfeil-Rätsel: Tippe die Pfeile in der richtigen Reihenfolge – jeder gleitet nur hinaus, wenn sein Weg frei ist. 6×6 bis 12×12, mit Hinweisen.',
   },
   sizeLabel: '{size}×{size}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Räume das Feld: Tippe einen Pfeil an, und er gleitet in seine Richtung hinaus.',
@@ -27,7 +26,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neu starten',
     restartConfirm: 'Dieses Rätsel noch einmal von vorn beginnen?',
     toMenu: 'Arrows-Menü',
-    rules: 'Regeln',
     board: 'Arrows-Feld, {size} mal {size}',
     cell: 'Zeile {row}, Spalte {col}',
     arrowLabel: 'Pfeil nach {direction}',

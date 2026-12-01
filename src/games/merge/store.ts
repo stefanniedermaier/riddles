@@ -4,22 +4,16 @@
  * - `merge:current:<variant>:v1` – the running game of a variant (saved after the first move)
  * - `merge:records:v1`           – highest tile ever reached per variant
  */
-import { load, remove, save, usePersistentRef } from '@/core/storage'
+import { defineVariantSlots } from '@/core/saveSlot'
+import { usePersistentRef } from '@/core/storage'
 
 import { saveKey, VARIANTS, type Variant } from './index'
 import { parseRun, type MergeRun } from './logic/engine'
 
-export function loadRun(variant: Variant): MergeRun | null {
-  return load<MergeRun | null>(saveKey(variant), null, (raw) => parseRun(raw, variant))
-}
+/** The running game of a variant. */
+export const runSlot = defineVariantSlots<Variant, MergeRun>(saveKey, parseRun)
 
-export function saveRun(run: MergeRun): void {
-  save(saveKey(run.variant), run)
-}
-
-export function clearRun(variant: Variant): void {
-  remove(saveKey(variant))
-}
+export const loadRun = (variant: Variant): MergeRun | null => runSlot(variant).load()
 
 export type Records = Record<Variant, number>
 

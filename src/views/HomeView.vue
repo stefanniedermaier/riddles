@@ -14,7 +14,7 @@ const saved = Object.fromEntries(visibleGames.value.map((game) => [game.id, game
 
 /**
  * The daily puzzles (plan 19): the games whose puzzle of today is still open – without the
- * games switched off in Settings → Daily puzzles, the longest current streak first (a streak
+ * games switched off in the game's settings, the longest current streak first (a streak
  * still running from yesterday is the one most worth keeping).
  */
 const withDaily = visibleGames.value.filter((game) => game.seeded && isDailyOnHome(game.id))

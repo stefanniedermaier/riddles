@@ -27,7 +27,7 @@
   --on-game: #ffffff;
   --color-error: #bf2a43;
   --color-error-soft: #fde3e7;
-  --color-success: #1d8f62;
+  --color-success: #17734f;
   --color-success-soft: #dcf5ea;
   --color-warning: #c27c00;
 
@@ -39,15 +39,17 @@
   /* Text on the lobby hero banner: the banner is a dark mix of the game colour in both themes. */
   --on-hero: #ffffff;
 
-  /* Game accents (home cards, headers) */
-  --game-sudoku: #3a72d6;
-  --game-crowns: #d39612;
-  --game-links: #12907f;
-  --game-nonogram: #c2410c;
+  /* Game accents (home cards, headers). Light values keep white text (--on-game) and their
+    use as text on --color-bg / --color-surface-2 at ≥ 4.5:1 (WCAG 1.4.3); see the contrast
+    test in src/styles/__tests__. */
+  --game-sudoku: #3568c4;
+  --game-crowns: #8d640c;
+  --game-links: #0f796b;
+  --game-nonogram: #bf400c;
   --game-merge: #0e7490;
   --game-arrows: #b4235a;
-  --game-blocks: #c2410c;
-  --game-shapes: #d6457a;
+  --game-blocks: #bf400c;
+  --game-shapes: #bb3c6b;
   --game-mines: #3f7a1f;
   --game-pipes: #0f6fb0;
   --pipes-source-2: #b45309;
@@ -57,10 +59,10 @@
   --game-solitaire: #b42318;
   --game-spider: #4338ca;
   --game-freecell: #3d5a80;
-  --game-tripeaks: #a15c07;
+  --game-tripeaks: #9e5a07;
   --game-snake: #a21caf;
   --game-bubbles: #0369a1;
-  --game-caveflyer: #6b7a00;
+  --game-caveflyer: #647200;
   --game-tiltmaze: #9a5b13;
 
   /* Typography */

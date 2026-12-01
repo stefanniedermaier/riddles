@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * The provider's postal address and e-mail (`core/legal`), shared by the imprint and the privacy
+ * notice. The static prerendered pages show the same data (`scripts/seo.ts`).
+ */
 import AppIcon from '@/components/AppIcon.vue'
 import { t } from '@/core/i18n'
 import { provider } from '@/core/legal'

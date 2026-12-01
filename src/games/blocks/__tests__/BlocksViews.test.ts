@@ -61,7 +61,7 @@ describe('Blocks views', () => {
     const saved = loadRun()
     expect(saved?.moves).toBe(1)
     expect(saved!.score).toBeGreaterThan(0)
-    expect(wrapper.find('[data-score]').text()).toBe(String(saved!.score))
+    expect(wrapper.find('.hud__value').text()).toBe(String(saved!.score))
     expect(getVariantStats('blocks', 'classic').started).toBe(1)
     wrapper.unmount()
   })

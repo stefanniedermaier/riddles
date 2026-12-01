@@ -10,7 +10,6 @@ export const de: Messages<typeof en> = {
   },
   sizeLabel: '{width}×{height} · {mines} Minen',
   boardLabel: '{width}×{height}',
-  variantLabel: '{difficulty} · {size}',
   rules: {
     title: 'So wird gespielt',
     goal: 'Decke jedes Feld auf, unter dem keine Mine liegt.',
@@ -28,7 +27,6 @@ export const de: Messages<typeof en> = {
     restart: 'Neu starten',
     restartConfirm: 'Dieses Feld noch einmal von vorn beginnen?',
     toMenu: 'Mines-Menü',
-    rules: 'Regeln',
     board: 'Mines-Feld, {width} Spalten mal {height} Zeilen',
     cell: 'Zeile {row}, Spalte {col}',
     covered: 'verdeckt',

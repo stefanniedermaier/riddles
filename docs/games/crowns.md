@@ -34,13 +34,14 @@ alone – no guessing required.
 | Clear                   | removes all stars and marks (timer keeps running)             |
 | Undo (↶ / Ctrl+Z)       | reverts the last step; a tap, a whole drag stroke, *Clear* and an applied hint are one step each; unlimited (last 500 steps are kept) |
 
-Settings (Settings → Stars):
+Settings (*Settings → Game settings → Stars*, or the settings button in the game's menu):
 
 - **Show blocked cells** (default on) – a small dot marks cells that cannot hold a star
   because of the stars already placed. The dots are computed, not stored: removing a
   star brings the cells back.
-- **Show conflicts** (default on) – stars that share a row, column or region with another
-  star, or touch one, are drawn in red.
+- **Show conflicts right away** (default off) – stars that share a row, column or region
+  with another star, or touch one, are drawn in red at once; otherwise mistakes only show
+  after *Check*.
 
 The puzzle is solved as soon as N stars are on the board without any conflict. The timer
 pauses while the app is in the background. The result dialog offers *New game*, *Stars
@@ -118,14 +119,27 @@ region and its eight neighbours from the candidates.
 
 Every hint that shows a step or a mistake counts towards *Hints* in the result dialog.
 
+## Shared puzzles & daily puzzle
+
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
+same for everyone on the same date; the first finished attempt of the day counts towards the
+daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
+home screen** (*Settings → Game settings → Stars*, or the settings button in the game's menu;
+`components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
+[architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+
 ## Storage
 
 | Key (prefix `riddles:`) | Content                                                     |
 | ----------------------- | ----------------------------------------------------------- |
 | `crowns:current:v1`    | running game (saved after the first action): puzzle, cells (0 empty, 1 ✕, 2 star), elapsed time, hints used, undo history (changed cells per step; optional for older saves) |
-| `stars:pool:v1`        | one prefetched puzzle per difficulty                         |
-| `stars:settings`       | `autoMark`, `instantConflicts`                                |
-| `stats:v1` → `stars`   | statistics per difficulty (started, solved, best/total time) |
+| `crowns:pool:v1`       | one prefetched puzzle per difficulty                         |
+| `crowns:settings`      | `autoMark`, `instantConflicts`                                |
+| `stats:v1` → `crowns`  | statistics per difficulty (started, solved, best/total time) |
+
+The keys keep the game id `crowns`; only the display name (and the address `/stars`) is *Stars*.
 
 The running game is saved after every move, every few seconds, and when the app goes to the
 background.

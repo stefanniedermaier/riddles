@@ -17,14 +17,22 @@ export interface CardDef {
   rank: number
 }
 
-/** A pile entry: card id if face up, `-id - 1` if face down. */
+/**
+ * A pile entry: card id if face up, `-id - 1` if face down. The `- 1` keeps card 0 apart:
+ * face down it is `-1`, never `-0` (which would equal the face-up `0`).
+ */
 export type Slot = number
 
+/** Whether the slot holds a face-up card. */
 export const isUp = (slot: Slot): boolean => slot >= 0
+/** The card id of a slot, face up or down. */
 export const idOf = (slot: Slot): number => (slot >= 0 ? slot : -slot - 1)
+/** The slot of card `id` lying face down. */
 export const faceDown = (id: number): Slot => -id - 1
+/** The same card turned face up (face-up slots stay as they are). */
 export const faceUp = (slot: Slot): Slot => idOf(slot)
 
+/** Hearts and diamonds are red. */
 export const isRed = (suit: Suit): boolean => suit === 1 || suit === 2
 
 /**

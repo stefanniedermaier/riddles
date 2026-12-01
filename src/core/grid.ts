@@ -35,3 +35,34 @@ export function neighbors8(size: number, cell: number): number[] {
   }
   return result
 }
+
+/** The modifier state of a key press (a `KeyboardEvent` fits). */
+export interface KeyPress {
+  key: string
+  ctrlKey?: boolean
+  metaKey?: boolean
+  altKey?: boolean
+}
+
+/**
+ * Keyboard cursor of a `width`×`height` board (cells numbered row by row): the cell an arrow
+ * key moves `cell` to, clamped at the edges (no wrapping). `null` for any other key and for
+ * arrow keys with Ctrl, ⌘ or Alt (left to the browser and the app's shortcuts).
+ */
+export function gridCursorTarget(press: KeyPress, cell: number, width: number, height: number = width): number | null {
+  if (press.ctrlKey || press.metaKey || press.altKey) return null
+  const row = Math.floor(cell / width)
+  const col = cell % width
+  switch (press.key) {
+    case 'ArrowUp':
+      return Math.max(0, row - 1) * width + col
+    case 'ArrowDown':
+      return Math.min(height - 1, row + 1) * width + col
+    case 'ArrowLeft':
+      return row * width + Math.max(0, col - 1)
+    case 'ArrowRight':
+      return row * width + Math.min(width - 1, col + 1)
+    default:
+      return null
+  }
+}
