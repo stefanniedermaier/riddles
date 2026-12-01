@@ -14,6 +14,8 @@ name: CI & Deploy
 #   supply-chain  – lockfile provenance/integrity/licenses, registry signatures, npm audit,
 #                   OSV-Scanner (second vulnerability database incl. malicious packages)
 #   codeql        – static security analysis of the source code
+#   sonar         – SonarQube Cloud: code quality, security hotspots and unit test coverage;
+#                   its quality gate must pass (needs the SONAR_TOKEN secret)
 #   verify        – lint, type-check, unit tests, unused code/deps (knip), reproducible
 #                   build, build-output checks (CSP, no source maps, size budgets), SBOM
 #                   (read-only token: it runs code of pull requests)
@@ -281,6 +283,40 @@ jobs:
         with:
           category: codeql
 
+  sonar:
+    name: SonarQube Cloud
+    # Needs the SONAR_TOKEN secret, which pull requests from forks do not get: they skip it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history: SonarQube finds the new code by blame
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Unit tests with coverage
+        run: npm run test:coverage
+
+      # Fails when the quality gate fails (sonar.qualitygate.wait). A release tag is analysed as
+      # main: the tag sits on main (release-check), so the gate of main decides the deployment.
+      - name: Analysis and quality gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: ${{ startsWith(github.ref, 'refs/tags/v') && '-Dsonar.qualitygate.wait=true -Dsonar.branch.name=main' || '-Dsonar.qualitygate.wait=true' }}
+
   verify:
     name: Lint, test & build
     runs-on: ubuntu-latest
@@ -417,7 +453,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-check, repo-lint, secret-scan, supply-chain, codeql, verify, attest, e2e]
+    needs: [release-check, repo-lint, secret-scan, supply-chain, codeql, sonar, verify, attest, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

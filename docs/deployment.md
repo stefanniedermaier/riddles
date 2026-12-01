@@ -16,7 +16,19 @@ URL: <https://riddles.niedermaier.bayern/>
    ```
 
    The script is idempotent; rerun it after changing `.github/rulesets/*.json`.
-3. From now on every change goes through a pull request with signed commits.
+3. SonarQube Cloud (job *SonarQube Cloud*, required check and deploy gate):
+   - On [sonarcloud.io](https://sonarcloud.io), import the repository. Organization and project
+     key must match `sonar-project.properties` (`stefanniedermaier` /
+     `stefanniedermaier_riddles`).
+   - In the project: *Administration → Analysis Method* → switch **Automatic Analysis off** (the
+     CI analysis with coverage replaces it; both at once fail).
+   - Create a token (*My Account → Security*) and store it as the repository secret
+     `SONAR_TOKEN` (*Settings → Secrets and variables → Actions*) – and the same under
+     *Dependabot*, so Dependabot's pull requests can run the analysis too.
+   - Optional: set the quality gate and the new code definition (e.g. *previous version*).
+
+   The source code goes to SonarQube Cloud for the analysis; the repository is public anyway.
+4. From now on every change goes through a pull request with signed commits.
 
 ## Workflow
 
@@ -25,14 +37,15 @@ Deployments are driven by the **version number**: only a signed tag `vX.Y.Z` dep
 ```
 pull request:  dependency-review + all checks below                 (no deploy)
 push to main:  repo-lint, secret-scan, supply-chain, codeql,       (no deploy)
-               verify, e2e
+               sonar, verify, e2e
 weekly (Mon):  same as push to main – catches new advisories       (no deploy)
 
 tag vX.Y.Z:    release-check ──┐
                repo-lint ──────┤
                secret-scan ────┤
                supply-chain ───┼──▶ deploy (GitHub Pages) ──▶ release (GitHub Release + SBOM)
-               codeql ─────────┤    only if all seven succeed
+               codeql ─────────┤    only if all eight succeed
+               sonar ──────────┤
                verify ─────────┤
                e2e ────────────┘
 ```
@@ -44,6 +57,7 @@ tag vX.Y.Z:    release-check ──┐
 | `secret-scan`       | always      | [gitleaks](https://github.com/gitleaks/gitleaks) over the full git history (complements GitHub secret scanning, also for fork PRs) |
 | `supply-chain`      | always      | `scripts/check-dependencies.mjs` (see below), `npm ci --ignore-scripts`, `npm audit signatures`, `npm audit` (runtime: no vulnerability ≥ moderate; all: none ≥ high), [OSV-Scanner](https://google.github.io/osv-scanner/) on the lockfile (osv.dev incl. malicious-package advisories) |
 | `codeql`            | always      | CodeQL `security-extended` analysis of the TypeScript/Vue code and the workflow files        |
+| `sonar`             | always¹     | [SonarQube Cloud](https://sonarcloud.io): unit tests with coverage, then the analysis; fails when the quality gate fails (`sonar.qualitygate.wait`). A release tag is analysed as `main`. ¹ Not for pull requests from forks (no secret). |
 | `release-check`     | tags        | tag = `package.json`/lockfile version, `CHANGELOG.md` section exists, tagged commit is on `main`, tag is annotated and its signature verified |
 | `verify`            | always      | lint, type-check, unit tests, [knip](https://knip.dev) (unused files/dependencies), production build, `scripts/check-dist.mjs` (CSP, no source maps/`eval`, PWA files, gzip size budgets), clean working tree, SBOM; on tags also attestations and upload of `dist/` |
 | `e2e`               | always      | Playwright against the production build (Chromium desktop + mobile, light + dark): every page renders without console errors, CSP violations or third-party requests, no WCAG 2.2 A/AA violations (axe), navigation, offline start via service worker; report uploaded on failure |
@@ -88,6 +102,7 @@ failed release is fixed with a new patch version, never by moving a tag.
 | `npm audit`                       | CI, `npm run audit:ci`              | known vulnerabilities                                             |
 | Dependency review                 | PRs                                 | vulnerable or unexpectedly licensed new dependencies              |
 | CodeQL                            | CI                                  | security bugs in our own code and workflows                       |
+| SonarQube Cloud (quality gate)    | CI (`sonar-project.properties`)     | bugs, code smells, security hotspots, coverage of new code        |
 | OSV-Scanner                       | CI                                  | known vulnerabilities and malicious packages missing from `npm audit` |
 | actionlint + zizmor               | CI (`repo-lint`)                    | broken or insecure workflows (injection, over-privileged tokens, cache poisoning, impostor commits) |
 | gitleaks                          | CI (`secret-scan`)                  | committed secrets anywhere in the history                         |

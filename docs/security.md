@@ -29,13 +29,14 @@ Relevant threats and mitigations:
 | Other sites on the same origin                      | the app has its own origin `riddles.niedermaier.bayern` (see *Known limitations and accepted risks*) |
 | Hostile link starting a new game                    | `?new=` links opened from outside lead to the lobby; a saved game is never discarded without a tap in the app |
 | Leaking data to third parties                       | no third-party resources, `connect-src 'self'`, `Referrer-Policy: no-referrer`                  |
-| Secrets in the repository                           | none needed; GitHub secret scanning with push protection; gitleaks over the full history in CI  |
+| Secrets in the repository                           | none in the code; the only CI secret is `SONAR_TOKEN` (analysis only, in GitHub's secret store); GitHub secret scanning with push protection; gitleaks over the full history in CI |
 
 ## 2. Secure development and build
 
 - All changes reach `main` through pull requests with required checks (see §4).
 - CI gates (details in [deployment](deployment.md#supply-chain-safeguards)):
-  supply-chain checks (incl. OSV-Scanner), CodeQL (`security-extended`), workflow security
+  supply-chain checks (incl. OSV-Scanner), CodeQL (`security-extended`), SonarQube Cloud
+  (quality gate incl. security hotspots and unit test coverage), workflow security
   (actionlint, zizmor), secret scan (gitleaks), lint, type-check, unit tests, unused code
   (knip), build output checks (CSP, size budgets), E2E and accessibility tests (Playwright,
   axe); weekly scheduled re-check of `main`.
@@ -93,7 +94,7 @@ The GitHub repository settings are documented as code and can be (re-)applied wi
 
 | Area                    | Setting                                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------------------- |
-| Branch `main` (ruleset) | PR required (squash only, conversations resolved, stale approvals dismissed), required checks *Workflow & repository lint*, *Secret scan*, *Supply chain*, *CodeQL*, *Lint, test & build*, *E2E & accessibility*, *Dependency review*, code-scanning results (no high/critical alerts), signed commits, linear history, no force-push, no deletion, **no bypass** |
+| Branch `main` (ruleset) | PR required (squash only, conversations resolved, stale approvals dismissed), required checks *Workflow & repository lint*, *Secret scan*, *Supply chain*, *CodeQL*, *SonarQube Cloud*, *Lint, test & build*, *E2E & accessibility*, *Dependency review*, code-scanning results (no high/critical alerts), signed commits, linear history, no force-push, no deletion, **no bypass** |
 | Tags `v*` (ruleset)     | signed, immutable (no update, no deletion, no force-push)                                 |
 | Security features       | private vulnerability reporting, Dependabot alerts + security updates, secret scanning + push protection, CodeQL advanced setup (`security-extended` in CI; GitHub's default setup disabled) |
 | Actions                 | only GitHub-owned actions, SHA pinning required, read-only default `GITHUB_TOKEN`, Actions cannot approve PRs, approval required for all external contributors' workflow runs |

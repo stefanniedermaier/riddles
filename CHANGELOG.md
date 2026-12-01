@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Internal
 
+- CI: SonarQube Cloud analyses every pull request and `main` (code quality, security hotspots,
+  unit test coverage via `@vitest/coverage-v8`); its quality gate is a required check and gates
+  the deployment. New script `npm run test:coverage`.
 - Docs: the implementation plans (`plan/`) are an archive now. Open items from the plans and the
   backlog are collected in `docs/open-items.md`; the release QA checklist moved to
   `docs/deployment.md`, the guiding principles to `docs/architecture.md`.
