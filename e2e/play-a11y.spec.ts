@@ -36,7 +36,8 @@ test.describe('every play view', () => {
         await page.goto(`./${slug}/`)
         await expect(page.locator('main')).toBeVisible()
         await openInApp(page, play)
-        await expect(page).toHaveURL(new RegExp(`/${play.split('?')[0].replace(/\//g, '\\/')}$`))
+        // The play view's path, compared as a string (no pattern built from the path).
+        await expect.poll(() => new URL(page.url()).pathname).toBe(`/${play.split('?')[0]}`)
         await expect(page.locator('main')).toBeVisible()
         // Let the board render (generators run in a worker) before scanning.
         await expect(page.locator('.loading')).toHaveCount(0, { timeout: 15_000 })
