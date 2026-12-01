@@ -14,7 +14,7 @@ export const de: Messages<typeof en> = {
     title: 'So wird gespielt',
     goal: 'Rolle die Kugel vom Start ins Ziel – das Loch mit dem leuchtenden Ring – so schnell du kannst.',
     tilt: 'Halte dein Handy aufrecht und kippe es: Die Kugel rollt bergab. Die Haltung beim Start gilt als waagerecht.',
-    holes: 'Ab Mittel gibt es Löcher. Fällt die Kugel hinein, kommt sie an der letzten Fahne wieder heraus, die sie passiert hat – die Uhr läuft weiter.',
+    holes: 'Ab Mittel gibt es Löcher. Fällt die Kugel hinein, kommt sie an der letzten Fahne wieder heraus, die sie passiert hat – die Uhr läuft weiter. Bei Schwer und Experte liegen manche Löcher direkt neben dem Weg, ohne Wand dazwischen – nimm die Kurven mit Gefühl.',
     controls: 'Ohne Kippen: Ziehe auf dem Spielfeld – die Kugel rollt in die Richtung, in die du ziehst – oder nutze die Pfeiltasten. Die Steuerung lässt sich in den Einstellungen wählen.',
   },
   play: {

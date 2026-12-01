@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.1] – 2026-12-01
+
+A much harder Tilt Maze on Hard and Expert.
+
+### Changed
+
+- **Tilt Maze Hard and Expert are much harder:** up to 8 / 14 more holes lie right beside the
+  way with no wall in between, mostly straight ahead where the way turns – a ball that comes
+  too fast or bounces off the wall falls in. About a quarter of the turns have one (before:
+  2–3 %). Easy and Medium – and the daily maze – are unchanged; shared links to Hard and Expert
+  mazes from before offer a new maze (generator version 2).
+
 ## [0.20.0] – 2026-12-01
 
 Accessibility for more players, safer backups and a leaner code base – and the switches that

@@ -12,7 +12,7 @@ export const en = {
     title: 'How to play',
     goal: 'Roll the ball from the start into the goal – the hole with the glowing ring – as fast as you can.',
     tilt: 'Hold your phone upright and tilt it: the ball rolls downhill. The way you hold it when you start counts as level.',
-    holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed, and the clock runs on.',
+    holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed, and the clock runs on. On Hard and Expert some holes lie right beside the way, with no wall in between – take the corners with care.',
     controls: 'Without tilting: drag on the board – the ball rolls the way you drag – or use the arrow keys. The control can be chosen in the settings.',
   },
   play: {

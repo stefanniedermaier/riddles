@@ -14,17 +14,22 @@ Plan: [27 – Tilt Maze](../../plan/27-tilt-maze.md).
   comes back at the **last flag** it passed (or the start) after 0.7 s. The clock runs on.
 - The clock starts with the first tilt; statistics kind `time` (best time per size).
 
-| Size   | Maze (always portrait) | Holes                       | Flags | Ball radius |
-| ------ | ---------------------- | --------------------------- | ----- | ----------- |
-| Easy   | 5 × 8                  | –                           | –     | 0.30        |
-| Medium | 7 × 11                 | 5, off the way              | 1     | 0.30        |
-| Hard   | 9 × 14                 | 10, 2 of them on the way    | 2     | 0.28        |
-| Expert | 11 × 17                | 16, 4 of them on the way    | 3     | 0.27        |
+| Size   | Maze (always portrait) | Holes                                      | Flags | Ball radius |
+| ------ | ---------------------- | ------------------------------------------ | ----- | ----------- |
+| Easy   | 5 × 8                  | –                                          | –     | 0.30        |
+| Medium | 7 × 11                 | 5, off the way                             | 1     | 0.30        |
+| Hard   | 9 × 14                 | 10, 2 of them on the way, + up to 8 traps  | 2     | 0.28        |
+| Expert | 11 × 17                | 16, 4 of them on the way, + up to 14 traps | 3     | 0.27        |
+
+**Traps** (Hard, Expert) are holes right beside the way with no wall between – mostly straight
+ahead where the way turns, so a ball that comes too fast or bounces off the wall it expects
+falls in. About a quarter of the way's turns have one.
 
 ## Generator (`logic/maze.ts`)
 
 Seeded (`core/rng.ts`) and deterministic – shared links and the daily maze (Medium) are the
-same maze everywhere (`seeded.version` 1, golden test).
+same maze everywhere (`seeded.version` 2, golden test; version 2 added the traps, Easy and
+Medium are the mazes of version 1).
 
 1. Recursive backtracker → a perfect maze.
 2. Medium 4 %, Hard 8 %, Expert 10 % of the inner walls removed → loops.
@@ -33,7 +38,12 @@ same maze everywhere (`seeded.version` 1, golden test).
    cells on the way – each only if a way around remains. Holes never touch start, goal or
    each other.
 5. Flags evenly along the final way (`solution`: the shortest way around all holes).
-6. Steps 1–5 build the maze lying (landscape, as up to v0.19); `transpose` stands it up by
+6. Traps (Hard, Expert): more holes in cells next to the way, the wall between removed –
+   first the cell straight ahead of a turn, then other cells beside the way. Not on the way
+   (the way stays as it is), never next to a flag (where the ball comes back) and never next
+   to another hole. This step comes last and uses the random numbers only on Hard and Expert,
+   so Easy and Medium (the daily maze) did not change.
+7. Steps 1–6 build the maze lying (landscape, as up to v0.19); `transpose` stands it up by
    mirroring it at its diagonal. So a seed still gives the same maze – shared links, the daily
    maze and best times from before stay comparable (the golden test lays it back down).
 

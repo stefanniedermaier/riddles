@@ -9,7 +9,10 @@
  * 4. Holes: first in dead ends off the way (a ball rolling too far falls in), then (Hard,
  *    Expert) on the way itself – only where a way around remains.
  * 5. Checkpoints along the final way.
- * 6. The maze is built lying (landscape, as up to v0.19) and stood up by mirroring it at its
+ * 6. Traps (Hard, Expert): more holes right beside the way, with the wall between removed –
+ *    first straight ahead where the way turns (a ball that overshoots the turn falls in), then
+ *    beside it. They come last, so Easy and Medium are the mazes they always were.
+ * 7. The maze is built lying (landscape, as up to v0.19) and stood up by mirroring it at its
  *    diagonal: the same seed still gives the same maze – shared links and best times made
  *    before stay comparable – only on a portrait board.
  */
@@ -217,6 +220,8 @@ function generateLying(seed: number, difficulty: Difficulty): Maze {
     if (cell !== start && cell !== goal && !checkpoints.includes(cell)) checkpoints.push(cell)
   }
 
+  if (spec.traps > 0) placeTraps(cols, rows, walls, path, holes, checkpoints, free, spec.traps, rng)
+
   return {
     difficulty,
     cols,
@@ -228,6 +233,59 @@ function generateLying(seed: number, difficulty: Difficulty): Maze {
     checkpoints,
     solution: path,
     ball: spec.ball,
+  }
+}
+
+/** Removes the wall between two neighbouring cells. */
+function openWall(cols: number, walls: Uint8Array, a: number, b: number): void {
+  const side = SIDES.find((s) => (a % cols) + s.dc === b % cols && Math.floor(a / cols) + s.dr === Math.floor(b / cols))!
+  walls[a]! &= ~side.bit
+  walls[b]! &= ~side.back
+}
+
+/**
+ * Holes right beside the way, open to it (step 6). A trap never sits on the way, so the way
+ * stays as it is; it keeps the distance of every hole (`free`) and stays off the flags, where a
+ * ball comes back after a fall.
+ */
+function placeTraps(
+  cols: number,
+  rows: number,
+  walls: Uint8Array,
+  path: readonly number[],
+  holes: Set<number>,
+  checkpoints: readonly number[],
+  free: (cell: number) => boolean,
+  count: number,
+  rng: Rng,
+): void {
+  const onWay = new Set(path)
+  const nearFlag = new Set(checkpoints.flatMap((cell) => [cell, ...around(cols, rows, cell)]))
+  const ahead: [number, number][] = []
+  const beside: [number, number][] = []
+  for (let i = 2; i < path.length - 2; i++) {
+    const cell = path[i]!
+    if (nearFlag.has(cell)) continue
+    const c = cell % cols
+    const r = Math.floor(cell / cols)
+    const pc = path[i - 1]! % cols
+    const pr = Math.floor(path[i - 1]! / cols)
+    const sc = 2 * c - pc
+    const sr = 2 * r - pr
+    const straight = sc >= 0 && sr >= 0 && sc < cols && sr < rows ? sr * cols + sc : -1
+    for (const next of around(cols, rows, cell)) {
+      if (onWay.has(next) || nearFlag.has(next)) continue
+      if (next === straight && path[i + 1] !== straight) ahead.push([cell, next])
+      else beside.push([cell, next])
+    }
+  }
+  let placed = 0
+  for (const [cell, trap] of [...rng.shuffle(ahead), ...rng.shuffle(beside)]) {
+    if (placed >= count) break
+    if (!free(trap)) continue
+    openWall(cols, walls, cell, trap)
+    holes.add(trap)
+    placed++
   }
 }
 

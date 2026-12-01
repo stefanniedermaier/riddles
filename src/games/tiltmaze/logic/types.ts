@@ -18,6 +18,11 @@ export interface DifficultySpec {
   holes: number
   /** How many of them may sit on the shortest way (with a way around). */
   onPath: number
+  /**
+   * Extra holes right beside the way with no wall between (Hard, Expert): preferably straight
+   * ahead where the way turns, so a ball that overshoots the turn falls in.
+   */
+  traps: number
   /** Share of inner walls removed after carving: loops, so holes on the way can be avoided. */
   loops: number
   checkpoints: number
@@ -26,10 +31,10 @@ export interface DifficultySpec {
 }
 
 export const SPECS: Record<Difficulty, DifficultySpec> = {
-  easy: { cols: 5, rows: 8, holes: 0, onPath: 0, loops: 0, checkpoints: 0, ball: 0.3 },
-  medium: { cols: 7, rows: 11, holes: 5, onPath: 0, loops: 0.04, checkpoints: 1, ball: 0.3 },
-  hard: { cols: 9, rows: 14, holes: 10, onPath: 2, loops: 0.08, checkpoints: 2, ball: 0.28 },
-  expert: { cols: 11, rows: 17, holes: 16, onPath: 4, loops: 0.1, checkpoints: 3, ball: 0.27 },
+  easy: { cols: 5, rows: 8, holes: 0, onPath: 0, traps: 0, loops: 0, checkpoints: 0, ball: 0.3 },
+  medium: { cols: 7, rows: 11, holes: 5, onPath: 0, traps: 0, loops: 0.04, checkpoints: 1, ball: 0.3 },
+  hard: { cols: 9, rows: 14, holes: 10, onPath: 2, traps: 8, loops: 0.08, checkpoints: 2, ball: 0.28 },
+  expert: { cols: 11, rows: 17, holes: 16, onPath: 4, traps: 14, loops: 0.1, checkpoints: 3, ball: 0.27 },
 }
 
 /** A maze: cells in rows, cell `i` at column `i % cols`, row `floor(i / cols)`. */
