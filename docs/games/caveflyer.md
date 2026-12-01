@@ -126,8 +126,10 @@ regenerates the same grotto, and any stretch can be drawn directly:
 - Saved flights: `caveflyer:current:<mode>:v3` – the cave changed twice in v0.17.0 (a gentler
   shape, then spiders, anchored webs and wind), so flights saved before (`…:v1`, `…:v2`) are dropped
   by the descriptor's `migrate`.
-- `useFlyerLoop.ts` – `requestAnimationFrame` with a fixed step (catch-up limited to 250 ms);
-  the renderer interpolates between the last two steps.
+- `useFlyerLoop.ts` – `requestAnimationFrame` (`core/frameLoop.ts`) with a fixed step (catch-up
+  limited to 250 ms); the renderer interpolates between the last two steps. The waiting
+  animation before the start runs only while nothing covers the field – behind the pause
+  menu, the rules or another dialog it stops drawing.
 - Pauses by itself when the app goes to the background, the window loses focus, a dialog
   opens or a second finger touches the field; the flight is saved on every pause and when
   leaving, and waits for a touch.
@@ -187,6 +189,6 @@ beat, no pulse, blinking, bobbing, swaying or drifting, no trail.
 
 `src/games/caveflyer/` – `index.ts`, `module.ts`, `routes.ts`, `settings.ts`, `speeds.ts`,
 `store.ts`, `i18n.ts`, `i18n.de.ts`, `Logo.vue`, `FlyerLobby.vue`, `FlyerPlay.vue`,
-`FlyerPlayRoute.vue`, `FlyerField.vue`, `FlyerRules.vue`, `FlyerSettings.vue`,
+`FlyerField.vue`, `FlyerRules.vue`, `FlyerSettings.vue`,
 `useFlyerLoop.ts`, `render/{scene,common,grotto,cavern,falls,ice,lava,forest,mouth,wind}.ts`,
 `logic/{biomes,cave,engine,bot,types}.ts`.

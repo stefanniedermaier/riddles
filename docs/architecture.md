@@ -61,7 +61,9 @@ One line per module, from its header comment. Grouped by purpose:
 | `timer.ts`           | `useStopwatch` / `useCountdown`, automatically paused while the app is hidden.                   |
 | `history.ts`         | Undo history for cell boards (only the changed cells per step, small enough to persist).         |
 | `usePuzzleSession.ts`| The life cycle of a puzzle game's play view: new / resume / shared seed, saving, timer, win, daily result.         |
-| `grid.ts`, `bits.ts` | Square-grid helpers (rows, columns, neighbours) and bit helpers for candidate masks.             |
+| `useArcadeSession.ts`| The life cycle of an arcade game's play view (endless runs): new / resume, saving after the first move, records, pause, menu and result state. |
+| `arcadeStore.ts`     | Arcade records and settings: level progress, the speed of a mode's best score, the speed setting of new runs. |
+| `grid.ts`, `bits.ts` | Square-grid helpers (rows, columns, neighbours, arrow-key cursor `gridCursorTarget`) and bit helpers for candidate masks. |
 | `guards.ts`          | Small type guards for validating persisted data.                                                 |
 | `check.ts`           | Toast text after *Check*: no mistakes, one or several.                                           |
 
@@ -88,6 +90,8 @@ One line per module, from its header comment. Grouped by purpose:
 | `navigation.ts`      | Returns to a target route without piling up history entries.                                     |
 | `dragScroll.ts`      | Horizontal strips usable with a mouse (wheel scrolls sideways, drag to scroll).                  |
 | `touchGuard.ts`      | Counts fingers on a board, so a two-finger gesture (pinch to zoom) never counts as a move.       |
+| `useGridPointer.ts`  | Pointer input of the grid boards: cell under the pointer, tap / long press / right click, strokes across cells. |
+| `input.ts`           | Arrow keys / WASD as directions, ignoring keys typed into form fields, swipe detection.         |
 | `gameAccent.ts`      | The app's accent colour follows the game while its lobby or play view is shown.                  |
 | `toast.ts`           | Short non-blocking notifications (rendered by `ToastHost.vue`).                                  |
 | `format.ts`          | Durations, numbers and dates, locale-aware.                                                      |
@@ -96,7 +100,8 @@ One line per module, from its header comment. Grouped by purpose:
 
 | Module               | Responsibility                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `particles.ts`       | A tiny 2D particle system on a `<canvas>`: juice drops, sparks, stars, confetti.                 |
+| `particles.ts`       | A tiny 2D particle system on a `<canvas>`: juice drops, sparks, stars, confetti; `useParticleLayer` wires it to a board. |
+| `frameLoop.ts`       | The `requestAnimationFrame` loop of the real-time games; long frames count as 250 ms at most.    |
 | `ripple.ts`          | Material ripple for the app's UI controls (one delegated listener).                              |
 | `stillness.ts`       | "Still" mode (`<html data-still>`) that pauses decorative endless animations while a dialog is open or the player is idle. |
 | `svgDefs.ts`         | Shared SVG gradients defined once in the document and referenced by id.                          |
@@ -107,7 +112,7 @@ One line per module, from its header comment. Grouped by purpose:
 | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `i18n.ts`            | Typed `t(key, params)`; locale from settings, page or device language; loads only that language's texts; keeps `<html lang>` in sync. |
 | `theme.ts`           | Resolves light/dark and reduced motion; sets `data-theme` / `data-motion` and the theme-color meta. |
-| `orientation.ts`     | Screen orientation: portrait at start-up where locking is allowed; card games allow any.           |
+| `framing.ts`         | Clickjacking protection: inside another page's frame the app does not start but links to itself. |
 | `install.ts`         | *Install app*: keeps `beforeinstallprompt` (Chromium), instructions elsewhere (iOS).             |
 | `update.ts`          | App updates via the service worker (prompt strategy, *Check for updates*).                       |
 | `whatsNew.ts`        | Remembers the last seen version and lists the release notes since then.                         |
@@ -149,6 +154,16 @@ without it the bundler splits off every module that lazy chunks share into a tin
 Play views never read the route themselves: their route record passes the path params and
 `?new=<variant>` as props (`playProps` in `src/games/routes.ts`; `newGame`, plus e.g. `variant`
 or `mode`). Tests can mount a play view with `props: playProps(route)`.
+`?new=`, `?seed=` and `?daily=` are honoured only when navigating inside the app: opened
+directly from outside (a link, a bookmark), a play view URL with `?new=` goes to the game's
+lobby instead (`guardNewGameLink`), so no link can discard a saved game. Arcade play views
+are created afresh per mode with `keyedBy(param, loader)` (`src/games/keyedView.ts`).
+
+**Shared building blocks of the views.** Puzzle games: `usePuzzleSession` +
+`components/PuzzleLobby.vue` (Sudoku included, its grid switch in the lobby's `header` slot).
+Card games: `components/cards/CardGameView.vue` + `CardGameLobby.vue`. Arcade games:
+`useArcadeSession` + `components/ArcadeLobby.vue`, with `ArcadeBar.vue` (rules and pause
+buttons), `PauseMenu.vue`, `ArcadeHud.vue`, `ArcadeMain.vue` and `DirectionPad.vue`.
 
 `src/games/modules.ts` is the **only list of games**. Everything else is derived from it:
 

@@ -19,11 +19,16 @@ going for a higher score until no move is left.
 | ------------------ | -------------------------------------------------------------- |
 | Swipe on the board | move in the dominant direction (min. 24 px)                    |
 | Arrow keys / WASD  | move (desktop)                                                 |
+| Direction buttons  | move – always shown below the board (no swiping needed)        |
 | Pause button       | menu: Resume · New game (confirm if the run has moves) · Back to menu |
 
 Inputs during an animation are queued (at most one direction – the latest wins).
 
 There is no undo (by design).
+
+Screen readers: the board is a grid in reading order (rows of cells named "Row r, column c:
+value" or "empty"; the animated tiles are hidden from assistive technology). After every move
+a polite live region reads the rows and the score, or "No tile can move that way".
 
 ## Rules (engine)
 
@@ -78,6 +83,5 @@ values fit.
 | `store.ts`               | saves and records                              |
 | `palette.ts`             | tile colours                                   |
 | `MergeLobby.vue`         | variant list, instructions                     |
-| `MergePlayRoute.vue`     | keyed wrapper per variant                      |
 | `MergePlay.vue`          | game flow, input, dialogs, statistics          |
-| `MergeBoard.vue`         | board rendering, swipe detection, animations   |
+| `MergeBoard.vue`         | board rendering, swipe (`core/input.ts`), animations |

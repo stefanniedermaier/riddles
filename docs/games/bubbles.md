@@ -135,7 +135,8 @@ src/games/bubbles/
   index.ts             descriptor (modes, score statistics, settings panel)
   routes.ts            /bubbles (lobby) and /bubbles/play/:variant
   logic/               grid, trace, engine, levels, bot, types
-  useCeilingClock.ts   frame clock of the time mode
+  useCeilingClock.ts   frame clock of the time mode (core/frameLoop.ts; the clock is not
+                       reactive – the HUD updates on full seconds and row pushes)
   BubblesBoard.vue     holo field, turret, aiming, flight, pops, falls, particles
   BubbleArt.vue        one orb (colour + glyph, asteroid, nova mine, prism orb)
   BubbleDefs.vue       shared gradients of the orbs

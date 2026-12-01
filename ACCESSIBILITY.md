@@ -10,14 +10,18 @@ tested, the known limitations and how to report a barrier.
 ### Seeing
 
 - **Contrast:** text at least 4.5 : 1, large text and controls at least 3 : 1 – in the
-  light **and** the dark theme.
+  light **and** the dark theme, also text on the games' own colours (a unit test computes
+  the ratios of the colour tokens).
 - **Colour is never the only cue:** every Shapes piece has its own silhouette and texture
   (rockets and dynamite too), Water Sort layers carry symbols, Code Breaker pegs have
   shapes, hint cells in Mines show "✓" / "!"; in Snake head, body, fruit and stones differ
   in shape and brightness.
 - **Dark mode:** follows the system or can be set in *Settings*.
 - **Zoom:** the page can be zoomed with two fingers – also on the game boards; a
-  two-finger gesture never counts as a move.
+  two-finger gesture never counts as a move. At 320 px width no page scrolls sideways; a
+  board too wide for its cells scrolls inside its own area.
+- **Orientation:** the app never locks the screen orientation – every view works in portrait
+  and landscape.
 
 ### Motion
 
@@ -31,8 +35,15 @@ tested, the known limitations and how to report a barrier.
 
 - **Keyboard:** every game can be played with a keyboard – a visible cursor on the board
   (arrow keys, Enter / Space), Ctrl / ⌘ + Z to undo where the game has undo. Focus is
-  always visible.
-- **Touch targets** are at least 44 × 44 px.
+  always visible (the Nonogram cursor is a light-and-dark double ring that shows on every
+  cell). A board is one Tab stop; the arrow keys move inside it.
+- **Touch targets:** controls are at least 44 × 44 px; board cells and overlapped cards are at
+  least 24 × 24 px (WCAG 2.5.8), also on the largest boards on a 320 px screen.
+- **No dragging needed** (WCAG 2.5.7): Links lines can be drawn by tapping cell after cell,
+  cards and Blocks pieces by tapping the piece and then the target, Merge has direction
+  buttons below the board, and the game order in *Settings* has move-up / move-down buttons.
+- **Links in the address bar** never discard a saved game: a link that would start a new
+  game opens the game's menu instead.
 - **No time pressure** except in modes that are about time (Shapes *Time*, Snake's
   real-time speeds, Bubbles *Against the clock*, Cave Flyer); all puzzles can be paused and resumed
   later, also after closing the app.
@@ -41,7 +52,7 @@ tested, the known limitations and how to report a barrier.
   moves one step per input. Direction buttons are on by default on touch screens.
 - **Bubbles** has no clock in *Endless* and *Levels*; *Against the clock* pauses by itself
   (app in the background, a dialog, a second finger), waits for a tap and has a slow speed.
-  Every bubble shows a symbol as well as its colour (*Settings → Bubbles*). Keyboard: arrow
+  Every bubble shows a symbol as well as its colour (*Settings → Game settings → Bubbles*). Keyboard: arrow
   keys aim, Space shoots, X swaps. Aiming at an angle is not practical with a screen reader;
   after every shot a summary says what popped and how many bubbles are left.
 - **Cave Flyer** is a reaction game by nature. It pauses by itself (app in the background,
@@ -53,14 +64,19 @@ tested, the known limitations and how to report a barrier.
   dark with a bright rim (a test checks the contrast of each palette); the name of a new
   biome is announced in a polite live region. With reduced motion, falling icicles warn with
   a still crack mark instead of wobbling, and the water, lava and leaves stand still.
-- **Mines:** the long-press action can be switched off (*Settings → Mines*).
+- **Mines:** the long-press action can be switched off (*Settings → Game settings → Mines*).
 
 ### Screen readers
 
 - Pages, dialogs and controls have accessible names; dialogs keep the focus inside and
   return it when they close.
-- Game boards describe their cells (e.g. "row 3, column 5: flowers, dynamite"); decorative
-  art is hidden from screen readers.
+- Game boards describe their cells (e.g. "row 3, column 5: flowers, dynamite"); the cell under
+  the keyboard cursor is announced as it moves (`aria-activedescendant` or real focus);
+  Nonogram cells name their state and clues. Decorative art is hidden from screen readers.
+- **Merge** reads the rows and the score after every move.
+- Page titles name the game and the mode (e.g. "Snake · Classic").
+- Accessible names start with the visible label (Sudoku's digit pad, Water Sort's tubes), so
+  voice control ("click 5") works; language names in the settings carry their own language.
 - Icon-only buttons (share, game menu, home, …) have labels.
 
 ### Language
@@ -71,8 +87,8 @@ tested, the known limitations and how to report a barrier.
 
 - **Automated:** every pull request and deployment runs Playwright end-to-end tests with
   [axe](https://github.com/dequelabs/axe-core) against the production build – every page
-  in the light and the dark theme, on desktop and mobile – and fails on any WCAG 2.2 A/AA
-  violation axe can detect.
+  in the light and the dark theme, on desktop and mobile, and the play view of every game –
+  and fails on any WCAG 2.2 A/AA violation axe can detect.
 - **Unit tests** cover keyboard play, labels and touch handling of the boards.
 - **Manually** on Android and iOS phones; reports from players with assistive settings
   have led to fixes (e.g. two-finger zoom, step-by-step moves with reduced motion).
