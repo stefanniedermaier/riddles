@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.1] – 2026-12-01
+
+Tilt Maze in portrait over the whole page, and a much harder Bubbles Endless.
+
 ### Changed
 
 - **Tilt Maze** is now always **portrait**: the phone is held upright, and the board takes
