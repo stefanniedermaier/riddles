@@ -10,7 +10,7 @@ import PlayBar from '@/components/PlayBar.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { checkMessage } from '@/core/check'
 import { formatDuration } from '@/core/format'
-import { diffCells, pushStep, revertStep } from '@/core/history'
+import { diffCells, dropLastStep, pushStep, revertStep } from '@/core/history'
 import { t } from '@/core/i18n'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
@@ -134,7 +134,7 @@ function undo(): void {
   const history = game.value.undo ?? []
   const step = history[history.length - 1]!
   game.value.cells = revertStep(game.value.cells, step)
-  game.value.undo = history.slice(0, -1)
+  game.value.undo = dropLastStep(history)
   hint.value = null
   saveProgress()
 }

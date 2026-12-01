@@ -59,7 +59,7 @@ One line per module, from its header comment. Grouped by purpose:
 | `pool.ts`            | Keeps one pre-generated puzzle per difficulty so new games start instantly.                      |
 | `worker.ts`          | Promise-based Web Worker RPC with main-thread fallback.                                          |
 | `timer.ts`           | `useStopwatch` / `useCountdown`, automatically paused while the app is hidden.                   |
-| `history.ts`         | Undo history for cell boards (only the changed cells per step, small enough to persist).         |
+| `history.ts`         | Undo history for cell boards (only the changed cells per step, small enough to persist); histories are kept out of Vue's reactivity (`rawHistory`, `pushStep`, `dropLastStep`). |
 | `usePuzzleSession.ts`| The life cycle of a puzzle game's play view: new / resume / shared seed, saving, timer, win, daily result.         |
 | `useArcadeSession.ts`| The life cycle of an arcade game's play view (endless runs): new / resume, saving after the first move, records, pause, menu and result state. |
 | `arcadeStore.ts`     | Arcade records and settings: level progress, the speed of a mode's best score, the speed setting of new runs. |

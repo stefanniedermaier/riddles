@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, triggerRef } from 'vue'
+import { computed, ref, shallowRef, toRaw, triggerRef } from 'vue'
+
+import { dropLastStep, pushStep } from '@/core/history'
 
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -106,7 +108,7 @@ function changed(next: readonly number[][]): boolean {
 /** Stores a new board state as one undo step. */
 function commit(next: number[][]): void {
   if (!game.value) return
-  game.value.undo = [...game.value.undo, game.value.paths].slice(-MAX_UNDO)
+  game.value.undo = pushStep(game.value.undo, toRaw(game.value.paths), MAX_UNDO)
   game.value.paths = next
 }
 
@@ -143,7 +145,7 @@ const canUndo = computed(() => status.value === 'playing' && (game.value?.undo.l
 function undo(): void {
   if (!game.value || !canUndo.value) return
   const previous = game.value.undo[game.value.undo.length - 1]!
-  game.value.undo = game.value.undo.slice(0, -1)
+  game.value.undo = dropLastStep(game.value.undo)
   game.value.paths = previous
   saveProgress()
 }

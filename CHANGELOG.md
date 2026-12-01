@@ -57,12 +57,15 @@ Accessibility for more players, safer backups and a leaner code base.
 - **Snake** no longer re-renders the whole play view every frame; **Cave Flyer** stops drawing
   behind the pause menu and dialogs; the **Bubbles** clock no longer re-renders the HUD per
   frame; particles and storage writes are batched.
+- **Undo histories** are kept out of Vue's reactivity: a move with a long history costs about
+  a tenth of the time it did (Stars, Nonogram, Links, Pipes, Water Sort, Sudoku).
 
 ### Internal
 
 - Shared building blocks instead of copies: `useArcadeSession`, `ArcadeLobby`, `PauseMenu`,
   `ArcadeHud`, `ArcadeBar`, `ArcadeMain`, `DirectionPad` for the arcade games;
-  `useGridPointer` and `gridCursorTarget` for the grid boards; Sudoku on `usePuzzleSession`
+  `useGridPointer` and `gridCursorTarget` for the grid boards; `PauseMenu` also in Sudoku and
+  Tilt Maze; `common.rules` / `common.variantLabel` instead of eight copies each; Sudoku on `usePuzzleSession`
   and `PuzzleLobby`; `frameLoop`, `input`, `arcadeStore`, `useParticleLayer`, `keyedBy`.
 - CI: the attestation runs in its own tag-only job; the build job has read-only permissions.
 - e2e: axe checks the play view of every game.

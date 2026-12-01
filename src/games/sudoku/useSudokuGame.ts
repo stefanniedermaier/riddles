@@ -7,7 +7,7 @@
  */
 import { computed, shallowRef, ref } from 'vue'
 
-import { pushStep } from '@/core/history'
+import { dropLastStep, pushStep } from '@/core/history'
 import { randomSeed } from '@/core/rng'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
 
@@ -137,8 +137,9 @@ export function useSudokuGame(options: SudokuGameOptions) {
   function undo(): void {
     const g = game.value
     if (!g || status.value !== 'playing') return
-    const step = g.history?.pop()
+    const step = g.history?.at(-1)
     if (!step) return
+    g.history = dropLastStep(g.history!)
     for (const [cell, value, notes] of step.changes) {
       g.values[cell] = value
       g.notes[cell] = notes

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import { dropLastStep, pushStep, rawHistory } from '@/core/history'
+
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
@@ -70,7 +72,7 @@ function onRotate(cell: number): void {
   markStarted()
   highlight.value = null
   g.turns = g.turns.map((turn, c) => (c === cell ? (turn + 1) % 4 : turn))
-  g.undo = [...g.undo, cell]
+  g.undo = pushStep(g.undo, cell, Infinity)
   g.moves += 1
   afterChange(g)
 }
@@ -88,7 +90,7 @@ function undo(): void {
   const g = game.value
   if (!g || !canUndo.value) return
   const cell = g.undo[g.undo.length - 1]!
-  g.undo = g.undo.slice(0, -1)
+  g.undo = dropLastStep(g.undo)
   g.turns = g.turns.map((turn, c) => (c === cell ? (turn + 3) % 4 : turn))
   g.locked = g.locked.filter((c) => c !== cell)
   g.moves = Math.max(0, g.moves - 1)
@@ -127,7 +129,7 @@ function requestHint(): void {
   // Turns of different tiles are independent, so dropping this tile's undo steps keeps the
   // rest of the history valid.
   g.turns = g.turns.map((turn, c) => (c === hint.cell ? 0 : turn))
-  g.undo = g.undo.filter((c) => c !== hint.cell)
+  g.undo = rawHistory(g.undo.filter((c) => c !== hint.cell))
   g.locked = [...g.locked.filter((c) => c !== hint.cell), hint.cell]
   g.moves += 1
   showToast(t('pipes.play.hintTurn'))

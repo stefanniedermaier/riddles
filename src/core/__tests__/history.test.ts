@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { computed, isReactive, ref } from 'vue'
 
-import { MAX_UNDO_STEPS, diffCells, isCellHistory, pushStep, revertStep } from '../history'
+import { MAX_UNDO_STEPS, diffCells, dropLastStep, isCellHistory, pushStep, revertStep } from '../history'
 
 type CellState = 0 | 1 | 2
 const isState = (value: unknown): value is CellState => value === 0 || value === 1 || value === 2
@@ -43,5 +44,26 @@ describe('cell undo history', () => {
     expect(isCellHistory([[{ cell: 4, from: 0 }]], 4, isState)).toBe(false)
     expect(isCellHistory([[{ cell: 1, from: 3 }]], 4, isState)).toBe(false)
     expect(isCellHistory('nope', 4, isState)).toBe(false)
+  })
+})
+
+describe('histories outside reactivity', () => {
+  it('stay raw inside a reactive save, and replacing them still updates readers', () => {
+    const game = ref({ undo: [] as number[][] })
+    const canUndo = computed(() => game.value.undo.length > 0)
+    expect(canUndo.value).toBe(false)
+    game.value.undo = pushStep(game.value.undo, [1])
+    expect(isReactive(game.value.undo)).toBe(false)
+    expect(canUndo.value).toBe(true)
+    game.value.undo = dropLastStep(game.value.undo)
+    expect(isReactive(game.value.undo)).toBe(false)
+    expect(canUndo.value).toBe(false)
+  })
+
+  it('keeps any number of steps with max = Infinity and serialises like a plain array', () => {
+    let history: number[] = []
+    for (let i = 0; i < MAX_UNDO_STEPS + 5; i++) history = pushStep(history, i, Infinity)
+    expect(history).toHaveLength(MAX_UNDO_STEPS + 5)
+    expect(JSON.parse(JSON.stringify(pushStep([1], 2)))).toEqual([1, 2])
   })
 })
