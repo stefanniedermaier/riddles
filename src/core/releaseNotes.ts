@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.19.1',
+    date: '2026-12-01',
+    en: [
+      'Tilt Maze is now played in portrait: hold your phone upright – the maze fills the whole screen. Your mazes and best times stay the same.',
+      'Bubbles Endless is much harder: a new row comes every few shots, a miss counts twice, and the rows come faster the longer you last.',
+    ],
+    de: [
+      'Tilt Maze wird jetzt hochkant gespielt: Halte dein Handy aufrecht – das Labyrinth füllt den ganzen Bildschirm. Deine Labyrinthe und Bestzeiten bleiben gleich.',
+      'Bubbles Endlos ist deutlich schwerer: Alle paar Schüsse kommt eine neue Reihe, ein Fehlschuss zählt doppelt, und je länger du durchhältst, desto schneller.',
+    ],
+  },
+  {
     version: '0.19.0',
     date: '2026-12-01',
     en: [

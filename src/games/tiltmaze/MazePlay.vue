@@ -14,7 +14,7 @@ import { dialogOpen } from '@/core/dialogs'
 import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
-import { preferLandscape } from '@/core/orientation'
+import { preferPortrait } from '@/core/orientation'
 import { randomSeed } from '@/core/rng'
 import { decodeSeed, originOf } from '@/core/seeded'
 import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
@@ -37,7 +37,7 @@ import { descriptor, saveSlot, type TiltMazeSave } from './index'
 import { generateMaze } from './logic/maze'
 import { DT, FALL_STEPS, newRun, step, timeOf, type MazeRun } from './logic/physics'
 import { isDifficulty, type Difficulty, type Maze } from './logic/types'
-import MazeField from './MazeField.vue'
+import MazeField, { type Rotation } from './MazeField.vue'
 import MazeRules from './MazeRules.vue'
 import { controlOf, mazeSettings, RANGE, sensitivityOf } from './settings'
 
@@ -109,8 +109,18 @@ watch(
 )
 let sensorTimer: ReturnType<typeof setTimeout> | undefined
 
-/** The board is drawn turned by 90° on a portrait screen (see `MazeField`). */
-const rotation = ref<0 | 90>(0)
+/** The board is drawn turned back on a phone whose screen turned to landscape (see `MazeField`). */
+const rotation = ref<Rotation>(0)
+
+/**
+ * A low landscape screen (a phone on its side): no app bar – the board takes the whole page;
+ * the HUD's pause button leads to the menu (rules, back to the Tilt Maze menu).
+ */
+const lowScreen = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight < 600
+const fullPage = ref(lowScreen())
+function onResize(): void {
+  fullPage.value = lowScreen()
+}
 
 let stickTilt: Tilt | null = null
 const keys = new Set<string>()
@@ -311,7 +321,7 @@ function onStick(tilt: Tilt | null): void {
   stickTilt = tilt
 }
 
-function onRotation(deg: 0 | 90): void {
+function onRotation(deg: Rotation): void {
   rotation.value = deg
   // The way the phone is held changed: pause, the next tap calibrates again.
   pause()
@@ -422,6 +432,11 @@ function requestNew(): void {
   }
 }
 
+function openRules(): void {
+  menuOpen.value = false
+  showRules.value = true
+}
+
 function recalibrate(): void {
   sensor.calibrate()
   menuOpen.value = false
@@ -464,15 +479,16 @@ const resultRows = computed(() => {
 // ---------------------------------------------------------------------------
 // Lifecycle
 
-let restoreOrientation: (() => void) | null = null
-
 onMounted(() => {
   if (!current) {
     // Nothing to resume – back to the lobby.
     void router.replace({ name: 'tiltmaze' })
     return
   }
-  restoreOrientation = preferLandscape()
+  // Portrait is the app's default (`preferPortrait` at start-up); asked again in case a
+  // card game left the lock at "any".
+  preferPortrait()
+  window.addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('blur', onBlur)
   window.addEventListener('pagehide', persist)
@@ -490,7 +506,7 @@ onBeforeUnmount(() => {
   sensor.stop()
   wakeLock.dispose()
   persist()
-  restoreOrientation?.()
+  window.removeEventListener('resize', onResize)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('blur', onBlur)
   window.removeEventListener('pagehide', persist)
@@ -501,7 +517,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppBar :title="t('tiltmaze.name')" :back-to="{ name: 'tiltmaze' }">
+  <h1 v-if="fullPage" class="visually-hidden">{{ t('tiltmaze.name') }}</h1>
+  <AppBar v-else :title="t('tiltmaze.name')" :back-to="{ name: 'tiltmaze' }">
     <template #actions>
       <button type="button" class="icon-btn" :aria-label="t('common.rules')" @click="showRules = true">
         <AppIcon name="info" />
@@ -519,7 +536,7 @@ onBeforeUnmount(() => {
     </template>
   </AppBar>
 
-  <main v-if="maze" class="play">
+  <main v-if="maze" class="play" :class="{ 'play--full': fullPage }">
     <GameBackdrop game="tiltmaze" />
     <MazeField
       ref="field"
@@ -532,8 +549,8 @@ onBeforeUnmount(() => {
       @multitouch="pause"
       @rotation="onRotation"
     >
-      <template #hud>
-        <div class="hud">
+      <template #hud="{ side }">
+        <div class="hud" :class="{ 'hud--side': side }">
           <span class="hud__item hud__item--time">
             <small>{{ t('tiltmaze.play.time') }}</small>
             <strong class="tabular">{{ timeText }}</strong>
@@ -565,7 +582,7 @@ onBeforeUnmount(() => {
         <span>{{ note }}</span>
       </p>
     </MazeField>
-    <p v-if="rotation === 0" class="hint muted">
+    <p v-if="rotation === 0 && !fullPage" class="hint muted">
       {{ useTilt ? t('tiltmaze.play.hintTilt') : t('tiltmaze.play.hintTouch') }}
     </p>
     <p class="visually-hidden" aria-live="polite">{{ announce }}</p>
@@ -578,6 +595,7 @@ onBeforeUnmount(() => {
       </AppButton>
       <AppButton v-if="useTilt" block @click="recalibrate">{{ t('tiltmaze.play.recalibrate') }}</AppButton>
       <AppButton icon="restart" block @click="restart">{{ t('tiltmaze.pause.restart') }}</AppButton>
+      <AppButton icon="info" block @click="openRules">{{ t('common.rules') }}</AppButton>
       <AppButton block @click="requestNew">{{ t('tiltmaze.pause.newGame') }}</AppButton>
       <AppButton variant="ghost" icon="back" block @click="toMenu">{{ t('tiltmaze.play.toMenu') }}</AppButton>
     </div>
@@ -638,6 +656,14 @@ onBeforeUnmount(() => {
   height: calc(100dvh - var(--appbar-height) - env(safe-area-inset-top));
 }
 
+/* No app bar: the whole page. */
+.play--full {
+  /* A fixed height, not a share of the page: the board must not grow the page. */
+  flex: none;
+  padding-top: max(var(--space-2), env(safe-area-inset-top));
+  height: 100dvh;
+}
+
 .hud {
   display: flex;
   align-items: center;
@@ -662,6 +688,19 @@ onBeforeUnmount(() => {
 
 .hud__item--time {
   min-width: 5.4em;
+}
+
+/* Beside the board (a wide window): the plaques one below the other, pause on top. */
+.hud--side {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 var(--space-2) 0 0;
+}
+
+.hud--side .hud__pause {
+  order: -1;
+  margin-left: 0;
+  align-self: flex-start;
 }
 
 .hud__item small {

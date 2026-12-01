@@ -13,7 +13,7 @@ export const de: Messages<typeof en> = {
   rules: {
     title: 'So wird gespielt',
     goal: 'Rolle die Kugel vom Start ins Ziel – das Loch mit dem leuchtenden Ring – so schnell du kannst.',
-    tilt: 'Halte dein Handy quer (nach links gedreht) und kippe es: Die Kugel rollt bergab. Die Haltung beim Start gilt als waagerecht.',
+    tilt: 'Halte dein Handy aufrecht und kippe es: Die Kugel rollt bergab. Die Haltung beim Start gilt als waagerecht.',
     holes: 'Ab Mittel gibt es Löcher. Fällt die Kugel hinein, kommt sie an der letzten Fahne wieder heraus, die sie passiert hat – die Uhr läuft weiter.',
     controls: 'Ohne Kippen: Ziehe auf dem Spielfeld – die Kugel rollt in die Richtung, in die du ziehst – oder nutze die Pfeiltasten. Die Steuerung lässt sich in den Einstellungen wählen.',
   },
@@ -23,7 +23,7 @@ export const de: Messages<typeof en> = {
     falls: 'Stürze',
     best: 'Bestzeit',
     friend: 'Zu schlagen',
-    startTilt: 'Drehe dein Handy nach links, halte es bequem und tippe – dann kippen zum Rollen',
+    startTilt: 'Halte dein Handy aufrecht und bequem und tippe – dann kippen zum Rollen',
     startTouch: 'Ziehe auf dem Spielfeld, um die Kugel zu rollen',
     startKeys: 'Ziehe auf dem Spielfeld oder nutze die Pfeiltasten',
     resume: 'Pause – tippe, um weiterzurollen',

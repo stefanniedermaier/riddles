@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.1] – 2026-12-01
+
+Tilt Maze in portrait over the whole page, and a much harder Bubbles Endless.
+
+### Changed
+
+- **Tilt Maze** is now always **portrait**: the phone is held upright, and the board takes
+  the whole page – the HUD above it, or beside it in a wide window. On a phone whose screen
+  turns to landscape anyway, the board turns back with it and the app bar is left out. The
+  mazes are the same as before, only stood up (mirrored at the diagonal), so shared links,
+  the daily maze and best times stay comparable; a game in progress is carried over.
+- Tilt Maze: the logo shows a maze that can actually be solved.
+- **Bubbles, Endless** is much harder: a new row comes in every 8 shots (a miss counts twice),
+  one shot sooner every 8 rows down to every 3 shots; the sixth colour comes with the 6th
+  row (was the 10th) and asteroids are more frequent (4 %, was 2.5 %).
+
 ## [0.19.0] – 2026-12-01
 
 A new game, Tilt Maze, and a new address: <https://riddles.niedermaier.bayern/>.

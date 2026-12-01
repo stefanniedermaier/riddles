@@ -2,31 +2,40 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { t } from '@/core/i18n'
-import { rotate, type Tilt } from '@/core/tilt'
+import { rotate, screenAngle, type Tilt } from '@/core/tilt'
 import { createTouchGuard } from '@/core/touchGuard'
 import type { Maze } from './logic/types'
 import { aspectOf, drawBox, drawFrame, STICK_PX, type BoardView } from './render'
 
 /**
- * The board: always landscape. Where the space is portrait (a phone held upright, rotation
- * lock, iOS), the board **and its HUD** are turned by 90° clockwise – the player turns the phone
- * to the left – and `rotation` tells the play view, which maps the tilt through it.
+ * The board: always portrait, as large as the space allows – the HUD above it, or beside it
+ * where that leaves a larger board (a wide window). On a phone whose screen turned to landscape
+ * (no orientation lock: browser tabs, iOS) the board **and its HUD** are turned back by the
+ * screen's angle, so they stay upright on the phone held upright; `rotation` tells the play
+ * view, which maps the tilt through it.
  *
  * Input: pressing on the board emits `tap` (start / continue); dragging is the touch stick
  * (`stick` with a tilt in board coordinates, `null` when let go). A second finger is never
  * input: it emits `multitouch` (the play view pauses).
  */
 const props = defineProps<{ maze: Maze; seed: number; theme: 'light' | 'dark'; stickEnabled: boolean }>()
-const emit = defineEmits<{ tap: []; stick: [tilt: Tilt | null]; multitouch: []; rotation: [deg: 0 | 90] }>()
+const emit = defineEmits<{ tap: []; stick: [tilt: Tilt | null]; multitouch: []; rotation: [deg: Rotation] }>()
 
-/** Height of the HUD strip above the board (CSS px). */
+/** Height of the HUD strip above the board, and width of the HUD column beside it (CSS px). */
 const HUD = 46
+const HUD_SIDE = 104
+/** Only phones turn the board back: on a tablet a portrait board fits a landscape screen. */
+const PHONE_MAX = 600
+
+const coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 
 const wrap = ref<HTMLElement | null>(null)
 const board = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const size = ref({ width: 0, height: 0 })
-const rotation = ref<0 | 90>(0)
+const rotation = ref<Rotation>(0)
+/** The HUD as a column beside the board (instead of a strip above it). */
+const hudSide = ref(false)
 
 let ctx: CanvasRenderingContext2D | null = null
 let box: HTMLCanvasElement | null = null
@@ -37,10 +46,18 @@ let dpr = 1
 type DrawView = Omit<BoardView, 'width' | 'height' | 'dpr' | 'theme' | 'maze' | 'seed' | 'stick'>
 
 const contentStyle = computed(() => ({
-  width: `${size.value.width}px`,
-  height: `${size.value.height + HUD}px`,
-  transform: rotation.value ? 'rotate(90deg)' : undefined,
+  width: `${size.value.width + (hudSide.value ? HUD_SIDE : 0)}px`,
+  height: `${size.value.height + (hudSide.value ? 0 : HUD)}px`,
+  transform: rotation.value ? `rotate(${rotation.value}deg)` : undefined,
 }))
+
+/** How far the board is turned on a phone whose screen is landscape (see above). */
+function turnOf(cw: number, ch: number): Rotation {
+  if (!coarsePointer || cw <= ch * 1.05) return 0
+  if (Math.min(globalThis.innerWidth || cw, globalThis.innerHeight || ch) >= PHONE_MAX) return 0
+  const angle = screenAngle()
+  return angle === 90 ? 270 : angle === 270 ? 90 : 0
+}
 
 function layout(): void {
   const el = wrap.value
@@ -48,16 +65,19 @@ function layout(): void {
   const cw = el.clientWidth
   const ch = el.clientHeight
   if (cw <= 0 || ch <= 0) return
-  const turned: 0 | 90 = ch > cw * 1.05 ? 90 : 0
+  const turned = turnOf(cw, ch)
   if (turned !== rotation.value) {
     rotation.value = turned
     emit('rotation', turned)
   }
   const aw = turned ? ch : cw
-  const ah = (turned ? cw : ch) - HUD
+  const ah = turned ? cw : ch
   const aspect = aspectOf(props.maze)
-  let width = Math.min(aw, ah * aspect)
-  width = Math.max(1, Math.floor(width))
+  const fit = (w: number, h: number) => Math.max(1, Math.floor(Math.min(w, h * aspect)))
+  const above = fit(aw, ah - HUD)
+  const beside = fit(aw - HUD_SIDE, ah)
+  hudSide.value = beside > above
+  const width = hudSide.value ? beside : above
   size.value = { width, height: Math.floor(width / aspect) }
   const c = canvas.value
   if (!c) return
@@ -181,10 +201,15 @@ onBeforeUnmount(() => {
 defineExpose({ draw, rotation })
 </script>
 
+<script lang="ts">
+/** A clockwise CSS turn of the board and its HUD (0: upright). */
+export type Rotation = 0 | 90 | 270
+</script>
+
 <template>
   <div ref="wrap" class="maze-field-wrap">
-    <div class="maze-field" :style="contentStyle">
-      <div class="maze-field__hud"><slot name="hud" /></div>
+    <div class="maze-field" :class="{ 'maze-field--side': hudSide }" :style="contentStyle">
+      <div class="maze-field__hud"><slot name="hud" :side="hudSide" /></div>
       <div
         ref="board"
         class="maze-field__board no-select"
@@ -224,6 +249,17 @@ defineExpose({ draw, rotation })
   align-items: center;
   height: 46px;
   flex: none;
+}
+
+/* A wide window: the HUD as a column to the left of the board. */
+.maze-field--side {
+  flex-direction: row;
+}
+
+.maze-field--side .maze-field__hud {
+  align-items: flex-start;
+  width: 104px;
+  height: auto;
 }
 
 .maze-field__board {

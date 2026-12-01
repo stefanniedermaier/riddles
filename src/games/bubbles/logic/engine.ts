@@ -3,8 +3,9 @@
  *
  * A shot snaps into the field (`trace`); three or more touching bubbles of its colour pop,
  * and every bubble no longer connected to the ceiling falls. A shot that removes nothing is a
- * miss: in the endless mode a few misses push a new row in from the top – and so does an almost
- * empty field – in the time mode the ceiling comes down on a clock (`tick`). A bubble below the danger line ends the run. Levels
+ * miss. In the endless mode a new row comes in from the top every few shots (a miss counts
+ * twice, and the rows come faster the longer the run lasts) – and on an almost empty field; in
+ * the time mode the ceiling comes down on a clock (`tick`). A bubble below the danger line ends the run. Levels
  * have a goal and a shot limit (`levels.ts`).
  *
  * The random state is part of the run, so a reloaded game continues exactly as it would have.
@@ -47,12 +48,12 @@ const RAINBOW_REMOVED = 14
 /** Rows at the start, and colours at the start and from `MORE_COLORS_AT` pushed rows on. */
 const START_ROWS: Record<Exclude<Variant, 'levels'>, number> = { endless: 6, time: 5 }
 const START_COLORS = 5
-const MORE_COLORS_AT = 10
+const MORE_COLORS_AT: Record<Exclude<Variant, 'levels'>, number> = { endless: 6, time: 10 }
 /** Endless: with fewer bubbles than this left on the field a new row comes in. */
 export const NEARLY_EMPTY = 5
 /** Endless: stones appear in new rows from this many pushed rows on. */
 const STONES_AT = 8
-const STONE_CHANCE = 0.025
+const STONE_CHANCE = 0.04
 /** New rows: chance that a bubble takes the colour of a neighbour (clusters). */
 const CLUSTER = 0.45
 
@@ -108,7 +109,10 @@ export interface BubblesRun {
   /** Shots left in a level, -1 = no limit. */
   shotsLeft: number
   shots: number
-  /** Misses since the last new row (endless). */
+  /**
+   * Endless: shots since the last new row, a miss counting two (the name is older than the
+   * rule and stays for stored games).
+   */
   misses: number
   /** Hits in a row. */
   combo: number
@@ -278,8 +282,14 @@ export const comboMultiplier = (combo: number): number => Math.min(3, 1 + 0.25 *
 /** Specials (bomb, rainbow, stones) are part of the endless mode and the levels. */
 const hasSpecials = (variant: Variant): boolean => variant !== 'time'
 
-/** Misses before a new row comes in (endless): 5, later 4, then 3. */
-export const missLimit = (rows: number): number => (rows < 6 ? 5 : rows < 14 ? 4 : 3)
+/**
+ * Endless: shots before a new row comes in – every shot counts one, a miss two. 8 at the
+ * start, one fewer every `ROW_STEP` rows, at least `ROW_MIN`.
+ */
+const ROW_START = 8
+const ROW_STEP = 8
+const ROW_MIN = 3
+export const shotsPerRow = (rows: number): number => Math.max(ROW_MIN, ROW_START - Math.floor(rows / ROW_STEP))
 
 /** Time mode: ms between two ceiling drops for the run's speed and drops so far. */
 export function dropInterval(run: Pick<BubblesRun, 'speed' | 'rows'>): number {
@@ -388,7 +398,8 @@ export function hold(run: BubblesRun): BubblesRun {
 function pushRowWith(run: BubblesRun, rng: Rng): BubblesRun {
   const parity = (1 - run.parity) as Parity
   const rows = run.rows + 1
-  const colors = rows >= MORE_COLORS_AT ? Math.max(run.colors, COLOR_COUNT) : run.colors
+  const moreAt = run.variant === 'levels' ? Infinity : MORE_COLORS_AT[run.variant]
+  const colors = rows >= moreAt ? Math.max(run.colors, COLOR_COUNT) : run.colors
   const cells = emptyCells()
   for (let cell = 0; cell < CELLS - COLS; cell++) cells[cell + COLS] = run.cells[cell]!
   const stones = hasSpecials(run.variant) && rows >= STONES_AT
@@ -400,7 +411,7 @@ function pushRowWith(run: BubblesRun, rng: Rng): BubblesRun {
   return { ...run, cells, parity, rows, colors, marked, over: run.over || over, won: false }
 }
 
-/** Pushes a new row in (endless after misses, time on the clock). */
+/** Pushes a new row in (endless after a few shots, time on the clock). */
 export function pushRow(run: BubblesRun): BubblesRun {
   if (run.over) return run
   const rng = createRng(run.rngState)
@@ -485,7 +496,7 @@ export function shoot(run: BubblesRun, angle: number): ShotResult {
     score: run.score + points,
     shots: run.shots + 1,
     shotsLeft: run.shotsLeft > 0 ? run.shotsLeft - 1 : run.shotsLeft,
-    misses: hitSomething ? run.misses : run.misses + 1,
+    misses: run.variant === 'endless' ? run.misses + (hitSomething ? 1 : 2) : hitSomething ? run.misses : run.misses + 1,
   }
 
   // Specials earned by this shot.
@@ -510,10 +521,10 @@ export function shoot(run: BubblesRun, angle: number): ShotResult {
     }
   }
 
-  // Too many misses or an (almost) empty field: one new row (endless).
+  // Enough shots (misses count two) or an (almost) empty field: one new row (endless).
   let pushed = false
   const bubblesLeft = next.cells.filter((value) => value !== EMPTY).length
-  if (run.variant === 'endless' && (next.misses >= missLimit(next.rows) || bubblesLeft < NEARLY_EMPTY)) {
+  if (run.variant === 'endless' && (next.misses >= shotsPerRow(next.rows) || bubblesLeft < NEARLY_EMPTY)) {
     next = { ...pushRowWith(next, rng), misses: 0 }
     pushed = true
   }

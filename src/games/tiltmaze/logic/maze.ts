@@ -9,6 +9,9 @@
  * 4. Holes: first in dead ends off the way (a ball rolling too far falls in), then (Hard,
  *    Expert) on the way itself – only where a way around remains.
  * 5. Checkpoints along the final way.
+ * 6. The maze is built lying (landscape, as up to v0.19) and stood up by mirroring it at its
+ *    diagonal: the same seed still gives the same maze – shared links and best times made
+ *    before stay comparable – only on a portrait board.
  */
 import { createRng, type Rng } from '@/core/rng'
 
@@ -133,9 +136,37 @@ function around(cols: number, rows: number, cell: number): number[] {
     .map(([nc, nr]) => nr * cols + nc)
 }
 
+/** Mirrors a maze at its diagonal: column ↔ row, north ↔ west, east ↔ south. */
+export function transpose(maze: Maze): Maze {
+  const { cols, rows } = maze
+  const cell = (old: number) => (old % cols) * rows + Math.floor(old / cols)
+  const walls = new Uint8Array(cols * rows)
+  for (let old = 0; old < cols * rows; old++) {
+    const w = maze.walls[old]!
+    walls[cell(old)] = (w & NORTH ? WEST : 0) | (w & WEST ? NORTH : 0) | (w & EAST ? SOUTH : 0) | (w & SOUTH ? EAST : 0)
+  }
+  return {
+    ...maze,
+    cols: rows,
+    rows: cols,
+    walls,
+    start: cell(maze.start),
+    goal: cell(maze.goal),
+    holes: maze.holes.map(cell).sort((a, b) => a - b),
+    checkpoints: maze.checkpoints.map(cell),
+    solution: maze.solution.map(cell),
+  }
+}
+
 export function generateMaze(seed: number, difficulty: Difficulty): Maze {
+  return transpose(generateLying(seed, difficulty))
+}
+
+/** The maze as generated, lying (columns and rows of the spec swapped). */
+function generateLying(seed: number, difficulty: Difficulty): Maze {
   const spec = SPECS[difficulty]
-  const { cols, rows } = spec
+  const cols = spec.rows
+  const rows = spec.cols
   const rng = createRng(seed)
   const walls = carve(cols, rows, rng)
   addLoops(cols, rows, walls, spec.loops, rng)

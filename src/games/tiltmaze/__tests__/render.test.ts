@@ -37,9 +37,9 @@ const contrast = (a: string, b: string): number => {
 }
 
 describe('render', () => {
-  it('keeps the board landscape and fits it to the width', () => {
+  it('keeps the board portrait and fits it to the width', () => {
     const maze = generateMaze(1, 'hard')
-    expect(aspectOf(maze)).toBeGreaterThan(1)
+    expect(aspectOf(maze)).toBeLessThan(1)
     const { u, ox } = scaleOf(maze, 600)
     expect(u * maze.cols + 2 * ox).toBeCloseTo(600)
   })

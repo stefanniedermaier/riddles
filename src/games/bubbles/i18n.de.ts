@@ -15,7 +15,7 @@ export const de: Messages<typeof en> = {
     time: 'Gegen die Uhr',
   },
   variantDetails: {
-    endless: 'Neue Reihe nach Fehlschüssen oder bei fast leerem Feld',
+    endless: 'Alle paar Schüsse eine neue Reihe – nach Fehlschüssen und mit der Zeit schneller',
     levels: 'Ein Ziel und begrenzte Schüsse',
     time: 'Die Decke sinkt nach Zeit',
   },
@@ -70,7 +70,7 @@ export const de: Messages<typeof en> = {
         'Tippe oberhalb des Werfers dorthin, wo die Kugel hinfliegen soll, und verschieb den Finger zum Feinzielen. Lass los, um zu schießen; zieh bis zum Werfer nach unten, um abzubrechen.',
     },
     howToModes:
-      'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt nach einigen Fehlschüssen und bei fast leerem Feld eine neue Reihe, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
+      'Tippe auf die nächste Kugel, um zu tauschen. Im Lager links kannst du eine Kugel für später zurücklegen – tippe es an, um sie wieder zu holen. In Endlos kommt alle paar Schüsse eine neue Reihe (ein Fehlschuss zählt doppelt, und je länger du durchhältst, desto schneller) und bei fast leerem Feld, gegen die Uhr sinkt die Decke von selbst. Lass die Kugeln nicht über die Linie unten kommen.',
     howToSpecials:
       'Treffer in Folge bringen eine Nova-Mine, ein großer Absturz eine Prisma-Kugel, die die Farbe annimmt, die sie am meisten berührt. Asteroiden platzen nie – hol sie herunter.',
     continueDetail: '{mode} · {score} Punkte',

@@ -12,7 +12,7 @@ import {
   goalReached,
   levelBonus,
   lowestRow,
-  missLimit,
+  shotsPerRow,
   NEARLY_EMPTY,
   newRun,
   hold,
@@ -156,20 +156,36 @@ describe('shoot', () => {
     expect(result.run.current).toBe(1)
   })
 
-  it('counts a miss and pushes a new row after enough misses (endless)', () => {
+  it('counts every shot and a miss twice, and pushes a new row after enough shots (endless)', () => {
     let run = runWith({ cells: cellsWith(ceiling(1)), current: 0, next: 0, colors: 2 })
-    for (let i = 0; i < missLimit(0) - 1; i++) {
+    // Misses: two each.
+    for (let i = 0; i < 3; i++) {
       // Alternate angles so the misses do not stack up into a pop.
       const result = shoot({ ...run, current: i % 2 === 0 ? 0 : 2 }, i % 2 === 0 ? 60 : 120)
       run = result.run
       expect(result.pushed).toBe(false)
     }
-    expect(run.misses).toBe(missLimit(0) - 1)
+    expect(run.misses).toBe(6)
+    expect(shotsPerRow(0)).toBe(8)
     const last = shoot({ ...run, current: 3 }, 90)
     expect(last.pushed).toBe(true)
     expect(last.run.misses).toBe(0)
     expect(last.run.rows).toBe(1)
     expect(last.run.parity).toBe(1)
+  })
+
+  it('counts a hit as one shot towards the next row (endless)', () => {
+    const cells = cellsWith([...ceiling(1), [at(1, 3), 0], [at(1, 4), 0]])
+    const result = shoot(runWith({ cells, current: 0, next: 0, colors: 2 }), 90)
+    expect(result.popped.length).toBeGreaterThan(0)
+    expect(result.run.misses).toBe(1)
+  })
+
+  it('brings the rows faster the longer an endless run lasts', () => {
+    expect(shotsPerRow(0)).toBe(8)
+    expect(shotsPerRow(8)).toBe(7)
+    expect(shotsPerRow(40)).toBe(3)
+    expect(shotsPerRow(400)).toBe(3)
   })
 
   it('ends the run when a bubble passes the danger line', () => {

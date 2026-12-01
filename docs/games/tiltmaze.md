@@ -14,12 +14,12 @@ Plan: [27 – Tilt Maze](../../plan/27-tilt-maze.md).
   comes back at the **last flag** it passed (or the start) after 0.7 s. The clock runs on.
 - The clock starts with the first tilt; statistics kind `time` (best time per size).
 
-| Size   | Maze (always landscape) | Holes                       | Flags | Ball radius |
-| ------ | ----------------------- | --------------------------- | ----- | ----------- |
-| Easy   | 8 × 5                   | –                           | –     | 0.30        |
-| Medium | 11 × 7                  | 5, off the way              | 1     | 0.30        |
-| Hard   | 14 × 9                  | 10, 2 of them on the way    | 2     | 0.28        |
-| Expert | 17 × 11                 | 16, 4 of them on the way    | 3     | 0.27        |
+| Size   | Maze (always portrait) | Holes                       | Flags | Ball radius |
+| ------ | ---------------------- | --------------------------- | ----- | ----------- |
+| Easy   | 5 × 8                  | –                           | –     | 0.30        |
+| Medium | 7 × 11                 | 5, off the way              | 1     | 0.30        |
+| Hard   | 9 × 14                 | 10, 2 of them on the way    | 2     | 0.28        |
+| Expert | 11 × 17                | 16, 4 of them on the way    | 3     | 0.27        |
 
 ## Generator (`logic/maze.ts`)
 
@@ -33,6 +33,9 @@ same maze everywhere (`seeded.version` 1, golden test).
    cells on the way – each only if a way around remains. Holes never touch start, goal or
    each other.
 5. Flags evenly along the final way (`solution`: the shortest way around all holes).
+6. Steps 1–5 build the maze lying (landscape, as up to v0.19); `transpose` stands it up by
+   mirroring it at its diagonal. So a seed still gives the same maze – shared links, the daily
+   maze and best times from before stay comparable (the golden test lays it back down).
 
 ## Physics (`logic/physics.ts`)
 
@@ -70,10 +73,15 @@ must reach the goal in 25 mazes of every size – the fairness check of generato
   → x/y as the sines of the tilt, dead zone 1.5°, low-pass ≈ 70 ms. iOS asks for permission on
   the first tap (`DeviceOrientationEvent.requestPermission`); refused or no readings within
   1.2 s → touch control with a note.
-- **Always landscape:** the app asks for a landscape lock (installed Android app). Where the
-  screen stays portrait, the board and its HUD are drawn turned by 90° – the player turns the
-  phone to the left – and the tilt, the touch stick and the arrow keys are mapped through
-  that turn (`screenTilt(device, screenAngle, 90)`). Turning the screen during a game pauses it.
+- **Always portrait:** the app keeps its portrait lock (installed Android app). The board
+  takes the whole space: the HUD above it, or as a column beside it where that gives a larger
+  board (a wide window). On a **phone** whose screen turned to landscape anyway (browser tab,
+  iOS) the board and its HUD are turned back by the screen angle (`rotate(270deg)` at 90°,
+  `rotate(90deg)` at 270°), so they stay upright on the phone; the tilt, the touch stick and the
+  arrow keys are mapped through that turn (`screenTilt(device, screenAngle, rotation)`, which is
+  then the identity). On a low landscape screen (< 600 px high) the app bar is left out and the
+  board gets the whole page; pause and rules are in the HUD's pause menu. Tablets (shorter side
+  ≥ 600 px) are not turned. Turning the screen during a game pauses it.
 - **Screen Wake Lock** while the ball rolls (`core/wakeLock.ts`), released on pause.
 - Pauses by itself: app hidden, window blur, a dialog, a second finger, the screen turning.
 
@@ -89,5 +97,5 @@ light walls. Reduced motion: no pulse and no rings at the goal.
 
 | Key                   | Content                                                     |
 | --------------------- | ----------------------------------------------------------- |
-| `tiltmaze:current:v1` | `{ run, elapsedMs }` – the ball's run (the maze follows from `run.seed`), saved on every pause, when hidden and when leaving |
+| `tiltmaze:current:v2` | `{ run, elapsedMs }` – the ball's run (the maze follows from `run.seed`), saved on every pause, when hidden and when leaving. A v1 game (landscape board) is stood up once (x ↔ y) |
 | `tiltmaze:settings`   | `control`, `sensitivity`, `vibration`                       |
