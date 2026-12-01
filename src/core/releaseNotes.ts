@@ -20,6 +20,22 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.20.0',
+    date: '2026-12-01',
+    en: [
+      'Showing and hiding games in Settings → Games works again.',
+      'The daily puzzle on the home screen is now switched on and off in each game\'s settings.',
+      'Links (the game) can be drawn by tapping too, Merge has direction buttons, and screen readers describe more boards.',
+      'A shared link never throws away a game in progress – it opens the game\'s menu instead.',
+    ],
+    de: [
+      'Spiele ein- und ausblenden unter Einstellungen → Spiele funktioniert wieder.',
+      'Das tägliche Rätsel auf der Startseite schaltest du jetzt in den Einstellungen des jeweiligen Spiels ein und aus.',
+      'Bei Links (dem Spiel) zeichnest du jetzt auch durch Antippen, Merge hat Richtungstasten, und Screenreader beschreiben mehr Spielfelder.',
+      'Ein geteilter Link verwirft nie mehr ein laufendes Spiel – er öffnet stattdessen das Menü des Spiels.',
+    ],
+  },
+  {
     version: '0.19.1',
     date: '2026-12-01',
     en: [

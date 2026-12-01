@@ -23,6 +23,9 @@ const model = defineModel<boolean>({ required: true })
 
 .switch__input {
   position: absolute;
+  /* Above the drawn track (which comes later and is positioned): the click must reach the
+   * checkbox even where the switch is not wrapped in a <label> (Settings → Games). */
+  z-index: 1;
   inset: 0;
   margin: 0;
   opacity: 0;

@@ -28,6 +28,20 @@ test('home lists all games and opens a game', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible()
 })
 
+test('settings hide a game and show it again with its switch', async ({ page }) => {
+  await page.goto('./settings/')
+  const shown = page.locator('.order__row:not(.order__row--off)')
+  await shown.first().getByRole('switch').click()
+  const hidden = page.locator('.order__list--hidden .order__row')
+  await expect(hidden).toHaveCount(1)
+  await expect(shown).toHaveCount(GAMES.length - 1)
+
+  await page.locator('.order__hidden summary').click()
+  await hidden.first().getByRole('switch').click()
+  await expect(hidden).toHaveCount(0)
+  await expect(shown).toHaveCount(GAMES.length)
+})
+
 test('unknown routes show the not-found page', async ({ page }) => {
   await page.goto('./does-not-exist/')
   await expect(page.locator('main')).toBeVisible()
