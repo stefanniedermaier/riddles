@@ -47,4 +47,14 @@ export const de: Messages<typeof en> = {
   result: {
     solvedText: 'Das Wasser erreicht jedes Rohr.',
   },
+  tutorial: {
+    goal: 'Der markierte Kreis ist die Quelle. Dreh die Kacheln, bis jedes Rohr mit ihr verbunden ist – dann füllt das Wasser alle Rohre, ohne offene Enden.',
+    rotate: 'Tippe die markierte Kachel an, um sie eine Vierteldrehung im Uhrzeigersinn zu drehen. Tippe weiter, bis ihr Rohr an die Quelle anschließt.',
+    rotateMarked: 'Tippe die markierte Kachel an.',
+    water: 'Wasser fließt durch jedes Rohr, das mit der Quelle verbunden ist – diese Rohre nehmen ihre Farbe an. Der Zähler „Wasser“ zeigt, wie viel vom Spielfeld schon gefüllt ist.',
+    lock: 'Diese Kachel stimmt jetzt. Halte sie gedrückt (oder klicke sie mit rechts an), um sie zu sperren – eine gesperrte Kachel drehst du nicht aus Versehen.',
+    lockMarked: 'Halte die markierte Kachel gedrückt (oder Rechtsklick) – ein Tipp würde sie drehen.',
+    rest: 'Jetzt verbindest du den Rest: Dreh die Kacheln, bis das Wasser jedes Rohr erreicht. „Rückgängig“ nimmt eine Drehung zurück; sperr die Kacheln, bei denen du dir sicher bist.',
+    help: 'Kommst du in einem echten Spiel nicht weiter? Der Hinweis dreht eine Kachel richtig und sperrt sie.',
+  },
 }
