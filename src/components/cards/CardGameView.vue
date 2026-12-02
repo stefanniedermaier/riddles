@@ -665,6 +665,9 @@ if (props.newGame === undefined && !resume()) {
     <ul class="rules">
       <li v-for="key in game.rulesKeys" :key="key">{{ t(key) }}</li>
     </ul>
+    <template v-if="router.hasRoute(`${game.id}-tutorial`)" #actions>
+      <AppButton icon="play" block @click="router.push({ name: `${game.id}-tutorial` })">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 
   <ConfirmDialog

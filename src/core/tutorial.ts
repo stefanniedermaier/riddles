@@ -20,7 +20,8 @@ import { load, save } from './storage'
 type CoachTarget =
   | { kind: 'cells'; cells: number[] }
   | { kind: 'item'; id: number }
-  | { kind: 'pile'; id: string; from?: number }
+  /** Card piles (and the cards a move picks up: the last `n` of `moved.pile`). */
+  | { kind: 'piles'; ids: string[]; moved?: { pile: string; n: number } }
   | { kind: 'control'; id: string }
 
 interface StepBase {
