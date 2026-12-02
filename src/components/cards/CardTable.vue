@@ -527,11 +527,17 @@ function onFocus(pile: string, index: number): void {
   stroke-width: 3;
 }
 
+/* Hints and tutorial marks: amber with a glow – apart from the card backs (the game colour). */
 .card--hint :deep(.playing-card__face),
 .slot--hint {
-  stroke: var(--color-accent);
-  stroke-width: 3;
-  border-color: var(--color-accent);
+  stroke: var(--color-mark);
+  stroke-width: 4;
+  border-color: var(--color-mark);
+}
+
+.card--hint,
+.slot--hint {
+  filter: drop-shadow(0 0 4px var(--color-mark));
 }
 
 /* Covered by cards: the frame would peek out at their rounded corners. */
