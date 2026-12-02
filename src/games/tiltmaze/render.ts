@@ -244,7 +244,7 @@ function drawGoal(ctx: Ctx, x: number, y: number, u: number, p: Palette): void {
   ctx.fill()
 }
 
-/** Draws the unchanging box: frame, floor with grain, start mark, holes, goal hole, walls. */
+/** Draws the unchanging box: frame, floor with grain, start mark, holes, walls and the goal cup. */
 export function drawBox(ctx: Ctx, view: Pick<BoardView, 'maze' | 'seed' | 'width' | 'height' | 'theme'>): void {
   const { maze, width, height } = view
   const p = PALETTES[view.theme]
@@ -289,14 +289,12 @@ export function drawBox(ctx: Ctx, view: Pick<BoardView, 'maze' | 'seed' | 'width
   ctx.arc(ox + start.x * u, oy + start.y * u, u * 0.34, 0, Math.PI * 2)
   ctx.stroke()
 
-  // Holes and the goal hole.
+  // Holes.
   const holeR = (HOLE_R + 0.11) * u
   for (const cell of maze.holes) {
     const h = centreOf(maze, cell)
     drawHole(ctx, ox + h.x * u, oy + h.y * u, holeR, p)
   }
-  const goal = centreOf(maze, maze.goal)
-  drawGoal(ctx, ox + goal.x * u, oy + goal.y * u, u, p)
 
   // Walls: shadow, body, lit top edge.
   const walls = segments(maze)
@@ -313,6 +311,11 @@ export function drawBox(ctx: Ctx, view: Pick<BoardView, 'maze' | 'seed' | 'width
     ctx.stroke()
   }
   stroke(p.wallShadow, thick * 1.5, u * 0.05, u * 0.08)
+  // The goal cup over the walls' shadow: the shadow reaches about 0.36 cells from a cell's
+  // centre and would cut the cup's rim (radius 0.4) off at the top and on the left. The walls
+  // themselves start 0.44 from the centre, so they never touch it.
+  const goal = centreOf(maze, maze.goal)
+  drawGoal(ctx, ox + goal.x * u, oy + goal.y * u, u, p)
   stroke(p.wall, thick, 0, 0)
   stroke(p.wallTop, Math.max(1, thick * 0.35), -thick * 0.18, -thick * 0.18)
 }
