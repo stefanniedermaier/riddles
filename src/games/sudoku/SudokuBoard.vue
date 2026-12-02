@@ -242,7 +242,7 @@ function noteHighlighted(cell: number, digit: number): boolean {
 }
 
 /* A tutorial mark (plan 28 §11.1): the shared mark colour, steady, drawn inside the cells so the
-   board's edge never cuts it off; a faint tint of the same colour fills the marked area. */
+  board's edge never cuts it off; a faint tint of the same colour fills the marked area. */
 .cell--mark::after {
   content: '';
   position: absolute;

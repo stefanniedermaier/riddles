@@ -330,7 +330,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 /* The hint outline follows body and head: the arrow's own width plus a gap plus a line.
-   Steady, not pulsing: a fading line would drop below 3:1 contrast. */
+  Steady, not pulsing: a fading line would drop below 3:1 contrast. */
 .arrow__mark polyline,
 .arrow__mark path {
   fill: none;

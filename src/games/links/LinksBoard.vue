@@ -247,7 +247,7 @@ function onKeydown(event: KeyboardEvent): void {
 
     <svg class="overlay" :viewBox="`0 0 ${size} ${size}`" aria-hidden="true">
       <!-- The tutorial's mark: a ring around the whole line, inside the cells (never clipped),
-           its middle cut out so the cells' tint and the lines stay as they are. -->
+          its middle cut out so the cells' tint and the lines stay as they are. -->
       <template v-if="markPath">
         <mask :id="`${idPrefix}-mark`" maskUnits="userSpaceOnUse" x="0" y="0" :width="size" :height="size">
           <rect :width="size" :height="size" fill="#fff" />
