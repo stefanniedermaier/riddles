@@ -148,4 +148,16 @@ export const en = {
     symbolsDetail: 'A shape on every colour, so the colours can be told apart without colour vision.',
     speed: 'Speed against the clock',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    aim: 'You shoot the bubble in the turret. Aim on the field – the line shows where the bubble will fly – and let go to shoot. How you aim (pull down or point above) can be changed in the settings.',
+    pop: 'Three or more touching bubbles of a colour pop. Shoot the red bubble at the two marked red ones.',
+    bank: 'The yellow ones hide in a gap you cannot reach straight. Aim at the left wall: the bubble bounces off it and flies into the gap. The aim line shows the bounce.',
+    drop: 'Now pop the marked blue ones. The bubbles hanging below them lose their hold and fall – falling bubbles bring the most points.',
+    practice: 'Practise a little: pop three more groups, any colour. A miss is fine here. Tap the next bubble to swap it, or the hold slot on the left to keep one for later.',
+    ceiling: 'Look: a new row just came in at the top and everything moved down. In “Endless” this happens every few shots (a miss counts twice), “Against the clock” on a timer. If a bubble crosses the marked line at the bottom, the game is over.',
+    modes: '“Levels” give you a goal and a limited number of shots. Hit after hit earns a nova mine, a big drop a prism orb that takes the colour it touches most.',
+    retry: 'Not quite – the field is back as it was. Try again; the aim line shows where the bubble goes.',
+    line: 'That bubble crossed the line – in a game that would be the end. Here the field goes back to your last pop.',
+  },
 }
