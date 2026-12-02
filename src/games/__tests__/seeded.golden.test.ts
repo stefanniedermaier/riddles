@@ -85,7 +85,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   crowns: { version: 1, hash: 1307094499 },
   links: { version: 1, hash: 4221252097 },
   nonogram: { version: 1, hash: 170376138 },
-  arrows: { version: 3, hash: 2613951526 },
+  arrows: { version: 2, hash: 2613951526 },
   mines: { version: 1, hash: 833279658 },
   pipes: { version: 1, hash: 2731638352 },
   watersort: { version: 1, hash: 322531528 },

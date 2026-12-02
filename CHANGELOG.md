@@ -38,7 +38,7 @@ away* in Sudoku and Stars, and *End game* in the card games.
   point straight out of the edge, at most 3 / 4 / 5 / 6 arrows are free at the start, and holes
   are filled by longer tails, and two heads side by side never point the same way – no more
   blocks of parallel arrows that all leave alike. Expert starts with about 5 free arrows and
-  longer chains, and is faster to generate. Generator version 3: shared links from before offer
+  longer chains, and is faster to generate. Generator version 2: shared links from before offer
   a new puzzle.
 - **Arrows:** every arrow end keeps the same margin to its cell's edge, the heads are a little
   slimmer, and the board has a margin so a hint's outline is never cut off. A tap on that margin

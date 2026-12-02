@@ -75,7 +75,7 @@ dependency chains.
 
 Generation is deterministic per seed and runs in a Web Worker with a prefetch pool.
 
-Generation time (Node via Vitest, 40 seeds per difficulty, generator version 3; Easy includes
+Generation time (Node via Vitest, 40 seeds per difficulty, generator version 2; Easy includes
 the warm-up):
 
 | Difficulty | Ø       | max     |
@@ -100,9 +100,9 @@ the warm-up):
 
 ## Shared puzzles & daily puzzle
 
-Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 3 – version 2 brought
-the blocking heads and the limit of free arrows, version 3 no parallel heads side by side;
-links of older versions offer a new puzzle), so after a
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 2 – version 2 brought
+the blocking heads, the limit of free arrows and no parallel heads side by side; links of
+version 1 offer a new puzzle), so after a
 win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
 puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
 same for everyone on the same date; the first finished attempt of the day counts towards the
