@@ -222,7 +222,13 @@ const resultRows = computed(() =>
               <AppIcon name="eraser" :size="22" />
               <span>{{ t('sudoku.play.erase') }}</span>
             </button>
-            <button type="button" class="tool" :title="t('common.check')" @click="check">
+            <button
+              v-if="!sudokuSettings.instantMistakes"
+              type="button"
+              class="tool"
+              :title="t('common.check')"
+              @click="check"
+            >
               <AppIcon name="inspect" :size="22" />
               <span>{{ t('common.checkShort') }}</span>
             </button>

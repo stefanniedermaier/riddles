@@ -28,8 +28,8 @@ export const de: Messages<typeof en> = {
     autoMark: 'Blockierte Felder zeigen',
     autoMarkDesc:
       'Ein Punkt kennzeichnet Felder, auf die wegen deiner gesetzten Sterne kein Stern mehr passt.',
-    instantConflicts: 'Konflikte sofort zeigen',
-    instantConflictsDesc: 'Sterne, die gegen eine Regel verstoßen, werden sofort rot. Sonst zeigt nur „Kontrollieren“ Fehler.',
+    instantConflicts: 'Fehler sofort anzeigen',
+    instantConflictsDesc: 'Falsche Sterne und Markierungen werden sofort rot und gezählt – statt des Knopfs „Prüfen“.',
   },
   unit: {
     row: 'Zeile {n}',

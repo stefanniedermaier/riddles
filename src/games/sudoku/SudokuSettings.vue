@@ -16,5 +16,10 @@ import { sudokuSettings } from './settings'
       :label="t('sudoku.settings.autoCleanNotes')"
       :description="t('sudoku.settings.autoCleanNotesDetail')"
     />
+    <ToggleRow
+      v-model="sudokuSettings.instantMistakes"
+      :label="t('sudoku.settings.instantMistakes')"
+      :description="t('sudoku.settings.instantMistakesDetail')"
+    />
   </div>
 </template>

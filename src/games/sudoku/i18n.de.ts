@@ -49,6 +49,8 @@ export const de: Messages<typeof en> = {
     autoCleanNotes: 'Notizen automatisch entfernen',
     autoCleanNotesDetail:
       'Eine gesetzte Ziffer wird aus den Notizen in Zeile, Spalte und Block entfernt.',
+    instantMistakes: 'Fehler sofort anzeigen',
+    instantMistakesDetail: 'Falsche Ziffern werden sofort rot und gezählt – statt des Knopfs „Prüfen“.',
   },
   techniques: {
     nakedSingle: 'Nackter Single',

@@ -171,8 +171,13 @@ export function useSudokuGame(options: SudokuGameOptions) {
   }
 
   function setDigit(cell: number, digit: number): void {
-    if (!game.value || isGiven(cell)) return
-    mutate((g) => writeDigit(g, cell, digit))
+    const g = game.value
+    if (!g || isGiven(cell)) return
+    mutate((state) => writeDigit(state, cell, digit))
+    // Instant mistakes: a wrong digit counts when it is written.
+    if (sudokuSettings.value.instantMistakes && g.values[cell] !== 0 && g.values[cell] !== g.puzzle.solution[cell]) {
+      g.mistakes = (g.mistakes ?? 0) + 1
+    }
     saveProgress()
     checkWin()
   }
@@ -269,9 +274,13 @@ export function useSudokuGame(options: SudokuGameOptions) {
 
   // --- check ---------------------------------------------------------------
 
-  /** Cells found by the last "Check" that are still wrong (shown in red). */
+  /**
+   * Wrong cells shown in red: every wrong digit with instant mistakes, otherwise the cells
+   * found by the last "Check" that are still wrong.
+   */
   const checkedWrong = computed<number[]>(() => {
     const g = game.value
+    if (g && sudokuSettings.value.instantMistakes) return findMistakes(g.values, g.puzzle.solution)
     if (!g?.checked?.length) return []
     return g.checked.filter((cell) => g.values[cell] !== 0 && g.values[cell] !== g.puzzle.solution[cell])
   })

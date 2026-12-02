@@ -25,8 +25,8 @@ export const en = {
   settings: {
     autoMark: 'Show blocked cells',
     autoMarkDesc: 'A dot marks cells that cannot hold a star because of stars you placed.',
-    instantConflicts: 'Show conflicts right away',
-    instantConflictsDesc: 'Stars that break a rule turn red at once. Otherwise only “Check” shows mistakes.',
+    instantConflicts: 'Show mistakes right away',
+    instantConflictsDesc: 'Wrong stars and marks turn red at once and are counted – instead of the “Check” button.',
   },
   unit: {
     row: 'row {n}',

@@ -46,6 +46,8 @@ export const en = {
     highlightSameDigits: 'Highlight same digits',
     autoCleanNotes: 'Remove notes automatically',
     autoCleanNotesDetail: 'Placing a digit removes it from the notes in its row, column and box.',
+    instantMistakes: 'Show mistakes right away',
+    instantMistakesDetail: 'Wrong digits turn red at once and are counted – instead of the “Check” button.',
   },
   techniques: {
     nakedSingle: 'Naked single',

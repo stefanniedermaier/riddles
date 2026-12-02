@@ -7,6 +7,7 @@ import { getVariantStats, resetStats } from '@/core/stats'
 import { has } from '@/core/storage'
 import { MINI_SAVE_KEY, SAVE_KEY, saveSlotOf } from '../index'
 import { PEERS } from '../logic/board'
+import { sudokuSettings } from '../settings'
 import type { SudokuMode } from '../logic/types'
 import { useSudokuGame } from '../useSudokuGame'
 
@@ -156,6 +157,24 @@ describe('useSudokuGame', () => {
     expect(second.api.game.value?.values).toEqual(saved?.values)
     expect(second.api.game.value?.selected).toBe(cell)
     second.wrapper.unmount()
+  })
+
+  it('shows and counts a wrong digit at once with instant mistakes', async () => {
+    sudokuSettings.value.instantMistakes = true
+    const { api, wrapper } = mountGame()
+    await api.startNew('easy')
+    const game = api.game.value!
+    const cell = game.values.indexOf(0)
+    const wrongDigit = (game.puzzle.solution[cell]! % 9) + 1
+    api.select(cell)
+    api.input(wrongDigit)
+    expect(api.checkedWrong.value).toEqual([cell])
+    expect(api.game.value!.mistakes).toBe(1)
+    api.input(game.puzzle.solution[cell]!)
+    expect(api.checkedWrong.value).toEqual([])
+    expect(api.game.value!.mistakes).toBe(1)
+    sudokuSettings.value.instantMistakes = false
+    wrapper.unmount()
   })
 
   it('restart clears entries but keeps givens', async () => {
