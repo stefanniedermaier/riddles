@@ -25,6 +25,8 @@ const props = defineProps<{
   /** Cells a hint proves safe / proves to be mines. */
   hintSafe?: ReadonlySet<number> | null
   hintMines?: ReadonlySet<number> | null
+  /** Tutorial (plan 28): cells to outline as one block in the mark colour. */
+  mark?: readonly number[] | null
   /** Long press triggers `alt`. */
   longPress?: boolean
   disabled?: boolean
@@ -97,6 +99,18 @@ const view = computed<CellView[]>(() => {
     })
   }
   return result
+})
+
+/** The block the tutorial marks: the grid lines around the marked cells (1-based, end exclusive). */
+const markArea = computed(() => {
+  const cells = props.mark ?? []
+  if (cells.length === 0) return null
+  const rows = cells.map((cell) => Math.floor(cell / props.width))
+  const cols = cells.map((cell) => cell % props.width)
+  return {
+    gridRow: `${Math.min(...rows) + 1} / ${Math.max(...rows) + 2}`,
+    gridColumn: `${Math.min(...cols) + 1} / ${Math.max(...cols) + 2}`,
+  }
 })
 
 // --- Pointer input: tap, long press, right click -----------------------------------
@@ -208,6 +222,7 @@ function onKeydown(event: KeyboardEvent): void {
         </svg>
       </div>
     </div>
+    <div v-if="markArea" class="mark" :style="markArea" aria-hidden="true" />
   </div>
 </template>
 
@@ -227,6 +242,7 @@ function onKeydown(event: KeyboardEvent): void {
   --gap: 2px;
 
   container-type: inline-size;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--w), minmax(0, 1fr));
   grid-template-rows: repeat(var(--h), minmax(0, 1fr));
@@ -427,6 +443,22 @@ function onKeydown(event: KeyboardEvent): void {
   content: '!';
   color: #fff;
   text-shadow: 0 0 3px #b0101f, 0 1px 0 #7d0718;
+}
+
+/*
+ * The tutorial's mark: one outline around the marked block, over the gaps (never clipped – the
+ * board's padding and frame leave room). Amber between two dark lines, so it stands apart from
+ * the green tiles and the sand alike; steady, not pulsing (plan 28 §11.1).
+ */
+.mark {
+  position: absolute;
+  inset: calc(-1 * var(--gap) - 2px);
+  border: 3px solid var(--color-mark);
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1.5px rgb(0 0 0 / 70%),
+    inset 0 0 0 1.5px rgb(0 0 0 / 70%);
+  pointer-events: none;
 }
 
 .mines-board:focus-visible .cell--cursor {
