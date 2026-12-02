@@ -98,4 +98,17 @@ export const de: Messages<typeof en> = {
         '{pivot} ist {a} oder {b}. In beiden Fällen landet eine {c} in {pincer1} oder {pincer2} – daher kann die {c} aus allen Zellen gestrichen werden, die beide sehen.',
     },
   },
+  tutorial: {
+    rules: 'Fülle das Raster mit den Zahlen 1 bis 6: Jede Zeile, jede Spalte und jeder Block – wie der markierte – enthält jede Zahl genau einmal.',
+    row: 'In der markierten Zeile fehlt nur noch eine Zahl. Tippe auf ihr leeres Feld und dann unten auf diese Zahl.',
+    box: 'Auch im markierten Block fehlt nur eine Zahl. Trag sie ein – die Zeile allein würde es dir hier nicht verraten.',
+    missing: 'Trag in das leere Feld des markierten Bereichs die Zahl ein, die dort noch fehlt.',
+    notes: 'Dieses Feld kann noch eine 1 oder eine 5 sein. Wenn du dir noch nicht sicher bist, mach dir Notizen: Schalte „Notizen“ (den Stift) ein und tippe auf 1 und 5.',
+    notesNudge: 'Schalte zuerst „Notizen“ ein und tippe dann für das markierte Feld auf 1 und 5.',
+    column: 'Schalte „Notizen“ wieder aus. In der markierten Spalte fehlt jetzt nur noch eine Zahl – trag sie ein.',
+    notesOff: 'Zum Eintragen müssen die Notizen aus sein. Tippe dann auf das leere Feld der markierten Spalte und auf die Zahl, die ihr fehlt.',
+    finish: 'Fülle jetzt die letzten leeren Felder. In jedes gehört die einzige Zahl, die seiner Zeile, seiner Spalte oder seinem Block noch fehlt.',
+    wrong: 'Diese Zahl passt dort nicht. Schau, was der Zeile, der Spalte und dem Block dieses Feldes noch fehlt.',
+    help: 'Im echten Spiel zeigt „Prüfen“ falsche Einträge, und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
+  },
 }
