@@ -19,6 +19,8 @@ const props = defineProps<{
   wrong?: ReadonlySet<number> | null
   blocked?: readonly boolean[] | null
   highlight?: BoardHighlight | null
+  /** Cells the tutorial points at: one outline around them in the shared mark colour. */
+  mark?: readonly number[] | null
   disabled?: boolean
   solved?: boolean
 }>()
@@ -58,6 +60,25 @@ function cellStyle(cell: number): Record<string, string> {
     borderBottomColor: sideColor(cell + n, r < n - 1),
     borderLeftColor: sideColor(cell - 1, c > 0),
     borderRightColor: sideColor(cell + 1, c < n - 1),
+  }
+}
+
+/** The sides of a marked cell that face unmarked cells or the board's edge (1 = drawn). */
+function markSides(cell: number): Record<string, string> {
+  const marked = props.mark
+  if (!marked?.includes(cell)) return {}
+  const n = props.size
+  const r = Math.floor(cell / n)
+  const c = cell % n
+  const side = (inside: boolean, other: number) => (inside && marked.includes(other) ? '0' : '1')
+  // In a corner of the board the mark follows its rounded corner (radius minus border).
+  const corner = (rowEdge: number, colEdge: number) => (r === rowEdge && c === colEdge ? '8px' : '0')
+  return {
+    '--mark-radius': `${corner(0, 0)} ${corner(0, n - 1)} ${corner(n - 1, n - 1)} ${corner(n - 1, 0)}`,
+    '--mark-top': side(r > 0, cell - n),
+    '--mark-right': side(c < n - 1, cell + 1),
+    '--mark-bottom': side(r < n - 1, cell + n),
+    '--mark-left': side(c > 0, cell - 1),
   }
 }
 
@@ -168,8 +189,9 @@ function onKeydown(event: KeyboardEvent): void {
           'cell--focus': highlight?.focus.has(cell),
           'cell--cursor': focusCell === cell,
           'cell--wrong': wrong?.has(cell),
+          'cell--mark': mark?.includes(cell),
         }"
-        :style="cellStyle(cell)"
+        :style="{ ...cellStyle(cell), ...markSides(cell) }"
       >
         <span
           v-if="cells[cell] === CROWN"
@@ -255,6 +277,34 @@ function onKeydown(event: KeyboardEvent): void {
   z-index: 1;
   outline: 3px solid var(--color-accent);
   outline-offset: -3px;
+}
+
+/*
+ * A tutorial mark (plan 28 §11.1): the shared mark colour, steady, drawn inside the cells so the
+ * board's edge never cuts it off. A dark edge on its inner side sets it apart from the region
+ * colours of similar brightness (amber on yellow or orange).
+ */
+.cell--mark::before,
+.cell--mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-style: solid;
+  border-radius: var(--mark-radius);
+  pointer-events: none;
+}
+
+.cell--mark::before {
+  border-color: rgb(0 0 0 / 60%);
+  border-width: calc(var(--mark-top) * 6px) calc(var(--mark-right) * 6px) calc(var(--mark-bottom) * 6px)
+    calc(var(--mark-left) * 6px);
+}
+
+.cell--mark::after {
+  border-color: var(--color-mark);
+  border-width: calc(var(--mark-top) * 4px) calc(var(--mark-right) * 4px) calc(var(--mark-bottom) * 4px)
+    calc(var(--mark-left) * 4px);
 }
 
 .crowns-board:focus-visible .cell--cursor {
