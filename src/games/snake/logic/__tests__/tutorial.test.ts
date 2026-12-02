@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { currentStep, nextStep, reportEvent, startTutorial } from '@/core/tutorial'
 import { isTurn, neighbour, step, type SnakeRun } from '../engine'
-import { SNAKE_TUTORIAL, TUTORIAL_SIZE, tutorialFood, tutorialStart } from '../tutorial'
+import { PRACTICE_FRUIT, SNAKE_TUTORIAL, TUTORIAL_SIZE, tutorialFood, tutorialStart } from '../tutorial'
 import type { Direction } from '../types'
 
 const DIRECTIONS: Direction[] = ['up', 'right', 'down', 'left']
@@ -36,29 +36,46 @@ describe('Snake tutorial', () => {
     }
   })
 
+  it('asks for a few turns and several fruit, not just one of each', () => {
+    let state = nextStep(SNAKE_TUTORIAL, startTutorial())
+    state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'turn', direction: 'up', turns: 1 })
+    expect(state.index).toBe(1)
+    state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'turn', direction: 'left', turns: 4 })
+    state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat', eaten: 1 })
+    state = nextStep(SNAKE_TUTORIAL, state)
+    const practice = state.index
+    state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat', eaten: PRACTICE_FRUIT })
+    expect(state.index).toBe(practice)
+    state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat', eaten: PRACTICE_FRUIT + 1 })
+    expect(state.index).toBe(practice + 1)
+  })
+
   it('can be played through by a simple player without crashing', () => {
     let run = tutorialStart()
     let state = startTutorial()
     let crashes = 0
+    let turns = 0
     for (let guard = 0; guard < 500 && !state.done; guard++) {
       const current = currentStep(SNAKE_TUTORIAL, state)!
       if (current.kind === 'explain') {
         state = nextStep(SNAKE_TUTORIAL, state)
+        turns = 0
         if (currentStep(SNAKE_TUTORIAL, state)?.target) run = { ...run, food: tutorialFood(run) }
         continue
       }
       const before = state.index
       const turn = steer(run)
-      if (turn !== run.direction) state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'turn', direction: turn })
+      if (turn !== run.direction) state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'turn', direction: turn, turns: ++turns })
       const outcome = step(run, turn)
       if (outcome.died) crashes++
       run = outcome.run
-      if (outcome.ate) state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat' })
+      if (outcome.ate) state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat', eaten: run.eaten })
       // The view places the fruit when a step that points at it begins.
+      if (state.index !== before) turns = 0
       if (state.index !== before && currentStep(SNAKE_TUTORIAL, state)?.target) run = { ...run, food: tutorialFood(run) }
     }
     expect(crashes).toBe(0)
     expect(state.done).toBe(true)
-    expect(run.body.length).toBe(tutorialStart().body.length + 2)
+    expect(run.body.length).toBe(tutorialStart().body.length + 1 + PRACTICE_FRUIT)
   })
 })

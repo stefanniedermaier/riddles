@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import ArcadeHud from '@/components/ArcadeHud.vue'
 import ArcadeMain from '@/components/ArcadeMain.vue'
 import DirectionPad from '@/components/DirectionPad.vue'
@@ -20,8 +21,10 @@ import { useSnakeLoop } from './useSnakeLoop'
 
 /**
  * The Snake tutorial (plan 28): a slow snake on a small board, frozen between the steps. A
- * step that waits for an event (a turn, a fruit) runs the game; a crash puts that step back
- * to where it started – no game over. Saves nothing (no run, no score, no statistics).
+ * step that waits for an event (turns, fruit) runs the game; a crash goes back to the start
+ * of the step or to its last fruit – no game over, so there is time to practise. While the
+ * game is frozen for an explanation, a pause sign lies on the board. Saves nothing (no run,
+ * no score, no statistics).
  */
 const router = useRouter()
 const run = shallowRef<SnakeRun>(tutorialStart())
@@ -29,8 +32,10 @@ const leftTail = ref<number | null>(null)
 const tutorial = ref<TutorialState>(startTutorial())
 const current = computed(() => currentStep(SNAKE_TUTORIAL, tutorial.value))
 const board = ref<InstanceType<typeof SnakeBoard> | null>(null)
-/** The run as a step began: a crash goes back to it. */
-let stepStart: SnakeRun = run.value
+/** The run as a step began or its last fruit was eaten: a crash goes back to it. */
+let checkpoint: SnakeRun = run.value
+/** Turns given in the current step (the turn step asks for a few). */
+let turns = 0
 /** The turn just given (not applied before the next step): the fruit is placed ahead of it. */
 let heading: Direction | null = null
 
@@ -46,7 +51,8 @@ function advance(turn: Direction | undefined): boolean {
     // Back to the start of this step, with a word why.
     loop.pause()
     loop.clear()
-    run.value = stepStart
+    run.value = checkpoint
+    turns = 0
     leftTail.value = null
     tutorial.value = { ...tutorial.value, nudge: 'snake.tutorial.crashed', praised: false }
     return false
@@ -54,7 +60,10 @@ function advance(turn: Direction | undefined): boolean {
   run.value = outcome.run
   heading = null
   leftTail.value = outcome.leftTail
-  if (outcome.ate) report({ kind: 'eat' })
+  if (outcome.ate) {
+    checkpoint = outcome.run
+    report({ kind: 'eat', eaten: outcome.run.eaten })
+  }
   return loop.running.value
 }
 
@@ -73,7 +82,8 @@ watch(
     if (next?.target?.kind === 'control' && next.target.id === 'food') {
       run.value = { ...run.value, food: tutorialFood({ ...run.value, direction: heading ?? run.value.direction }) }
     }
-    stepStart = run.value
+    checkpoint = run.value
+    turns = 0
     if (tutorial.value.done) markTutorialDone('snake')
   },
 )
@@ -82,7 +92,8 @@ function onTurn(direction: Direction): void {
   if (current.value?.kind !== 'event') return
   if (loop.turn(direction)) {
     heading = direction
-    report({ kind: 'turn', direction })
+    turns++
+    report({ kind: 'turn', direction, turns })
   }
   if (current.value?.kind === 'event' && !loop.running.value) loop.start()
 }
@@ -112,6 +123,9 @@ function skip(): void {
   void router.push({ name: 'snake' })
 }
 
+/** Nothing to do until *Next* (or the end): the game is frozen. */
+const frozen = computed(() => current.value?.kind !== 'event')
+
 const hud = computed(() => [
   { label: t('common.score'), value: formatNumber(run.value.score) },
   { label: t('snake.play.length'), value: formatNumber(run.value.body.length) },
@@ -138,6 +152,9 @@ const hud = computed(() => [
         @tap="onTap"
         @multitouch="loop.pause"
       />
+      <div v-if="frozen" class="frozen" role="img" :aria-label="t('common.paused')">
+        <AppIcon name="pause" :size="28" />
+      </div>
     </div>
     <DirectionPad v-if="snakeSettings.pad" game="snake" @turn="onTurn" />
     <TutorialCoach
@@ -167,6 +184,23 @@ const hud = computed(() => [
 
 .play--pad .board-wrap {
   --reserved: 500px;
+}
+
+/* Frozen between the steps: a pause sign in the board's corner (clear of the snake). */
+.frozen {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  pointer-events: none;
+}
+
+.frozen :deep(svg) {
+  box-sizing: content-box;
+  padding: var(--space-2);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
 }
 
 /* The coach points at the fruit: a pulsing ring (a static one with reduced motion). */

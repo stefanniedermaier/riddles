@@ -10,7 +10,15 @@ export const TUTORIAL_SIZE = 9
 /** Time between two steps (ms) – slower than the slow speed. */
 export const TUTORIAL_INTERVAL = 420
 
-export type SnakeEvent = { kind: 'turn'; direction: Direction } | { kind: 'eat' } | { kind: 'die' }
+/** Turns to practise before the first fruit, and fruit to eat in the practice step. */
+const PRACTICE_TURNS = 4
+export const PRACTICE_FRUIT = 3
+
+/**
+ * `turns`: turns given so far in the current step; `eaten`: fruit eaten so far in the
+ * tutorial (both counted by the view, which also rewinds them after a crash).
+ */
+export type SnakeEvent = { kind: 'turn'; direction: Direction; turns: number } | { kind: 'eat'; eaten: number }
 
 export function tutorialStart(): SnakeRun {
   const middle = Math.floor(TUTORIAL_SIZE / 2)
@@ -71,10 +79,15 @@ export function tutorialFood(run: SnakeRun): number {
 export const SNAKE_TUTORIAL: TutorialScript<SnakeRun, never, SnakeEvent> = {
   steps: [
     { kind: 'explain', text: 'snake.tutorial.steer' },
-    { kind: 'event', text: 'snake.tutorial.turn', until: (event) => event.kind === 'turn' },
+    { kind: 'event', text: 'snake.tutorial.turn', until: (event) => event.kind === 'turn' && event.turns >= PRACTICE_TURNS },
     { kind: 'event', text: 'snake.tutorial.eat', target: { kind: 'control', id: 'food' }, until: (event) => event.kind === 'eat' },
     { kind: 'explain', text: 'snake.tutorial.grow' },
-    { kind: 'event', text: 'snake.tutorial.again', target: { kind: 'control', id: 'food' }, until: (event) => event.kind === 'eat' },
+    {
+      kind: 'event',
+      text: 'snake.tutorial.again',
+      target: { kind: 'control', id: 'food' },
+      until: (event) => event.kind === 'eat' && event.eaten >= 1 + PRACTICE_FRUIT,
+    },
     { kind: 'explain', text: 'snake.tutorial.danger' },
     { kind: 'explain', text: 'snake.tutorial.modes' },
   ],
