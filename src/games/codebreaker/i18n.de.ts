@@ -60,4 +60,15 @@ export const de: Messages<typeof en> = {
     showPossible: 'Mögliche Codes zeigen',
     showPossibleDesc: 'Zeigt, wie viele Codes noch zu allen Hinweisen passen.',
   },
+  tutorial: {
+    secret: 'Hier oben versteckt sich ein Code aus vier farbigen Steckern. Bei Leicht kommt keine Farbe doppelt vor. Deine Aufgabe: Knack ihn.',
+    firstGuess: 'Rate ein erstes Mal: Tippe unten vier Farben an (oder die Tasten 1–6) und dann auf „Raten“. Jeder Code ist recht.',
+    dots: 'Dein Versuch hat {exact} {exact|vollen Punkt|volle Punkte} und {partial} {partial|Ring|Ringe} bekommen. Ein voller Punkt: richtige Farbe an der richtigen Stelle. Ein Ring: richtige Farbe an der falschen Stelle. Ein leerer Punkt: nichts. Die Punkte verraten nicht, zu welchem Stecker sie gehören.',
+    possible: 'Dieser Zähler zeigt, wie viele Codes noch zu allen bisherigen Punkten passen. (Im echten Spiel kannst du ihn in den Einstellungen einschalten.)',
+    useDots: 'Nutze jetzt die Punkte: Rate einen Code, der noch der gesuchte sein kann – einen, für den dein erster Versuch genau diese Punkte bekommen hätte. Keine Idee? „Hinweis“ setzt einen ein.',
+    contradicts: 'Dieser Code kann es nicht sein: Er passt nicht zu den Punkten eines früheren Versuchs.',
+    crack: 'Rate weiter Codes, die zu allen Punkten passen, bis vier volle Punkte erscheinen. „Hinweis“ setzt jederzeit einen passenden Code ein.',
+    revealed: 'Hier ist der Code, oben aufgedeckt. Gib ihn ein und tippe auf „Raten“.',
+    done: 'Geknackt! Im echten Spiel hast du zehn Versuche. Ab Mittel können sich Farben wiederholen.',
+  },
 }
