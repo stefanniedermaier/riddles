@@ -1,0 +1,291 @@
+# 28 – Tutorials
+
+**Status:** proposed – open decisions in *§10*.
+Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
+
+Every game gets an **interactive tutorial**: a short, scripted round on a real board in which
+a coach explains the basics and the rules step by step, points at what matters and waits for
+the player to do it. Not a slide show – the player plays from the first step on, on the same
+board, with the same input, as in a real game.
+
+## 0. Goals and non-goals
+
+**Goals**
+
+1. One **shared tutorial engine** (pure TypeScript) and one **coach UI**; a game only
+   contributes a *script* (steps, texts) and a *fixed start position*.
+2. All 20 games: 11 puzzle games, 4 card games, 5 arcade games plus Tilt Maze.
+3. Learning by doing: each step names one idea, highlights where it happens and continues
+   when the player has done it (or taps *Next* for a pure explanation).
+4. Safe: a tutorial never touches the saved game, the statistics, records, streaks or the
+   daily puzzle. Mistakes cost nothing (no lives, no crash penalty).
+5. Short: 4–8 steps, about one to two minutes. *Skip* and *Exit* are always available.
+6. Accessible: operable by keyboard and screen reader, works with reduced motion.
+
+**Non-goals**
+
+- No video, no images or animations beyond what the board already draws.
+- No teaching of advanced strategy (that stays with the hints of Sudoku, Stars etc.).
+- No server, no tracking of tutorial use.
+
+## 1. Feasibility
+
+**Feasible, medium-to-large effort, spread over many small pieces.** The building blocks
+exist:
+
+| Building block | Reuse from | New work |
+| --- | --- | --- |
+| Play views, input, boards | every game's play view and board component | a `tutorial` mode per view |
+| Session life cycle | `usePuzzleSession`, `useArcadeSession`, `CardGameView` | a "no save, no stats" path |
+| Highlighting a place on the board | the hint highlights (Arrows, Sudoku, Stars, cards, Pipes …) | a `coach` target prop where a board has none |
+| Explanation card | `HintPanel.vue` (title, text, action, `aria-live`) | `TutorialCoach.vue` (step counter, *Next*, *Skip*) |
+| Deterministic play | seeded generators, pure rules, fixed-step loops of the real-time games | fixed tutorial positions |
+| Texts | per-game i18n namespaces, `en` + `de` | `<id>.tutorial.*` keys |
+
+**Risks**
+
+1. *Scripted positions break* when rules or generators change. Positions are hand-written
+   data, not seeds, and every script is replayed by a test (§8).
+2. *Real-time games* do not wait for the player. The arcade tutorials slow the game down and
+   **freeze** at step boundaries (§5.3); the loops are fixed-step and deterministic, so this
+   is a flag in the loop, not a rewrite.
+3. *Twenty scripts* is a lot of content. Phased roll-out with one pilot per family first
+   (§9), and a shared step vocabulary so a script is mostly data.
+4. *Bundle size*: scripts and their texts load with the game's play view chunk only; the
+   size budgets in CI stay green.
+
+## 2. Player experience
+
+### 2.1 Entry points
+
+- **Lobby:** a *Tutorial* entry next to *How to play* (`RulesCard`). For a first-time player
+  (`hasPlayed` false, as today for the rules card) it is shown prominently above the
+  difficulty list: *"New to <game>? Play the tutorial (1 min)"*.
+- **Play view:** the rules button (ⓘ) dialog gets a *Start tutorial* button.
+- **First start of a game (optional, see §10.1):** the first tap on any difficulty asks once
+  *"Play a short tutorial first?"* – *Tutorial* / *Skip*.
+- Route: `/<id>/tutorial` (named `<id>-tutorial`), a play view in tutorial mode. Opened from
+  outside (a link), it works like any page – it never discards a saved game.
+
+### 2.2 During the tutorial
+
+```
+┌──────────────────────────────┐
+│  ← Tutorial · Arrows   2 / 6 │  app bar: exit, step counter
+│                              │
+│      [ board, the target     │  everything but the target is dimmed;
+│        glows / pulses ]      │  the target is the place of the step
+│                              │
+│ ┌──────────────────────────┐ │
+│ │ ① Tap an arrow whose way │ │  coach card (aria-live)
+│ │   to the edge is free.   │ │
+│ │          [Skip] [Next →] │ │  Next only on explanation steps
+│ └──────────────────────────┘ │
+└──────────────────────────────┘
+```
+
+- **Action steps** continue by themselves once the expected action happened (a small
+  confirmation – a tick, a short text "Exactly!" – then the next step).
+- **Explanation steps** ("This counter shows the arrows left") continue with *Next*.
+- **Wrong input:** the action is not applied, the target pulses again and the coach adds one
+  short line ("That arrow is still blocked by the one in its way."). No lives lost.
+  Some steps deliberately *let* a mistake happen to teach it (Arrows: a blocked arrow costs a
+  heart; Cave Flyer: touching a wall) – then the position is put back.
+- **End:** a small result card "Tutorial done" with *Play Easy* (the game's first variant)
+  and *Back to the menu*. The tutorial is marked as done (§6).
+- Leaving mid-way (back, *Exit*) asks nothing – nothing is lost.
+
+### 2.3 Look
+
+The coach card uses the game's accent (like `RulesCard`), the dimming is a translucent layer
+over the board with a cut-out around the target (or the board's own highlight where the board
+is a canvas, §4.2). With reduced motion: no pulsing, a static outline.
+
+## 3. Tutorial engine (`src/core/tutorial.ts`)
+
+Pure, framework-free, unit-tested. A tutorial is a script over the game's own state and moves:
+
+```ts
+interface TutorialScript<S, M> {
+  /** The fixed start position (hand-written, validated by the game's own guards). */
+  start: () => S
+  steps: TutorialStep<S, M>[]
+}
+
+type TutorialStep<S, M> =
+  | {
+      kind: 'explain'
+      text: MessageKey
+      /** Places to highlight (game-specific ids: cells, piles, HUD items, controls). */
+      target?: CoachTarget[]
+    }
+  | {
+      kind: 'act'
+      text: MessageKey
+      target?: CoachTarget[]
+      /** Is a move the one this step asks for? Other moves are refused (`nudge`). */
+      expects: (move: M, state: S) => boolean
+      /** Optional: a move that is allowed but not the one asked for (free play inside a step). */
+      allows?: (move: M, state: S) => boolean
+      /** Line shown after a refused move. */
+      nudge?: MessageKey
+      /** Done when the state satisfies this (for steps of several moves, e.g. "clear the row"). */
+      doneWhen?: (state: S) => boolean
+    }
+  | {
+      kind: 'event'
+      text: MessageKey
+      target?: CoachTarget[]
+      /** Real-time games: done when the game reports this event (fruit eaten, flag reached …). */
+      until: (event: GameEvent) => boolean
+      /** The game runs slowed down (0…1) during this step; frozen between steps. */
+      pace?: number
+    }
+
+type CoachTarget =
+  | { kind: 'cell'; index: number }
+  | { kind: 'cells'; indexes: number[] }
+  | { kind: 'pile'; id: string; from?: number }
+  | { kind: 'control'; id: string } // toolbar button, HUD item, stock …
+  | { kind: 'area'; x: number; y: number; w: number; h: number } // canvas games, world units
+```
+
+`createTutorial(script)` returns a small state machine: `step`, `index`, `offer(move)` →
+`'accept' | 'refuse'`, `report(event)`, `next()`, `skip()`, `done`. The play view asks it
+before applying a move and tells it after; nothing else in the game changes.
+
+## 4. Coach UI
+
+### 4.1 `components/TutorialCoach.vue`
+
+Built like `HintPanel.vue`: title (*Tutorial · step n of m*), the step text, *Next* on
+explanation steps, *Skip tutorial* (link style). `role="status"`, `aria-live="polite"`, the
+text includes a spoken form of the target ("row 3, column 4"). Placed where each game shows
+its hint card (under the board; beside it in landscape).
+
+### 4.2 Highlighting the target
+
+Two ways, chosen per board:
+
+1. **DOM boards** (grid boards, card table, toolbar buttons): a shared directive /
+   `useCoachSpotlight()` that finds elements by `data-coach="<id>"` (cells already have
+   `data-index`, piles `data-pile`), and draws a dimming layer with a cut-out and a pulsing
+   outline. Clicks outside the cut-out are swallowed while an action step waits.
+2. **Canvas boards** (Shapes, Blocks, Bubbles, Snake, Cave Flyer, Tilt Maze): the renderer
+   gets an optional `coach` input (area or cells) and draws the dimming and the outline
+   itself – the same way it already draws hints or markers (e.g. Cave Flyer's friend
+   marker).
+
+Many boards already take a hint highlight (`hint` on `CardTable`, Arrows, Sudoku …); the
+`coach` target reuses that path where it fits.
+
+## 5. Integration per family
+
+### 5.1 Puzzle games (`usePuzzleSession`)
+
+- New option `tutorial?: TutorialScript` (or a separate `useTutorialSession` with the same
+  return shape, decided in the pilot): `create` returns `script.start()`; **no slot** (nothing
+  saved), **no stats**, no stopwatch, no daily, no share. Win → tutorial result card.
+- Each game adds `logic/tutorial.ts`: the start position and the steps. Positions are small
+  (Sudoku 4×4 mini, Stars 5×5, Nonogram 5×5, Arrows 5×5, Mines 6×6 …).
+- Moves: the views already funnel input through a few functions (`onCellTap`, `place`,
+  `rotate`, `pour` …); those ask the tutorial first.
+
+### 5.2 Card games (`CardGameView`)
+
+- `CardRules` gets the start position from the script instead of `deal(seed)`: a **stacked
+  deal** (the order of the cards written down), checked by `isValid` and solvable by the
+  solver (test).
+- `CardGameView` gets a `tutorial` prop; moves go through `tutorial.offer` before `play`.
+  Hints (`hint`, `hintMoved`) and the `CardTable` highlight are already there.
+
+### 5.3 Arcade games (`useArcadeSession`) and Tilt Maze
+
+- The fixed-step loops (`frameLoop.ts`, Cave Flyer's and Tilt Maze's loops) get a
+  `pace` (time scale) and a `frozen` flag. Between steps the scene is frozen with the coach
+  card on top; a step starts the game at a slower pace until its event arrives.
+- Engines report events they already know (`MazeEvent`, Cave Flyer crash / drop, Snake eat,
+  Bubbles pop, Blocks line clear, Merge merge, Shapes match).
+- **Practice worlds**: a hand-made short course instead of the generated one – Snake on a
+  small board with the fruit placed, Cave Flyer on a straight stretch, then one root, then one
+  drop (a `world` / seed reserved for the tutorial, or a course table), Tilt Maze on a 3×4
+  maze with one hole and one flag.
+- A crash or fall in an *event* step puts the position back to the step's start – no game
+  over.
+
+## 6. Storage, statistics, i18n
+
+- `riddles:tutorial:done` – the ids of games whose tutorial was finished (or skipped, see
+  §10.3). Included in export/import (`storage.ts`), cleared with *Delete all data*.
+- No statistics, no "days played", no records, no stopwatch.
+- Texts: `<id>.tutorial.title`, `<id>.tutorial.steps.<key>`, `<id>.tutorial.nudge.<key>`
+  in `i18n.ts` / `i18n.de.ts`; shared ones (*Next*, *Skip tutorial*, *Tutorial done*, *Play
+  Easy*) in `common.tutorial.*`. The key-parity test covers them.
+
+## 7. Content per game (outline)
+
+Each script: 4–8 steps on a small hand-made position. **A** = action step, **E** = explanation.
+
+| Game | Steps (outline) |
+| --- | --- |
+| Sudoku (mini 4×4) | E rows/columns/boxes · A fill the only number missing in a row · A … in a box · A use notes on a cell (toggle) · A finish · E Check and hints |
+| Stars | E one star per row, column, region · A place a star in a one-cell region · A mark cells that can no longer hold a star (×) · E stars never touch, also diagonally · A finish |
+| Links | E connect equal colours, fill the board · A draw a short link · A draw a link around a corner · E paths never cross · A finish |
+| Nonogram (5×5) | E clues = blocks in order · A fill a full row (5) · A mark empty cells · A overlap: a 4 in 5 cells · A finish |
+| Arrows | E an arrow leaves in its direction · A tap a free arrow · A *tap a blocked one* → a heart is lost, the reason shown · A free it by removing the blocker first · A finish |
+| Mines | E numbers count mines around · A open a safe cell · A flag a sure mine · A chord / open the rest · E no guessing needed |
+| Pipes | E all pipes connected to the source · A rotate a pipe · E water flows · A lock a pipe (long press) · A finish |
+| Water Sort | E one colour per tube · A pour onto the same colour · A pour into the empty tube · E only on top of the same colour · A finish · E undo / extra tube |
+| Code Breaker | E guess the code · A enter a first guess · E the pegs: right place / right colour · A a guess that uses the feedback · A solve |
+| Merge | E slide all tiles · A swipe to merge two equal tiles · E new tile after every move · A make the next larger tile · E goal / game over |
+| Blocks | E place the three pieces · A drag a piece onto the board · A complete a row → cleared · E rows and columns · E game over when nothing fits |
+| Shapes | E swap neighbours to match three · A a match of three · A a match of four → special piece · E the mode's goal (Zen/Time/Levels) |
+| Snake | E steer with swipes / arrows / pad · A turn towards the fruit · A eat it → longer · E walls and own tail end the run · E the speeds and the calm step mode |
+| Bubbles | E aim and shoot · A pop a group of three · A a bounce shot off the wall · E falling bubbles, the ceiling comes down |
+| Cave Flyer | E hold to rise, let go to sink · A fly through a gap (slow) · A collect a glow drop · E walls and hazards end the flight · E biomes, dark flight |
+| Tilt Maze | E tilt (or drag / arrow keys) · A roll to the flag · E holes put you back to the last flag · A roll to the goal |
+| Solitaire (Klondike) | E build down in alternating colours, foundations up by suit · A move a card onto another · A move an ace to a foundation · A turn a card from the stock · A move a run · E kings into empty columns, hints, auto-finish |
+| Spider | E build down regardless of suit; runs of one suit move together · A move a card · A move a same-suit run · E a mixed run cannot be lifted (the question from this conversation) · A deal from the stock · E K→A of one suit leaves |
+| FreeCell | E all cards face up, free cells, foundations · A use a free cell · A move to a foundation · E how many cards can move at once · A finish a short endgame |
+| TriPeaks | E one higher or lower than the waste card · A play a card · A a chain · A draw from the stock · E peaks and the end of the stock |
+
+Scripts are written in the order of §9; each lands with its test (§8).
+
+## 8. Testing
+
+- **Engine:** unit tests for `core/tutorial.ts` (accept / refuse / nudge, multi-move steps,
+  events, skip, done).
+- **Every script** (`games/<id>/__tests__/tutorial.test.ts`): the start position passes the
+  game's guard (`isArrowsPuzzle` etc.); a **replay** applies, for every action step, a move
+  that `expects` accepts (taken from the script's own `solution` list) and reaches the end;
+  the puzzle / deal is solved at the end; every text key exists in `en` and `de`.
+- **Card deals:** the stacked deal is valid and the solver solves it.
+- **Arcade:** a bot (Cave Flyer and Tilt Maze already have bots) plays each event step at the
+  tutorial pace and reaches the event.
+- **No side effects:** a test per family runs a whole tutorial and checks that the save slot,
+  the statistics and the daily results are unchanged.
+- **E2E (Playwright):** one tutorial per family, keyboard only; plus an a11y check of the
+  coach card (axe, as in the existing e2e tests).
+
+## 9. Roll-out
+
+| Phase | Content | Done when |
+| --- | --- | --- |
+| 1 – Engine & pilots | `core/tutorial.ts`, `TutorialCoach.vue`, spotlight (DOM + canvas), storage, routes, lobby entry; pilots **Arrows** (puzzle), **Solitaire** (cards), **Snake** (arcade) | pilots playable, tests green, review of feel and length |
+| 2 – Puzzle games | Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker | all scripts with replay tests |
+| 3 – Card games | Spider, FreeCell, TriPeaks | stacked deals solver-checked |
+| 4 – Arcade & Tilt Maze | Merge, Blocks, Shapes, Bubbles, Cave Flyer, Tilt Maze | pace / freeze in the loops, practice courses |
+| 5 – Polish & docs | first-start prompt (if decided), `docs/tutorials.md`, game docs, release notes, CHANGELOG | release |
+
+Each phase is one or more PRs; the pilots decide the final API before the other 17 scripts
+are written.
+
+## 10. Open decisions
+
+1. **First start:** offer the tutorial automatically before the first game of a game
+   (*recommended: yes, once, with Skip*), or only via the lobby entry?
+2. **Wrong moves:** refuse them (*recommended*, with a nudge), or let them happen and
+   explain afterwards? (Arrows' heart and Cave Flyer's crash are taught on purpose either way.)
+3. **Skip = done?** Does *Skip* mark the tutorial as done (no more prompts)? *Recommended: yes.*
+4. **Reset:** a *Show tutorials again* switch in the settings? *Recommended: yes.*
+5. **Order of the pilots:** Arrows / Solitaire / Snake – or other games first?
