@@ -75,12 +75,13 @@ const loop = useSnakeLoop({
   onFrame: (progress) => board.value?.setProgress(progress),
 })
 
-// A new step: freeze, and place the fruit where the step needs it.
+// A new step: freeze, and place the first fruit where the step needs it (a fruit already
+// on the board stays where it is).
 watch(
   () => tutorial.value.index,
   () => {
     const next = current.value
-    if (next?.target?.kind === 'control' && next.target.id === 'food') {
+    if (next?.target?.kind === 'control' && next.target.id === 'food' && run.value.food < 0) {
       run.value = { ...run.value, food: tutorialFood({ ...run.value, direction: heading ?? run.value.direction }) }
     }
     checkpoint = run.value
@@ -154,7 +155,7 @@ const hud = computed(() => [
         @multitouch="loop.pause"
       />
       <div v-if="frozen" class="frozen" role="img" :aria-label="t('common.paused')">
-        <AppIcon name="pause" :size="28" />
+        <AppIcon name="pause" :size="64" />
       </div>
     </div>
     <DirectionPad v-if="snakeSettings.pad" game="snake" @turn="onTurn" />
@@ -187,21 +188,23 @@ const hud = computed(() => [
   --reserved: 500px;
 }
 
-/* Frozen between the steps: a pause sign in the board's corner (clear of the snake). */
+/* Frozen between the steps: a large pause sign in the middle, see-through over the snake. */
 .frozen {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  inset: 0;
   display: grid;
+  place-items: center;
   pointer-events: none;
 }
 
 .frozen :deep(svg) {
   box-sizing: content-box;
-  padding: var(--space-2);
+  width: 22%;
+  height: auto;
+  padding: 6%;
   border-radius: 50%;
-  background: rgb(0 0 0 / 45%);
-  color: #fff;
+  background: rgb(0 0 0 / 35%);
+  color: rgb(255 255 255 / 90%);
 }
 
 /* The coach points at the fruit: a pulsing ring (a static one with reduced motion). */

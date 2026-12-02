@@ -60,7 +60,7 @@ describe('Snake tutorial', () => {
       if (current.kind === 'explain') {
         state = nextStep(SNAKE_TUTORIAL, state)
         turns = 0
-        if (currentStep(SNAKE_TUTORIAL, state)?.target) run = { ...run, food: tutorialFood(run) }
+        if (currentStep(SNAKE_TUTORIAL, state)?.target && run.food < 0) run = { ...run, food: tutorialFood(run) }
         continue
       }
       const before = state.index
@@ -70,9 +70,9 @@ describe('Snake tutorial', () => {
       if (outcome.died) crashes++
       run = outcome.run
       if (outcome.ate) state = reportEvent(SNAKE_TUTORIAL, state, { kind: 'eat', eaten: run.eaten })
-      // The view places the fruit when a step that points at it begins.
+      // The view places the first fruit when a step that points at it begins.
       if (state.index !== before) turns = 0
-      if (state.index !== before && currentStep(SNAKE_TUTORIAL, state)?.target) run = { ...run, food: tutorialFood(run) }
+      if (state.index !== before && currentStep(SNAKE_TUTORIAL, state)?.target && run.food < 0) run = { ...run, food: tutorialFood(run) }
     }
     expect(crashes).toBe(0)
     expect(state.done).toBe(true)
