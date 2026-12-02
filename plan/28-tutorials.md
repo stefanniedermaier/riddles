@@ -1,6 +1,7 @@
 # 28 – Tutorials
 
-**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake);
+**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake),
+phase 2 done (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker);
 pilot feedback folded in (*§11*) – it applies to every script of phases 2–4.
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
