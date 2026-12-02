@@ -97,4 +97,18 @@ export const en = {
         '{pivot} is {a} or {b}. Either way, a {c} ends up in {pincer1} or {pincer2} – so {c} can be removed from every cell that sees both.',
     },
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    rules: 'Fill the grid with the numbers 1 to 6: every row, every column and every box – like the highlighted one – holds each number exactly once.',
+    row: 'Only one number is missing in the highlighted row. Tap its empty cell, then that number on the pad below.',
+    box: 'The highlighted box is missing just one number as well. Fill it in – here the row alone would not tell you.',
+    missing: 'Fill the empty cell of the highlighted area with the number that is still missing there.',
+    notes: 'This cell could still be a 1 or a 5. When you are not sure yet, take notes: switch on Notes (the pencil), then tap 1 and 5.',
+    notesNudge: 'Switch on Notes first, then tap 1 and 5 for the highlighted cell.',
+    column: 'Switch Notes off again. The highlighted column now misses only one number – fill it in.',
+    notesOff: 'Notes must be off to fill in a number. Then tap the empty cell of the highlighted column and its missing number.',
+    finish: 'Now fill in the last empty cells. Each one holds the only number its row, column or box is still missing.',
+    wrong: 'That number does not fit there. Look at what its row, column and box are still missing.',
+    help: 'In a real game, Check shows wrong entries, and Hint explains the next logical step whenever you are stuck.',
+  },
 }

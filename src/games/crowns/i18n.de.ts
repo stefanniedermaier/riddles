@@ -65,4 +65,17 @@ export const de: Messages<typeof en> = {
     solved: 'Das Rätsel ist bereits gelöst.',
     stuck: 'Gerade ist kein Hinweis verfügbar.',
   },
+  tutorial: {
+    rules: 'Setze in jede Zeile, jede Spalte und jede farbige Region genau einen Stern – fünf Sterne auf diesem 5×5-Spielfeld.',
+    oneCell: 'Die hervorgehobene Region hat nur ein Feld, also gehört ihr Stern dorthin. Tippe zweimal darauf: einmal für ✕, zweimal für einen Stern.',
+    tapTwice: 'Tippe auf das hervorgehobene Feld – zweimal für einen Stern.',
+    lines: 'Dieser Stern ist der einzige seiner Zeile und seiner Spalte. Markiere die anderen Felder dort mit ✕ – tippe jedes einmal an oder zieh mit dem Finger darüber.',
+    markHighlighted: 'Setze in die hervorgehobenen Felder ein ✕ – je ein Tipp.',
+    touch: 'Sterne berühren sich nie – auch nicht diagonal. Markiere das Feld, das den Stern an der Ecke berührt.',
+    lastCell: 'Jetzt hat die hervorgehobene Region nur noch ein freies Feld. Dort muss ihr Stern hin.',
+    lastCellNudge: 'Tippe zweimal auf das freie Feld der hervorgehobenen Region, um den Stern zu setzen.',
+    finish: 'Setze die letzten drei Sterne. Such nach einer Zeile, Spalte oder Region mit nur noch einem freien Feld.',
+    wrongStar: 'Auf dieses Feld passt kein Stern. Such nach einer Zeile, Spalte oder Region mit nur noch einem freien Feld.',
+    help: 'Im echten Spiel zeigt „Kontrollieren“ falsche Sterne und Markierungen, und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
+  },
 }

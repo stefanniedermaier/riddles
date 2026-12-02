@@ -62,4 +62,18 @@ export const en = {
     solved: 'The puzzle is already solved.',
     stuck: 'No hint available right now.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    rules: 'Place one star in every row, every column and every coloured region – five stars on this 5×5 board.',
+    oneCell: 'The highlighted region has only one cell, so its star must go there. Tap the cell twice: once for ✕, twice for a star.',
+    tapTwice: 'Tap the highlighted cell – twice for a star.',
+    lines: 'That star is the only one of its row and its column. Mark the other cells there with ✕ – tap each once, or drag across them.',
+    markHighlighted: 'Mark the highlighted cells with ✕ – one tap each.',
+    touch: 'Stars never touch – not even diagonally. Mark the cell that touches the star at its corner.',
+    lastCell: 'Now the highlighted region has just one free cell left. Its star must go there.',
+    lastCellNudge: 'Tap the free cell of the highlighted region twice for a star.',
+    finish: 'Place the last three stars. Look for a row, column or region with only one free cell left.',
+    wrongStar: 'That cell can’t hold a star. Look for a row, column or region with only one free cell left.',
+    help: 'In a real game, Check shows wrong stars and marks, and Hint explains the next logical step whenever you are stuck.',
+  },
 }

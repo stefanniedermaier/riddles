@@ -15,6 +15,8 @@ const props = defineProps<{
   focusCells?: readonly number[]
   targetCell?: number | null
   wrongCells?: readonly number[]
+  /** Cells the tutorial points at: one outline around them in the shared mark colour. */
+  markCells?: readonly number[]
 }>()
 
 const emit = defineEmits<{ select: [cell: number] }>()
@@ -48,6 +50,25 @@ const selectedDigit = computed(() =>
 
 const focusSet = computed(() => new Set(props.focusCells ?? []))
 const wrongSet = computed(() => new Set(props.wrongCells ?? []))
+const markSet = computed(() => new Set(props.markCells ?? []))
+
+/** A marked cell draws the sides of the mark that face unmarked cells or the board's edge. */
+function markStyle(cell: number): Record<string, string> | undefined {
+  if (!markSet.value.has(cell)) return undefined
+  const n = geo.value.size
+  const row = rowOf(cell)
+  const col = colOf(cell)
+  const side = (inside: boolean, other: number) => (inside && markSet.value.has(other) ? '0' : 'var(--mark-width)')
+  // In a corner of the board the mark follows its rounded corner (radius minus border).
+  const corner = (rowEdge: number, colEdge: number) => (row === rowEdge && col === colEdge ? '6px' : '0')
+  return {
+    '--mark-radius': `${corner(0, 0)} ${corner(0, n - 1)} ${corner(n - 1, n - 1)} ${corner(n - 1, 0)}`,
+    '--mark-top': side(row > 0, cell - n),
+    '--mark-right': side(col < n - 1, cell + 1),
+    '--mark-bottom': side(row < n - 1, cell + n),
+    '--mark-left': side(col > 0, cell - 1),
+  }
+}
 
 function isPeer(cell: number): boolean {
   const s = props.selected
@@ -69,6 +90,7 @@ function cellClasses(cell: number) {
     'cell--focus': focusSet.value.has(cell),
     'cell--target': props.targetCell === cell,
     'cell--wrong': wrongSet.value.has(cell),
+    'cell--mark': markSet.value.has(cell),
     'cell--box-right': col < size - 1 && (col + 1) % boxCols === 0,
     'cell--box-bottom': row < size - 1 && (row + 1) % boxRows === 0,
     'cell--last-col': col === size - 1,
@@ -112,6 +134,7 @@ function noteHighlighted(cell: number, digit: number): boolean {
       type="button"
       class="cell"
       :class="cellClasses(cell)"
+      :style="markStyle(cell)"
       :data-cell="cell"
       :tabindex="rovingTabindex(cell, selected ?? -1)"
       :aria-label="cellLabel(cell)"
@@ -136,6 +159,8 @@ function noteHighlighted(cell: number, digit: number): boolean {
 
 <style scoped>
 .board {
+  --mark-width: 3px;
+
   /* Cell font sizes scale with the board width (cqi units). */
   container-type: inline-size;
   display: grid;
@@ -214,6 +239,20 @@ function noteHighlighted(cell: number, digit: number): boolean {
 .cell--wrong {
   background: var(--color-error-soft);
   box-shadow: inset 0 0 0 2px var(--color-error);
+}
+
+/* A tutorial mark (plan 28 §11.1): the shared mark colour, steady, drawn inside the cells so the
+   board's edge never cuts it off; a faint tint of the same colour fills the marked area. */
+.cell--mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-style: solid;
+  border-color: var(--color-mark);
+  border-width: var(--mark-top) var(--mark-right) var(--mark-bottom) var(--mark-left);
+  border-radius: var(--mark-radius);
+  background: color-mix(in srgb, var(--color-mark) 10%, transparent);
+  pointer-events: none;
 }
 
 .cell--selected {
