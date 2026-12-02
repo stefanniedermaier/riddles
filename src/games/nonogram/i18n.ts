@@ -58,4 +58,17 @@ export const en = {
     highlightLines: 'Highlight row and column',
     highlightLinesDesc: 'Tints the row and column of the cell you touch.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    clues: 'The numbers beside each row and above each column are the lengths of the filled blocks in that line, in order. Between two blocks there is at least one empty cell.',
+    fullRow: 'The first row says 5: all five cells are filled. Fill them – tap them one by one or drag along the row.',
+    fullRowNudge: 'Fill the cells of the marked row.',
+    overlap: 'The second row says 4 – a block of four in five cells. Whether it starts in the first or the second cell, the three marked cells in the middle are always filled. Fill them.',
+    overlapNudge: 'Only the three marked cells are sure yet – fill just those.',
+    cross: 'The first column says 1, and its top cell is already filled. So the rest of it stays empty: choose Cross below the board and cross out the marked cells.',
+    crossNudge: 'Choose Cross below the board, then cross out the marked cells.',
+    finish: 'Now finish the picture. Choose Fill again and use the clues; a clue fades once its line is complete.',
+    finishNudge: 'That does not fit the clues – look at the row and the column of that cell again.',
+    tools: 'In a real game, Check shows wrong marks, Hint explains the next step, and Undo takes back a move.',
+  },
 }

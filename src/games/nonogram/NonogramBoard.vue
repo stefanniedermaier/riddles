@@ -24,6 +24,12 @@ const props = defineProps<{
   /** Hint highlight: a line and the cells it concerns. */
   hintLine?: LineRef | null
   hintCells?: ReadonlySet<number> | null
+  /**
+   * Tutorial (plan 28): the cells a step is about – one outline around them in the mark
+   * colour (their bounding box: a line or a part of it) – and the line whose clue is marked.
+   */
+  markCells?: readonly number[] | null
+  markLine?: LineRef | null
   /** Row/column tint around this cell. */
   focusCell?: number | null
   disabled?: boolean
@@ -116,6 +122,25 @@ function cellClasses(cell: number): Record<string, boolean> {
   }
 }
 
+const markRow = computed(() => (props.markLine?.kind === 'row' ? props.markLine.index : -1))
+const markCol = computed(() => (props.markLine?.kind === 'col' ? props.markLine.index : -1))
+
+/** The tutorial's outline: the bounding box of `markCells`, in % of the grid (inside the cells, never clipped). */
+const markBox = computed(() => {
+  const cells = props.markCells
+  if (!cells?.length) return null
+  const rows = cells.map((cell) => Math.floor(cell / props.width))
+  const cols = cells.map((cell) => cell % props.width)
+  const top = Math.min(...rows)
+  const left = Math.min(...cols)
+  return {
+    top: `${(top / props.height) * 100}%`,
+    left: `${(left / props.width) * 100}%`,
+    height: `${((Math.max(...rows) - top + 1) / props.height) * 100}%`,
+    width: `${((Math.max(...cols) - left + 1) / props.width) * 100}%`,
+  }
+})
+
 const hintRow = computed(() => (props.hintLine?.kind === 'row' ? props.hintLine.index : -1))
 const hintCol = computed(() => (props.hintLine?.kind === 'col' ? props.hintLine.index : -1))
 
@@ -203,6 +228,7 @@ function cellLabel(cell: number): string {
             'clue--done': colsDone[c],
             'clue--focus': c === focusCol,
             'clue--hint': c === hintCol,
+            'clue--mark': c === markCol,
           }"
         >
           <span v-for="(n, i) in clue.length ? clue : [0]" :key="i">{{ n }}</span>
@@ -218,6 +244,7 @@ function cellLabel(cell: number): string {
             'clue--done': rowsDone[r],
             'clue--focus': r === focusRow,
             'clue--hint': r === hintRow,
+            'clue--mark': r === markRow,
           }"
         >
           <span v-for="(n, i) in clue.length ? clue : [0]" :key="i">{{ n }}</span>
@@ -262,6 +289,7 @@ function cellLabel(cell: number): string {
             </svg>
           </div>
         </div>
+        <div v-if="markBox" class="mark" :style="markBox" aria-hidden="true" />
       </div>
     </div>
   </div>
@@ -342,6 +370,7 @@ function cellLabel(cell: number): string {
 }
 
 .board {
+  position: relative;
   display: grid;
   /* Equal tracks whatever a cell contains. */
   grid-template-columns: repeat(var(--w), minmax(0, 1fr));
@@ -426,6 +455,27 @@ function cellLabel(cell: number): string {
 
 .cell--hint {
   box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/*
+ * The tutorial's marks: the shared mark colour, steady (plan 28 §11.1). The outline lies inside
+ * the cells, with a ring of the surface colour inside it, so it stands out on filled cells too.
+ */
+.mark {
+  position: absolute;
+  z-index: 2;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 3px var(--color-mark),
+    inset 0 0 0 5px var(--color-surface);
+  pointer-events: none;
+}
+
+.clue--mark {
+  outline: 3px solid var(--color-mark);
+  outline-offset: -3px;
+  color: var(--color-text);
+  opacity: 1;
 }
 
 /*

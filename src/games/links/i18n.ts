@@ -39,4 +39,14 @@ export const en = {
     showLabels: 'Letters on dots',
     showLabelsDesc: 'Shows a letter on each dot to tell colours apart without relying on colour.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    goal: 'Connect each pair of dots of the same colour with a line. The puzzle is solved when every pair is linked and every cell of the board is filled.',
+    short: 'Draw the first link: drag from one red dot along the marked cells to the other. You can also tap the dot, then the cells, one after another.',
+    corner: 'Lines can turn corners. Draw the blue link along the marked cells, around the corner.',
+    followMarks: 'Draw the colour of this step, along the marked cells.',
+    noCross: 'Lines never cross or branch. Drawing through a line cuts it off; dragging a line back shortens it.',
+    fill: 'Now link the two green dots – the line has to run through every cell that is still empty. Plan the way first; you can start from either dot.',
+    tools: 'Stuck in a real game? Hint draws one line correctly, Undo takes back your last stroke.',
+  },
 }
