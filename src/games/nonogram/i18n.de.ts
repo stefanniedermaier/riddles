@@ -60,4 +60,16 @@ export const de: Messages<typeof en> = {
     highlightLines: 'Zeile und Spalte hervorheben',
     highlightLinesDesc: 'Tönt Zeile und Spalte des berührten Feldes ein.',
   },
+  tutorial: {
+    clues: 'Die Zahlen neben jeder Zeile und über jeder Spalte geben die Längen der gefüllten Blöcke in dieser Linie an, in ihrer Reihenfolge. Zwischen zwei Blöcken liegt mindestens ein leeres Feld.',
+    fullRow: 'In der ersten Zeile steht 5: Alle fünf Felder sind gefüllt. Fülle sie – tippe sie einzeln an oder ziehe über die Zeile.',
+    fullRowNudge: 'Fülle die Felder der markierten Zeile.',
+    overlap: 'In der zweiten Zeile steht 4 – ein Viererblock in fünf Feldern. Ob er im ersten oder im zweiten Feld beginnt: Die drei markierten Felder in der Mitte sind immer gefüllt. Fülle sie.',
+    overlapNudge: 'Sicher sind bisher nur die drei markierten Felder – fülle nur diese.',
+    cross: 'Über der ersten Spalte steht 1, und ihr oberstes Feld ist schon gefüllt. Der Rest bleibt also leer: Wähle unter dem Spielfeld „Kreuz“ und setze ein Kreuz in die markierten Felder.',
+    crossNudge: 'Wähle unter dem Spielfeld „Kreuz“ und setze dann ein Kreuz in die markierten Felder.',
+    finish: 'Jetzt vervollständige das Bild. Wähle wieder „Füllen“ und folge den Zahlen; ist eine Linie fertig, wird ihre Zahl blass.',
+    finishNudge: 'Das passt nicht zu den Zahlen – schau dir Zeile und Spalte dieses Feldes noch einmal an.',
+    tools: 'Im echten Spiel zeigt „Kontrollieren“ falsche Markierungen (oder du lässt sie in den Einstellungen sofort anzeigen), „Hinweis“ erklärt den nächsten Schritt und „Rückgängig“ nimmt einen Zug zurück.',
+  },
 }

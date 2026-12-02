@@ -28,7 +28,7 @@ import {
   wrongCells,
   type Hint,
 } from './logic/hints'
-import { blockedCells, countCrowns, findConflicts, isSolved } from './logic/rules'
+import { blockedCells, countCrowns, isSolved } from './logic/rules'
 import { CROWN, EMPTY, MARK, type CellState, type CrownsSave } from './logic/types'
 import { crownsPool } from './pool'
 import { crownsSettings } from './settings'
@@ -63,14 +63,12 @@ const { status, game, stopwatch, result, showResult, showRules, saveProgress } =
 const puzzle = computed(() => game.value?.puzzle ?? null)
 const geo = computed(() => (puzzle.value ? createGeometry(puzzle.value.size, puzzle.value.regions) : null))
 
-const conflicts = computed(() =>
-  game.value && geo.value && crownsSettings.value.instantConflicts
-    ? findConflicts(geo.value, game.value.cells)
-    : null,
-)
-/** Cells found by the last "Check" that are still wrong. */
+/** Instant mistakes: every wrong cell is shown at once (and counted when it is made). */
+const instant = computed(() => crownsSettings.value.instantConflicts)
+/** Cells shown as wrong: all of them in instant mode, else those found by the last "Check". */
 const wrong = computed(() => {
   const g = game.value
+  if (g && instant.value) return new Set(wrongCells(g.puzzle, g.cells))
   if (!g?.checked?.length) return null
   const solution = solutionCells(g.puzzle)
   return new Set(g.checked.filter((cell) => isWrongCell(solution, g.cells, cell)))
@@ -92,8 +90,15 @@ const title = computed(() =>
 
 /** Records the change from `before` to the current board as one undo step. */
 function commit(before: readonly CellState[]): void {
-  if (!game.value) return
-  game.value.undo = pushStep(game.value.undo ?? [], diffCells(before, game.value.cells))
+  const g = game.value
+  if (!g) return
+  g.undo = pushStep(g.undo ?? [], diffCells(before, g.cells))
+  if (instant.value) {
+    // A mistake counts when it is made: cells changed in this step that are now wrong.
+    const solution = solutionCells(g.puzzle)
+    const made = g.cells.filter((state, cell) => state !== before[cell] && isWrongCell(solution, g.cells, cell)).length
+    g.mistakes = (g.mistakes ?? 0) + made
+  }
 }
 
 function afterMove(): void {
@@ -247,6 +252,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('crowns.rules.title')"
+    :tutorial="{ name: 'crowns-tutorial' }"
   >
     <CrownsRules />
   </PlayBar>
@@ -265,7 +271,6 @@ session.init()
           :size="game.puzzle.size"
           :regions="game.puzzle.regions"
           :cells="game.cells"
-          :conflicts="conflicts"
           :wrong="wrong"
           :blocked="blocked"
           :highlight="highlight"
@@ -296,6 +301,7 @@ session.init()
           @click="undo"
         />
         <AppButton
+          v-if="!instant"
           class="toolbar__undo"
           icon="inspect"
           :disabled="status !== 'playing'"

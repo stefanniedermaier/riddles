@@ -53,6 +53,50 @@ describe('CardTable', () => {
     wrapper.unmount()
   })
 
+  it('marks every card a hinted move picks up, and the top card of the target', async () => {
+    const wrapper = mountTable()
+    await wrapper.setProps({ hint: ['t0', 't1'], hintMoved: { pile: 't0', n: 2 } })
+    const hinted = (pile: string, index: number) =>
+      wrapper.find(`[data-pile="${pile}"][data-index="${index}"]`).classes().includes('card--hint')
+    expect([hinted('t0', 0), hinted('t0', 1), hinted('t1', 0)]).toEqual([true, true, true])
+    await wrapper.setProps({ hintMoved: { pile: 't0', n: 1 } })
+    expect([hinted('t0', 0), hinted('t0', 1)]).toEqual([false, true])
+    wrapper.unmount()
+  })
+
+  it('drops on the column under the pointer, not on the foundation right above it', async () => {
+    settings.value.locale = 'en'
+    // A foundation (row 0) right above a column with a king (row 1), as in Solitaire; the
+    // queen comes from the column on the left.
+    const stacked: PileView[] = [
+      { id: 'f2', x: 1, y: 0, slots: [30], fan: 'none', label: 'Foundation' },
+      { id: 't0', x: 0, y: 1, slots: [24], fan: 'down', label: 'Column 1' },
+      { id: 't1', x: 1, y: 1, slots: [25], fan: 'down', label: 'Column 2' },
+    ]
+    const wrapper = mount(CardTable, {
+      props: { piles: stacked, deck, columns: 2, canPick: () => true },
+      attachTo: document.body,
+    })
+    const el = wrapper.find('.card-table').element as HTMLElement
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 560, right: 360, bottom: 560, x: 0, y: 0 }) as DOMRect
+    el.setPointerCapture = () => {}
+    const box = (pile: string) => {
+      const style = (wrapper.find(`.card[data-pile="${pile}"]`).element as HTMLElement).style
+      const [x, y] = style.transform.match(/-?[\d.]+/g)!.map(Number)
+      return { x: x!, y: y!, w: parseFloat(style.width), h: parseFloat(style.height) }
+    }
+    const from = box('t0')
+    const king = box('t1')
+    const table = wrapper.find('.card-table')
+    await wrapper.find('[data-pile="t0"]').trigger('pointerdown', { pointerId: 1, clientX: from.x + 10, clientY: from.y + 10, button: 0 })
+    // Let go over the upper part of the king: inside the foundation's catch zone too.
+    const target = { clientX: king.x + king.w / 2, clientY: king.y + king.h * 0.15 }
+    await table.trigger('pointermove', { pointerId: 1, ...target })
+    await table.trigger('pointerup', { pointerId: 1, ...target })
+    expect(wrapper.emitted('drop')).toEqual([['t0', 0, 't1']])
+    wrapper.unmount()
+  })
+
   it('does not drag cards that cannot be picked up', async () => {
     const wrapper = mountTable()
     const table = wrapper.find('.card-table')

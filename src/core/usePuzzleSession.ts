@@ -201,8 +201,10 @@ export function usePuzzleSession<S extends { elapsedMs: number }, V extends stri
     const timeMs = Math.round(stopwatch.elapsedMs.value)
     const { newBestTime } = recordFinish(gameId, statsVariantOf(g), { timeMs })
     const seed = options.seedOf?.(g)
-    const daily = originOf(gameId, seed)?.daily
-    if (daily) recordDaily(gameId, daily, { value: timeMs, kind: 'time', version: options.version ?? 1, seed })
+    const origin = originOf(gameId, seed)
+    if (origin?.daily) {
+      recordDaily(gameId, origin.daily, { value: timeMs, kind: 'time', version: options.version ?? 1, seed, variant: origin.variant })
+    }
     slot().clear()
     result.value = { timeMs, newBest: newBestTime }
     openResultSoon()

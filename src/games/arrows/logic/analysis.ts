@@ -112,3 +112,38 @@ export function solveOrder(puzzle: ArrowsPuzzle, removed: Iterable<number> = [])
   }
   return gone.size === puzzle.arrows.length ? order : null
 }
+
+/**
+ * The cells beside a head, across its direction (left and right of an arrow pointing up or
+ * down, above and below one pointing left or right).
+ */
+export function sideCells(size: number, head: number, dir: Direction): number[] {
+  const row = Math.floor(head / size)
+  const col = head % size
+  const cells: number[] = []
+  if (dir === 0 || dir === 2) {
+    if (col > 0) cells.push(head - 1)
+    if (col < size - 1) cells.push(head + 1)
+  } else {
+    if (row > 0) cells.push(head - size)
+    if (row < size - 1) cells.push(head + size)
+  }
+  return cells
+}
+
+/**
+ * Pairs of arrows whose heads lie side by side and point the same way – a row of parallel
+ * arrows that all leave alike (the generator avoids them).
+ */
+export function parallelNeighbours(puzzle: ArrowsPuzzle): [number, number][] {
+  const headAt = new Map(puzzle.arrows.map((arrow) => [headOf(arrow), arrow]))
+  const pairs: [number, number][] = []
+  for (const arrow of puzzle.arrows) {
+    for (const cell of sideCells(puzzle.size, headOf(arrow), arrow.dir)) {
+      const other = headAt.get(cell)
+      if (other && other.dir === arrow.dir && other.id > arrow.id) pairs.push([arrow.id, other.id])
+    }
+  }
+  return pairs
+}
+

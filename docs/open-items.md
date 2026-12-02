@@ -29,6 +29,8 @@ Items can move to GitHub issues later; until then this file is the list.
 | Mines: move the hint code out of `MinesPlay.vue`. | | Plan 20, 6.3 |
 | Background motifs per game instead of all in `GameBackdrop.vue`. | Pure CSS, ≈ 140 lines – low priority. | Plan 20, 6.5 |
 | ESLint rule for the import order. | Needs a new dev dependency (`eslint-plugin-import-x` or `perfectionist`) and makes lint slower – decide first. | Plan 20, 5.2 |
+| Tutorials: a test per family (puzzle, cards, arcade) that plays a whole tutorial view and checks that the save slot, the statistics and the daily results are unchanged. | Today the engine and every script have unit tests (with a replay), the views none. | Plan 28, §8 |
+| Tutorials: e2e runs for the card and arcade families (keyboard only). | `e2e/tutorial.spec.ts` covers the offer, the coach (axe) and Arrows' first steps. | Plan 28, §8 |
 | Load the texts per game instead of all in the start chunk. | Done in part: only the active language is loaded since then. A split per game only if the start budget gets tight. | Plan 20, 4.10 |
 
 ## Features and ideas

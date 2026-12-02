@@ -64,4 +64,13 @@ export const en = {
     vibration: 'Vibration',
     vibrationDesc: 'A short buzz when the ball hits a wall, falls into a hole or reaches the goal (not on every device).',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    tilt: 'Tilt your phone and the ball rolls downhill. Without tilting, drag on the board – the ball rolls the way you drag – or hold the arrow keys.',
+    flag: 'Roll the ball to the flag: right, down, then left. It starts with your first tap or key.',
+    holes: 'Careful – a hole waits straight ahead where the way turns down. If the ball falls in, it comes back at the last flag it reached (now green). In a real game the clock runs on.',
+    goal: 'Now roll on to the goal – the golden cup with the star. Take the turn gently.',
+    fell: 'Into the hole – back at the flag. Try again, a little slower.',
+    sizes: 'Easy mazes have no holes. From Medium on there are holes and flags, on Hard and Expert some holes lie right beside the way. Your time counts – the controls can be chosen in the settings.',
+  },
 }

@@ -27,8 +27,8 @@ interface GridPointerTarget {
 /**
  * Cell under the pointer. Uses the browser's hit testing (the element rendered at that point
  * with a `data-cell` attribute), so it is always consistent with what the user sees. Falls
- * back to the geometry of the board's content box (without its border) where hit testing is
- * unavailable. -1 outside the board.
+ * back to the geometry of the board's content box (without border and padding) where hit
+ * testing is unavailable or hits no cell. -1 outside the cells.
  */
 export function cellFromPoint(
   board: HTMLElement | null,
@@ -43,10 +43,13 @@ export function cellFromPoint(
   if (cellEl && board.contains(cellEl)) return Number(cellEl.dataset.cell)
 
   const rect = board.getBoundingClientRect()
-  const width = board.clientWidth || rect.width
-  const height = board.clientHeight || rect.height
-  const x = point.clientX - rect.left - board.clientLeft
-  const y = point.clientY - rect.top - board.clientTop
+  // The content box: without border and padding (a tap on a board's margin hits no cell).
+  const style = getComputedStyle(board)
+  const pad = (side: 'Left' | 'Right' | 'Top' | 'Bottom') => parseFloat(style[`padding${side}`]) || 0
+  const width = (board.clientWidth || rect.width) - pad('Left') - pad('Right')
+  const height = (board.clientHeight || rect.height) - pad('Top') - pad('Bottom')
+  const x = point.clientX - rect.left - board.clientLeft - pad('Left')
+  const y = point.clientY - rect.top - board.clientTop - pad('Top')
   if (x < 0 || y < 0 || x >= width || y >= height) return -1
   return Math.floor((y / height) * rows) * columns + Math.floor((x / width) * columns)
 }

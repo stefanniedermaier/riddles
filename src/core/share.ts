@@ -139,10 +139,10 @@ export function dailyShare(game: GameDescriptor, date: string): ResultShare | un
   if (!seeded || !done) return undefined
   return {
     game: game.id,
-    variant: seeded.daily,
+    variant: done.variant ?? seeded.daily,
     result: done.kind === 'time' ? formatDuration(done.value) : formatNumber(done.value),
     kind: done.kind,
-    seed: done.seed ?? dailySeed(game.id, seeded.daily, date),
+    seed: done.seed ?? dailySeed(game.id, done.variant ?? seeded.daily, date),
     version: done.version,
     daily: date,
     // The daily grotto is flown at the normal speed.

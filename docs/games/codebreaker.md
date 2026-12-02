@@ -57,6 +57,30 @@ home screen** (*Settings → Game settings → Code Breaker*, or the settings bu
 menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen.
 Details: [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A fixed code on
+the Easy board (4 pegs, 6 colours, no colour twice). The guesses are the player's own.
+
+1. E – a secret code of four pegs is hidden at the top.
+2. A – make any first guess (taps or the keys 1–6, then *Guess*).
+3. E – the dots of that guess: filled = right colour and place, ring = right colour, wrong
+   place.
+4. E – the counter of codes that still fit (a setting in real games).
+5. A – guess a code that fits the dots so far (*Hint* fills one in); a code that does not fit
+   is refused.
+6. A – keep guessing fitting codes until four filled dots appear.
+7. E – ten guesses in a real game; from Medium on colours can repeat.
+
+After a few guesses the code is revealed, so the tutorial always ends; a guess that hits the
+code early jumps to the last step.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `CodeBreakerTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key                       | Content                                                     |

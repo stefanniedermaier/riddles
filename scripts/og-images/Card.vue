@@ -15,8 +15,8 @@ const id = computed(() => props.game as GameId)
 const accent = computed(() => (isApp.value ? 'var(--color-accent)' : `var(--game-${props.game})`))
 /** The app logo from public/ (served below the base path). */
 const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
-/** The app card shows a grid of game logos. */
-const gridGames = games.slice(0, 9).map((game) => game.id)
+/** The app card shows a grid of game logos: a row each of puzzles, card games and arcade. */
+const gridGames: GameId[] = ['sudoku', 'nonogram', 'crowns', 'solitaire', 'freecell', 'tripeaks', 'snake', 'caveflyer', 'tiltmaze']
 </script>
 
 <template>
@@ -32,7 +32,8 @@ const gridGames = games.slice(0, 9).map((game) => game.id)
     </div>
     <div class="card__text">
       <p class="card__brand"><img :src="logoUrl" alt="" class="card__app-logo" /> Riddles</p>
-      <h1 class="card__name">{{ isApp ? t('seo.cardTitle') : gameName(id) }}</h1>
+      <h1 class="card__name">{{ isApp ? t('seo.cardTitle', { n: games.length }) : gameName(id) }}</h1>
+      <p v-if="isApp" class="card__kinds">{{ t('seo.cardKinds') }}</p>
       <p class="card__claim">{{ t('seo.cardClaim') }}</p>
     </div>
   </div>

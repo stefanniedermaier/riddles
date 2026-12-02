@@ -20,6 +20,8 @@ const props = defineProps<{
   placed?: ReadonlySet<number> | null
   /** Keyboard cursor. */
   cursor?: number | null
+  /** Cells to mark (tutorial, plan 28): a steady outline in the shared mark colour. */
+  marks?: readonly number[]
 }>()
 
 const emit = defineEmits<{
@@ -80,6 +82,7 @@ const pos = (cell: number) => ({
         class="bk-block slot__block slot__block--ghost"
         :style="{ '--block': blockColor(ghost!.color) }"
       />
+      <span v-if="marks?.includes(cell)" class="slot__mark" aria-hidden="true" />
     </div>
 
     <div :key="clearKey" class="clearing" aria-hidden="true">
@@ -143,6 +146,16 @@ const pos = (cell: number) => ({
   border: 2px dashed var(--color-text);
   border-radius: 20%;
   content: '';
+}
+
+/* A tutorial mark: steady, in the shared mark colour, over an empty cell or a ghost. */
+.slot__mark {
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border: 3px solid var(--color-mark);
+  border-radius: 20%;
+  pointer-events: none;
 }
 
 .slot__block {

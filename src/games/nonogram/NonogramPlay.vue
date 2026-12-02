@@ -297,6 +297,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('nonogram.rules.title')"
+    :tutorial="{ name: 'nonogram-tutorial' }"
   >
     <NonogramRules />
   </PlayBar>

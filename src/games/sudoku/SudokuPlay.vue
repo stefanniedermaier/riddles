@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
@@ -26,6 +27,7 @@ import SudokuRules from './SudokuRules.vue'
 import type { PlayRouteProps } from '../routes'
 
 const props = defineProps<PlayRouteProps & { requestedMode?: string }>()
+const router = useRouter()
 
 /** Mode requested by the route (`?mode=mini`, the `requestedMode` prop); classic otherwise. */
 const routeMode = computed<SudokuMode>(() => (isMode(props.requestedMode) ? props.requestedMode : 'classic'))
@@ -222,7 +224,13 @@ const resultRows = computed(() =>
               <AppIcon name="eraser" :size="22" />
               <span>{{ t('sudoku.play.erase') }}</span>
             </button>
-            <button type="button" class="tool" :title="t('common.check')" @click="check">
+            <button
+              v-if="!sudokuSettings.instantMistakes"
+              type="button"
+              class="tool"
+              :title="t('common.check')"
+              @click="check"
+            >
               <AppIcon name="inspect" :size="22" />
               <span>{{ t('common.checkShort') }}</span>
             </button>
@@ -297,6 +305,9 @@ const resultRows = computed(() =>
   </ResultDialog>
   <AppDialog :open="showRules" :title="t('sudoku.rules.title')" @close="showRules = false">
     <SudokuRules :mode="mode" />
+    <template #actions>
+      <AppButton icon="play" block @click="router.push({ name: 'sudoku-tutorial' })">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 </template>
 

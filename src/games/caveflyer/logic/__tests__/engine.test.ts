@@ -140,14 +140,12 @@ describe('parseRun', () => {
   })
 })
 
+// One case per speed and seed, so no single case comes close to its time limit under coverage.
 describe('fairness', () => {
-  it('the bot flies 2 km at every speed without crashing', () => {
-    for (const speed of SPEEDS) {
-      for (const seed of [1, 2, 3]) {
-        const flight = flyTo(newRun(seed, speed), 2000)
-        expect(flight.run.over, `${speed}, seed ${seed}, crashed at ${Math.round(flight.run.x)} m`).toBe(false)
-        expect(flight.run.drops).toBeGreaterThan(0)
-      }
-    }
-  }, 120_000)
+  const flights = SPEEDS.flatMap((speed) => [1, 2, 3].map((seed) => ({ speed, seed })))
+  it.each(flights)('the bot flies 2 km at $speed speed (seed $seed) without crashing', ({ speed, seed }) => {
+    const flight = flyTo(newRun(seed, speed), 2000)
+    expect(flight.run.over, `${speed}, seed ${seed}, crashed at ${Math.round(flight.run.x)} m`).toBe(false)
+    expect(flight.run.drops).toBeGreaterThan(0)
+  }, 60_000)
 })

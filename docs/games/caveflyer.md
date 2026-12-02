@@ -21,9 +21,11 @@ next to it in `caveflyer:records:v1` and shown in the lobby):
 | Dark flight | `dark`    | darkness outside the firefly's light; a glow drop widens it for 4 s   |
 
 The dark flight uses the same grotto and rules; only the drawing differs (and the light
-boost, `glow` in the run). The light sits a little ahead of the firefly (its lantern shines
-forward); outside it the walls keep a faint rim and the hazards a faint outline, and light
-sources – glow drops, crystals, glowing mushrooms, bulbs, spider eyes – shine through.
+boost, `glow` in the run). The light comes from the firefly's lantern (its abdomen) and
+spreads all round in the lantern's oval, turning with the firefly; outside it the cave is close
+to black – the walls keep a faint rim and the hazards a faint outline, and light sources – glow
+drops, crystals, glowing mushrooms, bulbs, spider eyes – shine through. The moon of the night
+forest always stays in the background.
 
 | Speed  | Scrolling (start → fastest) | Gap                        |
 | ------ | --------------------------- | -------------------------- |
@@ -54,7 +56,7 @@ A second finger never counts as input: it pauses the flight.
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
 | Ember depths (`lava`) | 6 % narrower, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
-| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **trees**, **branches** and **owls** at the top | gusts | moonlit, stars, tree layers, canopy |
+| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) from the ground, **branches** and **owls** (flying in from the right) at the top | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
   speed), then straight into a random biome; after it a seeded shuffle bag – every biome once
@@ -75,7 +77,8 @@ A second finger never counts as input: it pauses the flight.
   of their jump they leave the passage below the ceiling.
 - **The open sky** of the forest is a soft limit: the firefly is stopped there, it does not
   crash. Branches and owls reach in from the canopy at least every other slot (never more than
-  two slots – 12 m – free), and trees stay low enough that a middle lane is always free.
+  two slots – 12 m – free), and bushes and mushrooms stay low enough that a middle lane is
+  always free.
 - **Worlds:** a run stores its `world` – `2` with biomes; flights saved before biomes existed
   have none and are continued as `1`, the grotto-only cave (a test pins it to the cave of
   before). Webs and spiders come up sooner in world 2 (150 m, 210 m), since the grotto is
@@ -84,7 +87,9 @@ A second finger never counts as input: it pauses the flight.
   where the friend crashed; the grotto is flown at that speed (the speed setting stays), the
   friend's score is a *To beat* panel in the HUD and a dashed line with a flag marks the crash.
   *Fly again* flies the same grotto again. The daily grotto is *Endless* at the normal speed;
-  its best flight of the day counts.
+  its best flight of the day counts. Generator version 2 (`seeded.version`): the night forest's
+  obstacles changed – bushes and mushrooms on a stalk from the ground, owls that fly in from the
+  right – so links of version 1 offer a new grotto.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 
@@ -184,6 +189,31 @@ across and centres the 10-unit cave band with rock above and below.
 
 Crash: a burst of sparks and a short shake, no flashing. Reduced motion: no shake, no wing
 beat, no pulse, blinking, bobbing, swaying or drifting, no trail.
+
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A short practice
+course: a calm stretch of the grotto picked from a reserved seed (a straight part, an arc of
+glow drops, a rock and a root) – the generator is not changed, a test checks that the course
+still looks like this. Flown at 0.6 of the calm speed.
+
+1. E – the firefly flies on by itself: hold to rise, let go to sink.
+2. ▶ – rise and sink three times (the flight starts with the first press).
+3. ▶ – collect three glow drops.
+4. ▶ – fly through the gaps beside a rock and a root.
+5. E – walls and obstacles end a real flight; it gets narrower and faster.
+6. E – the biomes and the dark flight.
+
+A crash, or flying past the drops or the end of the stretch without finishing the step, goes
+back to the last success inside the step; presses and drops already done still count. The
+canvas draws the mark (`coach` area).
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge), ▶ =
+waits for the game (the game is frozen and shows a pause sign in between).
+
+Files: `logic/tutorial.ts` (position and script), `FlyerTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
 
 ## Files
 

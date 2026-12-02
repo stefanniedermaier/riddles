@@ -8,8 +8,8 @@ Plan: [27 – Tilt Maze](../../plan/27-tilt-maze.md).
 
 ## Rules and sizes
 
-- The ball starts in a corner (engraved ring); the goal is the hole with the glowing ring in
-  the cell farthest from the start along the maze.
+- The ball starts in a corner (engraved ring); the goal is a golden cup with a star and a
+  glowing ring in the cell farthest from the start along the maze.
 - From Medium on there are **holes**. A ball whose centre comes over a hole falls in and
   comes back at the **last flag** it passed (or the start) after 0.7 s. The clock runs on.
 - The clock starts with the first tilt; statistics kind `time` (best time per size).
@@ -19,20 +19,21 @@ Plan: [27 – Tilt Maze](../../plan/27-tilt-maze.md).
 | Easy   | 5 × 8                  | –                                          | –     | 0.30        |
 | Medium | 7 × 11                 | 5, off the way                             | 1     | 0.30        |
 | Hard   | 9 × 14                 | 10, 2 of them on the way, + up to 8 traps  | 2     | 0.28        |
-| Expert | 11 × 17                | 16, 4 of them on the way, + up to 14 traps | 3     | 0.27        |
+| Expert | 12 × 19                | 28, 7 of them on the way, + up to 19 traps | 3     | 0.29        |
 
 **Traps** (Hard, Expert) are holes right beside the way with no wall between – mostly straight
 ahead where the way turns, so a ball that comes too fast or bounces off the wall it expects
-falls in. About a quarter of the way's turns have one.
+falls in. About a quarter of the way's turns have one. On Expert the holes also pull harder
+(a steeper slope into them, `pull` 1.6).
 
 ## Generator (`logic/maze.ts`)
 
 Seeded (`core/rng.ts`) and deterministic – shared links and the daily maze (Medium) are the
-same maze everywhere (`seeded.version` 2, golden test; version 2 added the traps, Easy and
-Medium are the mazes of version 1).
+same maze everywhere (`seeded.version` 3, golden test; version 2 added the traps, version 3
+the larger Expert – Easy and Medium are the mazes of version 1, Hard those of version 2).
 
 1. Recursive backtracker → a perfect maze.
-2. Medium 4 %, Hard 8 %, Expert 10 % of the inner walls removed → loops.
+2. Medium 4 %, Hard 8 %, Expert 12 % of the inner walls removed → loops.
 3. Start in a random corner, the goal in the cell with the greatest maze distance (BFS).
 4. Holes in dead ends off the way first, then other cells off the way, then (Hard, Expert)
    cells on the way – each only if a way around remains. Holes never touch start, goal or
@@ -104,6 +105,28 @@ with a lit edge and a shadow, holes as dips with a lit lower rim, the goal with 
 golden ring, red flags that turn green, a steel ball with a fixed highlight and a shadow. The
 box is drawn once per maze, size and theme into a cached canvas. Dark theme: dark wood with
 light walls. Reduced motion: no pulse and no rings at the goal.
+
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 4 ×
+5 maze with one flag and one hole straight ahead where the way turns down; the ball rolls at
+0.7 of its speed.
+
+1. E – tilt the phone, or drag on the board, or hold the arrow keys.
+2. ▶ – roll to the flag (right, down, left).
+3. E – the hole: a fall puts the ball back at the last flag (now green).
+4. ▶ – roll on to the goal, the golden cup.
+5. E – the sizes: holes from Medium on, traps on Hard and Expert.
+
+A fall works as in the real game – back to the flag, nothing lost. The canvas draws the marked
+cells (`coach`).
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge), ▶ =
+waits for the game (the game is frozen and shows a pause sign in between).
+
+Files: `logic/tutorial.ts` (position and script), `MazeTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
 
 ## Storage
 

@@ -71,18 +71,34 @@ interface DrawnArrow {
   leaveKey: number | undefined
 }
 
+/**
+ * Arrow geometry (in cells, from a cell's centre). Tip and tail end the same distance from
+ * their cell's edge (`REACH`), so all arrows keep the same margin to the board's edge and to
+ * each other; the head is a little wider than the shaft.
+ */
+const REACH = 0.34
+const SHAFT = 0.15
+const HEAD_BACK = 0.1
+const HEAD_HALF = 0.27
+
 const drawn = computed<DrawnArrow[]>(() =>
   shown.value.map((arrow) => {
     const d = unit(arrow.dir)
     const c = center(headOf(arrow))
     const body = arrow.cells.map(center)
-    if (body.length === 1) body.unshift({ x: c.x - d.x * 0.32, y: c.y - d.y * 0.32 })
+    // The tail: from the first cell's centre away from the second one (or against the
+    // direction for a one-cell arrow), so that its round cap ends at REACH.
+    const second = body[1]
+    const back = second ? { x: body[0]!.x - second.x, y: body[0]!.y - second.y } : { x: -d.x, y: -d.y }
+    const tail = { x: body[0]!.x + back.x * (REACH - SHAFT), y: body[0]!.y + back.y * (REACH - SHAFT) }
+    if (body.length === 1) body.unshift(tail)
+    else body[0] = tail
     // End the shaft inside the arrowhead so the round cap does not poke out.
     body[body.length - 1] = { x: c.x + d.x * 0.05, y: c.y + d.y * 0.05 }
     const p = { x: -d.y, y: d.x }
-    const tip = { x: c.x + d.x * 0.4, y: c.y + d.y * 0.4 }
-    const b1 = { x: c.x - d.x * 0.08 + p.x * 0.3, y: c.y - d.y * 0.08 + p.y * 0.3 }
-    const b2 = { x: c.x - d.x * 0.08 - p.x * 0.3, y: c.y - d.y * 0.08 - p.y * 0.3 }
+    const tip = { x: c.x + d.x * REACH, y: c.y + d.y * REACH }
+    const b1 = { x: c.x - d.x * HEAD_BACK + p.x * HEAD_HALF, y: c.y - d.y * HEAD_BACK + p.y * HEAD_HALF }
+    const b2 = { x: c.x - d.x * HEAD_BACK - p.x * HEAD_HALF, y: c.y - d.y * HEAD_BACK - p.y * HEAD_HALF }
     let length = 0
     for (let i = 1; i < body.length; i++) {
       length += Math.hypot(body[i]!.x - body[i - 1]!.x, body[i]!.y - body[i - 1]!.y)
@@ -229,11 +245,13 @@ function onKeydown(event: KeyboardEvent): void {
         :style="arrowStyle(arrow)"
         :data-arrow="arrow.id"
       >
-        <polyline
-          v-if="highlight === arrow.id && arrow.leaveKey === undefined"
-          class="arrow__glow"
-          :points="arrow.points"
-        />
+        <!-- A hint: an outline around the whole arrow (a wide mark, the board colour inside). -->
+        <g v-if="highlight === arrow.id && arrow.leaveKey === undefined" class="arrow__mark">
+          <polyline class="arrow__mark-outer" :points="arrow.points" />
+          <path class="arrow__mark-outer arrow__mark-head" :d="arrow.head" />
+          <polyline class="arrow__mark-inner" :points="arrow.points" />
+          <path class="arrow__mark-inner arrow__mark-head" :d="arrow.head" />
+        </g>
         <polyline
           class="arrow__body"
           :points="arrow.leaveKey !== undefined ? arrow.exitPoints : arrow.points"
@@ -248,6 +266,8 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .arrows-board {
   --dot: color-mix(in srgb, var(--color-text) 18%, transparent);
+  /* A margin of a quarter cell around the cells: room for a hint's outline. */
+  --pad: calc(100% * 0.25 / (var(--n) + 0.5));
 
   position: relative;
   display: grid;
@@ -256,12 +276,14 @@ function onKeydown(event: KeyboardEvent): void {
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
+  padding: var(--pad);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 2px);
   background-size: calc(100% / var(--n)) calc(100% / var(--n));
   background-position: center;
+  background-origin: content-box;
   box-shadow: var(--shadow-md);
   touch-action: manipulation;
   outline: none;
@@ -288,9 +310,9 @@ function onKeydown(event: KeyboardEvent): void {
 
 .overlay {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: var(--pad);
+  width: calc(100% - 2 * var(--pad));
+  height: calc(100% - 2 * var(--pad));
   overflow: visible;
   pointer-events: none;
 }
@@ -307,14 +329,33 @@ function onKeydown(event: KeyboardEvent): void {
   stroke-linejoin: round;
 }
 
-.arrow__glow {
+/* The hint outline follows body and head: the arrow's own width plus a gap plus a line.
+  Steady, not pulsing: a fading line would drop below 3:1 contrast. */
+.arrow__mark polyline,
+.arrow__mark path {
   fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 0.62;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.45;
-  animation: glow 1.1s ease-in-out infinite;
+}
+
+.arrow__mark-outer {
+  stroke: var(--color-mark);
+  stroke-width: 0.6;
+}
+
+.arrow__mark-outer.arrow__mark-head {
+  fill: var(--color-mark);
+  stroke-width: 0.36;
+}
+
+.arrow__mark-inner {
+  stroke: var(--color-surface);
+  stroke-width: 0.44;
+}
+
+.arrow__mark-inner.arrow__mark-head {
+  fill: var(--color-surface);
+  stroke-width: 0.2;
 }
 
 .arrow--leaving .arrow__body {
@@ -387,21 +428,11 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-@keyframes glow {
-  50% {
-    opacity: 0.15;
-  }
-}
-
 :root[data-motion='reduced'] .arrow--leaving {
   animation: fade 1ms forwards;
 }
 
 :root[data-motion='reduced'] .arrow--bump {
-  animation: none;
-}
-
-:root[data-motion='reduced'] .arrow__glow {
   animation: none;
 }
 

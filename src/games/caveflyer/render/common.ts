@@ -53,6 +53,8 @@ export interface SceneView {
   glow: number
   /** A friend's crash on a shared grotto (metres), marked in the cave. */
   marker?: number
+  /** The tutorial's mark (world units) in its colour – a steady outline (plan 28). */
+  coach?: { x: number; y: number; w: number; h: number; color: string }
 }
 
 /** The colours of a biome's walls and hazards (mixed at a border). */
@@ -135,6 +137,7 @@ export const TAU = Math.PI * 2
 const D_MOTE = 105
 const D_STONE = 106
 const D_FRONT = 110
+const D_DRIP = 111
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -483,18 +486,27 @@ const glowBoost = (view: { glow: number }): number => Math.min(1, Math.max(0, vi
 export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], tops: number[], bottoms: number[], slots: number[]): void {
   const { ctx, u, view } = f
   const boost = glowBoost(view)
-  const radius = (3.4 + 2 * boost) * u
-  // The lantern shines ahead: the light's centre sits a little in front of the firefly.
-  const lx = fx + 1.3 * u
-  const dark = ctx.createRadialGradient(lx, fy, radius * 0.4, lx, fy, radius)
-  dark.addColorStop(0, 'rgba(2, 5, 10, 0)')
-  dark.addColorStop(0.55, 'rgba(2, 5, 10, 0.55)')
-  dark.addColorStop(1, 'rgba(2, 5, 10, 0.95)')
+  const radius = (4.2 + 2 * boost) * u
+  // The light shines from the lantern (the abdomen), all round, in the oval of the lantern.
+  const lantern = lanternAt(f, fx, fy)
+  // Close to black outside the light: only the firefly's own light shows the way.
+  const dark = ctx.createRadialGradient(0, 0, radius * 0.3, 0, 0, radius)
+  dark.addColorStop(0, 'rgba(1, 2, 4, 0)')
+  dark.addColorStop(0.45, 'rgba(1, 2, 4, 0.72)')
+  dark.addColorStop(0.8, 'rgba(1, 2, 4, 0.97)')
+  dark.addColorStop(1, 'rgba(1, 2, 4, 0.99)')
+  ctx.save()
+  ctx.translate(lantern.x, lantern.y)
+  ctx.rotate(lantern.turn)
+  ctx.scale(1, lantern.squash)
   ctx.fillStyle = dark
-  ctx.fillRect(0, 0, view.width, view.height)
+  // Far enough to cover the view in any turn of the oval.
+  const reach = (view.width + view.height) * 2
+  ctx.fillRect(-reach, -reach, reach * 2, reach * 2)
+  ctx.restore()
   // Faint rims of the walls and outlines of the hazards: the way can always be guessed.
   ctx.save()
-  ctx.globalAlpha = 0.3
+  ctx.globalAlpha = 0.2
   ctx.strokeStyle = f.pal.rim
   ctx.lineWidth = Math.max(1, 0.04 * u)
   for (const ys of [tops, bottoms]) {
@@ -511,13 +523,14 @@ export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], top
   for (let i = xs.length - 1; i >= 0; i--) corridor.lineTo(xs[i]!, bottoms[i]!)
   corridor.closePath()
   ctx.clip(corridor)
-  ctx.globalAlpha = 0.42
+  ctx.globalAlpha = 0.32
   ctx.lineWidth = Math.max(1, 0.045 * u)
   for (const hazard of f.hazards) ctx.stroke(hazard)
   ctx.restore()
   // Light sources.
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = 0.7
   for (const light of f.lights) glow(ctx, light.x, light.y, light.r, light.color)
   ctx.restore()
   for (const light of f.lights) {
@@ -593,18 +606,42 @@ export function drawTrail(f: Frame): void {
   ctx.restore()
 }
 
+/** How the firefly is drawn: tilt with the flight, squash and stretch, a little hover. */
+function fireflyPose(f: Frame): { tilt: number; sx: number; sy: number; hover: number } {
+  const { u, view } = f
+  const tilt = Math.atan2(view.vy, scrollSpeed(view.x, view.speed)) * 0.55
+  // Squash and stretch with the vertical speed; drawn a little larger than its hitbox (the
+  // glow and wings are soft edges).
+  const stretch = Math.min(0.12, Math.abs(view.vy) * 0.012)
+  const hover = view.motion && !view.crashed ? Math.sin(view.time * 5) * 0.025 * u : 0
+  return { tilt, sx: 1.3 * (1 + stretch), sy: 1.3 * (1 - stretch), hover }
+}
+
+/** The lantern (abdomen) in the firefly's own coordinates (px before its scale). */
+const LANTERN = { x: -0.27, y: 0.08, rx: 0.19, ry: 0.16, turn: 0.25 }
+
+/** Where the lantern is on screen (firefly at x, y), and the turn of its oval. */
+export function lanternAt(f: Frame, x: number, y: number): { x: number; y: number; turn: number; squash: number } {
+  const { u } = f
+  const { tilt, sx, sy, hover } = fireflyPose(f)
+  const lx = LANTERN.x * u * sx
+  const ly = LANTERN.y * u * sy
+  return {
+    x: x + lx * Math.cos(tilt) - ly * Math.sin(tilt),
+    y: y + hover + lx * Math.sin(tilt) + ly * Math.cos(tilt),
+    turn: tilt + LANTERN.turn,
+    squash: (LANTERN.ry * sy) / (LANTERN.rx * sx),
+  }
+}
+
 /** The firefly: a round little bug with big eyes, a glowing lantern and fluttering wings. */
 export function drawFirefly(f: Frame, x: number, y: number): void {
   const { ctx, u, view } = f
-  const tilt = Math.atan2(view.vy, scrollSpeed(view.x, view.speed)) * 0.55
-  // Squash and stretch with the vertical speed.
-  const stretch = Math.min(0.12, Math.abs(view.vy) * 0.012)
-  const hover = view.motion && !view.crashed ? Math.sin(view.time * 5) * 0.025 * u : 0
+  const { tilt, sx, sy, hover } = fireflyPose(f)
   ctx.save()
   ctx.translate(x, y + hover)
   ctx.rotate(tilt)
-  // Drawn a little larger than its hitbox (the glow and wings are soft edges).
-  ctx.scale(1.3 * (1 + stretch), 1.3 * (1 - stretch))
+  ctx.scale(sx, sy)
   const ink = Math.max(1, 0.045 * u)
 
   // Wings behind the body.
@@ -627,8 +664,8 @@ export function drawFirefly(f: Frame, x: number, y: number): void {
   }
 
   // The lantern (abdomen) behind and below.
-  const lx = -0.27 * u
-  const ly = 0.08 * u
+  const lx = LANTERN.x * u
+  const ly = LANTERN.y * u
   // Dark flight: after a glow drop the lantern blazes and dims as the wider light runs out.
   const boost = view.dark && !view.crashed ? glowBoost(view) : 0
   if (!view.crashed) {
@@ -644,7 +681,7 @@ export function drawFirefly(f: Frame, x: number, y: number): void {
     ctx.restore()
   }
   ctx.beginPath()
-  ctx.ellipse(lx, ly, 0.19 * u, 0.16 * u, 0.25, 0, TAU)
+  ctx.ellipse(lx, ly, LANTERN.rx * u, LANTERN.ry * u, LANTERN.turn, 0, TAU)
   ctx.fillStyle = view.crashed ? '#8a7a4a' : FC.lantern
   ctx.fill()
   ctx.strokeStyle = FC.ink
@@ -783,4 +820,67 @@ export function drawFront(f: Frame, xs: number[], tops: number[], bottoms: numbe
     }
   }
   ctx.restore()
+}
+
+// ---------------------------------------------------------------------------
+// Harmless drips
+
+/**
+ * A drop falling from a stalactite's tip, again and again: it swells at the tip, falls faster
+ * and faster down to the floor and splashes. Decoration only – it never ends a flight, so it is
+ * small and soft, with no rim. With reduced motion a drop just hangs at the tip.
+ */
+export function drawDrip(f: Frame, tip: Corner, color: string, halo: string): void {
+  const { ctx, u, view, toX, toY } = f
+  const x = toX(tip.x)
+  const tipY = toY(tip.y)
+  const r = 0.08 * u
+  const drop = (y: number, size: number) => {
+    ctx.beginPath()
+    ctx.moveTo(x, y - size * 2.2)
+    ctx.quadraticCurveTo(x + size * 1.1, y - size * 0.3, x, y + size)
+    ctx.quadraticCurveTo(x - size * 1.1, y - size * 0.3, x, y - size * 2.2)
+    ctx.fill()
+  }
+  ctx.fillStyle = color
+  if (!view.motion) {
+    drop(tipY + r * 1.6, r)
+    return
+  }
+  const floor = toY(caveAt(view.seed, tip.x, view.speed, view.world).bottom)
+  const fall = Math.max(0, floor - tipY)
+  const period = 1.6 + unit(view.seed, D_DRIP, Math.round(tip.x * 10)) * 1.4
+  const t = (view.time + tip.x * 0.37) % period
+  const swell = 0.8
+  if (t < swell) {
+    // Swelling at the tip.
+    drop(tipY + r * 1.6 * (t / swell), r * (0.4 + 0.6 * (t / swell)))
+    return
+  }
+  // Falling: y = g t² / 2 with g so that it takes about 0.55 s to the floor of a typical cave.
+  const s = t - swell
+  const g = 26 * u
+  const y = tipY + r * 1.6 + (g * s * s) / 2
+  if (y < floor) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    glow(ctx, x, y, r * 3, halo)
+    ctx.restore()
+    ctx.fillStyle = color
+    drop(y, r)
+    return
+  }
+  // The splash: a few droplets jumping out and a ring, fading.
+  const since = s - Math.sqrt((2 * Math.max(0, fall - r * 1.6)) / g)
+  if (since > 0.35) return
+  const k = since / 0.35
+  ctx.globalAlpha = 1 - k
+  for (const side of [-1, -0.4, 0.4, 1]) {
+    const sx = x + side * r * 4 * k
+    const sy = floor - r * 3 * Math.sin(Math.PI * Math.min(1, k * 1.3)) * (1 - Math.abs(side) * 0.3)
+    ctx.beginPath()
+    ctx.arc(sx, sy, r * 0.45, 0, TAU)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
 }

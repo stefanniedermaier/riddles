@@ -195,6 +195,7 @@ function begin(g: Save, elapsed = 0): void {
   hintPlan = []
   showResult.value = false
   status.value = 'playing'
+  gaveUp.value = false
   stopwatch.reset(elapsed)
   stopwatch.start()
 }
@@ -421,16 +422,18 @@ function applyHint(): void {
 }
 
 const hintPiles = computed(() => (hint.value ? props.game.pilesOf(hint.value.move) : null))
+const hintMoved = computed(() => (hint.value ? (props.game.movedOf?.(hint.value.move) ?? null) : null))
 
 // --- Restart / new deal -----------------------------------------------------------
 
-const confirm = ref<'restart' | 'new' | null>(null)
+const confirm = ref<'restart' | 'new' | 'giveUp' | null>(null)
 
 function confirmed(): void {
   const kind = confirm.value
   confirm.value = null
   if (kind === 'restart') restartDeal()
   else if (kind === 'new') void startNew(run.value?.variant ?? props.game.rules.variants[0]!)
+  else if (kind === 'giveUp') giveUp()
 }
 
 // --- End of a game ----------------------------------------------------------------
@@ -468,8 +471,24 @@ function lose(): void {
   later(() => (showResult.value = true), motionEnabled.value ? 500 : 0)
 }
 
+/** No move is left (a stuck game that does not end on its own). */
+const stuck = computed(
+  () => status.value === 'playing' && !!state.value && props.game.rules.solverMoves(state.value).length === 0,
+)
+
+/** Set when the player ended the game (not the rules): another title in the result. */
+const gaveUp = ref(false)
+
+/** Ends the game without starting a new one: the saved game (and "Continue") goes. */
+function giveUp(): void {
+  if (status.value !== 'playing') return
+  gaveUp.value = true
+  lose()
+}
+
 function undoAfterLoss(): void {
   showResult.value = false
+  gaveUp.value = false
   status.value = 'playing'
   stopwatch.start()
   undo()
@@ -585,6 +604,7 @@ if (props.newGame === undefined && !resume()) {
           :can-pick="(pile: string, index: number) => game.canPick(state!, pile, index)"
           :selected="selected"
           :hint="hintPiles"
+          :hint-moved="hintMoved"
           :four-color="settings.fourColor"
           :disabled="status !== 'playing'"
           @tap="onTap"
@@ -612,6 +632,8 @@ if (props.newGame === undefined && !resume()) {
           @click="requestHint"
         />
         <AppButton v-if="finishMoves" variant="primary" icon="check" @click="finish">{{ t('cards.play.autoFinish') }}</AppButton>
+        <!-- Stuck: ending the game is the obvious next step (no confirmation needed). -->
+        <AppButton v-else-if="stuck" variant="primary" icon="flag" @click="giveUp">{{ t('cards.play.giveUp') }}</AppButton>
         <AppButton
           class="toolbar__icon"
           icon="restart"
@@ -627,6 +649,14 @@ if (props.newGame === undefined && !resume()) {
           :title="t('cards.play.newDeal')"
           @click="actions > 0 ? (confirm = 'new') : playAgain()"
         />
+        <AppButton
+          v-if="!stuck"
+          class="toolbar__icon"
+          icon="flag"
+          :disabled="status !== 'playing'"
+          :label="t('cards.play.giveUp')"
+          @click="confirm = 'giveUp'"
+        />
       </div>
     </template>
   </main>
@@ -635,12 +665,23 @@ if (props.newGame === undefined && !resume()) {
     <ul class="rules">
       <li v-for="key in game.rulesKeys" :key="key">{{ t(key) }}</li>
     </ul>
+    <template v-if="router.hasRoute(`${game.id}-tutorial`)" #actions>
+      <AppButton icon="play" block @click="router.push({ name: `${game.id}-tutorial` })">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 
   <ConfirmDialog
     :open="confirm !== null"
-    :message="confirm === 'restart' ? t('cards.play.restartConfirm') : t('cards.play.newDealConfirm')"
-    :confirm-label="confirm === 'restart' ? t('cards.play.restart') : t('cards.play.newDeal')"
+    :message="
+      confirm === 'restart'
+        ? t('cards.play.restartConfirm')
+        : confirm === 'giveUp'
+          ? t('cards.play.giveUpConfirm')
+          : t('cards.play.newDealConfirm')
+    "
+    :confirm-label="
+      confirm === 'restart' ? t('cards.play.restart') : confirm === 'giveUp' ? t('cards.play.giveUp') : t('cards.play.newDeal')
+    "
     danger
     @confirm="confirmed"
     @cancel="confirm = null"
@@ -651,8 +692,8 @@ if (props.newGame === undefined && !resume()) {
     :menu-label="t('cards.play.menu')"
     :on-home="goHome"
     :open="showResult"
-    :title="status === 'won' ? t('common.solved') : t('cards.result.lostTitle')"
-    :subtitle="status === 'won' ? t('cards.result.solvedText') : t('cards.result.lostText')"
+    :title="status === 'won' ? t('common.solved') : gaveUp ? t('cards.result.gaveUpTitle') : t('cards.result.lostTitle')"
+    :subtitle="status === 'won' ? t('cards.result.solvedText') : gaveUp ? t('cards.result.gaveUpText') : t('cards.result.lostText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
     :icon="status === 'won' ? 'trophy' : 'restart'"

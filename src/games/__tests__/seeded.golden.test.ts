@@ -85,7 +85,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   crowns: { version: 1, hash: 1307094499 },
   links: { version: 1, hash: 4221252097 },
   nonogram: { version: 1, hash: 170376138 },
-  arrows: { version: 1, hash: 1365075568 },
+  arrows: { version: 2, hash: 2613951526 },
   mines: { version: 1, hash: 833279658 },
   pipes: { version: 1, hash: 2731638352 },
   watersort: { version: 1, hash: 322531528 },
@@ -94,8 +94,8 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   spider: { version: 1, hash: 2470275381 },
   freecell: { version: 1, hash: 2140957980 },
   tripeaks: { version: 1, hash: 2810628334 },
-  caveflyer: { version: 1, hash: 1505488579 },
-  tiltmaze: { version: 2, hash: 1958942206 },
+  caveflyer: { version: 2, hash: 112889649 },
+  tiltmaze: { version: 3, hash: 3869596911 },
 }
 
 describe('seeded generators', () => {

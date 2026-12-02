@@ -29,6 +29,7 @@ import {
   drawTrail,
   drawWall,
   glow,
+  lanternAt,
   LIGHT,
   mixPalette,
   scaleOf,
@@ -40,7 +41,7 @@ import {
 import { FALLS, fallsBack, fallsObstacle, fallsSurface } from './falls'
 import { FOREST, forestBack, forestObstacle, forestSurface } from './forest'
 import { GROTTO, grottoBack, grottoObstacle, grottoSurface } from './grotto'
-import { ICE, iceBack, iceObstacle, iceSurface } from './ice'
+import { drawSnow, ICE, iceBack, iceObstacle, iceSurface } from './ice'
 import { LAVA, lavaBack, lavaObstacle, lavaSurface } from './lava'
 import { drawMouths } from './mouth'
 import { drawWind } from './wind'
@@ -143,6 +144,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
     }
   }
 
+  if (view.coach) drawCoach(f, view.coach)
+
   // --- Dark flight: darkness outside the firefly's light, the light sources shine through.
   const fx = f.toX(view.x)
   const fy = f.toY(view.y)
@@ -151,17 +154,48 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
   // --- The firefly: trail, light, body.
   if (view.motion && !view.crashed) drawTrail(f)
   if (!view.crashed) {
+    // The light of the lantern (the abdomen), all round.
+    const lantern = lanternAt(f, fx, fy)
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
-    glow(ctx, fx, fy, 3 * u, `rgba(${LIGHT}, 0.22)`, `rgba(${LIGHT}, 0.07)`)
+    glow(ctx, lantern.x, lantern.y, 3 * u, `rgba(${LIGHT}, 0.22)`, `rgba(${LIGHT}, 0.07)`)
     ctx.restore()
   }
   drawFirefly(f, fx, fy)
 
   // --- Foreground.
   drawFront(f, xs, tops, bottoms)
-  drawMotes(f, 1.25, 0.07)
+  // Floating motes in front – in the ice cave, snowflakes falling instead.
+  const snow = weightOf(blend, 'ice')
+  f.fade = 1 - snow
+  if (snow < 1) drawMotes(f, 1.25, 0.07)
+  f.fade = snow
+  if (snow > 0) drawSnow(f, 1.25, 0.09, 0.9)
+  f.fade = 1
   return blend
+}
+
+/**
+ * The tutorial's mark: a steady rounded outline in the mark colour, on a dark line so it stands
+ * out against the pale rims and the drops' glow alike.
+ */
+function drawCoach(f: Frame, area: NonNullable<SceneView['coach']>): void {
+  const { ctx, u } = f
+  const x = f.toX(area.x)
+  const y = f.toY(area.y)
+  const w = area.w * u
+  const h = area.h * u
+  const r = Math.min(0.3 * u, w / 2, h / 2)
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)'
+  ctx.lineWidth = Math.max(5, 0.13 * u)
+  ctx.stroke()
+  ctx.strokeStyle = area.color
+  ctx.lineWidth = Math.max(2.5, 0.07 * u)
+  ctx.stroke()
+  ctx.restore()
 }
 
 /** Where a friend crashed on a shared grotto: a dashed line across the corridor and a little flag. */

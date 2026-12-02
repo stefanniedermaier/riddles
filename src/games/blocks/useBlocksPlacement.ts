@@ -10,6 +10,30 @@ import type { Ghost } from './boardTypes'
 import { SIZE, cellsOf, fitsAnywhere, footprint, fullLines, type BlocksRun } from './logic/engine'
 import { shapeSize } from './logic/pieces'
 
+/**
+ * The board's geometry: its element (`setBoard` is the `BlocksBoard`'s template ref), the size
+ * of one cell in px –
+ * updated by `measure()` on resize and when a drag starts – and the block size in the tray
+ * (pieces up to 5 cells long fit into one slot).
+ */
+export function useBlocksBoard() {
+  const boardRef = ref<{ root: HTMLElement | null } | null>(null)
+  const setBoard = (board: unknown): void => {
+    boardRef.value = board as { root: HTMLElement | null } | null
+  }
+  const boardEl = computed(() => boardRef.value?.root ?? null)
+  const cellPx = ref(40)
+  function measure(): void {
+    const rect = boardEl.value?.getBoundingClientRect()
+    if (rect && rect.width > 0) cellPx.value = rect.width / SIZE
+  }
+  const trayCell = computed(() => Math.min(22, Math.max(12, cellPx.value * 0.5)))
+  return { setBoard, boardEl, cellPx, measure, trayCell }
+}
+
+/** Arrow keys → [rows, columns]. */
+const KEY_DELTAS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+
 export function useBlocksPlacement(options: {
   run: ShallowRef<BlocksRun | null>
   /** The board element and the size of one of its cells in px. */
@@ -166,7 +190,40 @@ export function useBlocksPlacement(options: {
     commit(slot, row * SIZE + col)
   }
 
+  // Keyboard: 1–3 select a piece, arrows move the cursor, Enter places, Escape deselects.
+  function onKeydown(event: KeyboardEvent): void {
+    const current = run.value
+    if (!current || locked.value || event.ctrlKey || event.metaKey || event.altKey) return
+    if (/^[1-3]$/.test(event.key)) {
+      const slot = Number(event.key) - 1
+      if (current.tray[slot]) selected.value = slot
+      cursor.value ??= 0
+      event.preventDefault()
+      return
+    }
+    const delta = KEY_DELTAS[event.key]
+    if (delta) {
+      const cell = cursor.value ?? 0
+      const row = Math.min(SIZE - 1, Math.max(0, Math.floor(cell / SIZE) + delta[0]))
+      const col = Math.min(SIZE - 1, Math.max(0, (cell % SIZE) + delta[1]))
+      cursor.value = row * SIZE + col
+      event.preventDefault()
+    } else if ((event.key === 'Enter' || event.key === ' ') && selected.value !== null && cursor.value !== null) {
+      commit(selected.value, cursor.value)
+      event.preventDefault()
+    } else if (event.key === 'Escape') {
+      selected.value = null
+    }
+  }
+
+  /** Digits work everywhere on the page; the board handles the rest while focused. */
+  function onWindowKeydown(event: KeyboardEvent): void {
+    if (/^[1-3]$/.test(event.key) && document.activeElement !== boardEl.value) onKeydown(event)
+  }
+
   return {
+    onKeydown,
+    onWindowKeydown,
     selected,
     cursor,
     drag,

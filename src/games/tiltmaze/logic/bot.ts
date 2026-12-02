@@ -15,7 +15,8 @@ const CRUISE = 3.2
 const CAREFUL = 1.1
 const GAIN = 1.4
 
-function botTilt(maze: Maze, run: MazeRun): Tilt {
+/** The bot's tilt for the next step (also used to play the tutorial in its test). */
+export function botTilt(maze: Maze, run: MazeRun): Tilt {
   const path = maze.solution
   const cell = Math.floor(run.y) * maze.cols + Math.floor(run.x)
   let index = path.indexOf(cell)

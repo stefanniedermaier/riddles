@@ -3,6 +3,7 @@
  *
  * Piles: `t0`–`t6` tableau, `f0`–`f3` foundations (one per suit), `w` waste, `s` stock.
  */
+import { compareCodeUnits } from '@/core/compare'
 import { faceDown, idOf, isRed, isUp, makeDeck, shuffledIds, type CardDef, type Slot } from '@/core/cards/cards'
 import type { Applied, CardRules } from '@/core/cards/game'
 import { createRng, hashSeed } from '@/core/rng'
@@ -237,7 +238,7 @@ function solverMoves(state: State): Move[] {
 }
 
 function key(state: State): string {
-  const columns = state.t.map((pile) => pile.join(',')).sort()
+  const columns = state.t.map((pile) => pile.join(',')).sort(compareCodeUnits)
   return `${columns.join('|')}#${state.f.map((p) => p.length).join(',')}#${state.s.join(',')}#${state.w.join(',')}#${
     Number.isFinite(VARIANT_RULES[state.variant].recycles) ? state.recycles : 0
   }`

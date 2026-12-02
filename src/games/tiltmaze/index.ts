@@ -58,7 +58,8 @@ export const descriptor: GameDescriptor = {
   statKind: 'time',
   // The maze generator is the "puzzle"; the physics only decide how fast it is played.
   // Version 2: traps beside the way on Hard and Expert (Easy and Medium unchanged).
-  seeded: { version: 2, daily: 'medium', play: seededPlay('tiltmaze') },
+  // Version 3: a larger, much denser Expert (Easy, Medium and Hard unchanged).
+  seeded: { version: 3, daily: 'medium', play: seededPlay('tiltmaze') },
   variantLabel: (variant) => t(`difficulty.${variant as Difficulty}`),
   hasSavedGame: () => saveSlot.exists(),
   settingsComponent: () => import('./MazeSettings.vue'),

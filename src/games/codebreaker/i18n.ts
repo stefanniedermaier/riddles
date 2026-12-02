@@ -58,4 +58,16 @@ export const en = {
     showPossible: 'Show possible codes',
     showPossibleDesc: 'Shows how many codes still fit every clue.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    secret: 'Up here hides a code of four coloured pegs. On Easy no colour appears twice. Your job: crack it.',
+    firstGuess: 'Make a first guess: tap four colours below (or type 1–6), then tap Guess. Any code will do.',
+    dots: 'Your guess got {exact} filled {exact|dot|dots} and {partial} {partial|ring|rings}. A filled dot: a right colour in the right place. A ring: a right colour in a wrong place. An empty dot: nothing. The dots do not say which pegs they belong to.',
+    possible: 'This counter shows how many codes still fit every dot so far. (In a real game you can switch it on in the settings.)',
+    useDots: 'Now use the dots: guess a code that could still be the secret – one for which your first guess would have got exactly these dots. Stuck? Hint fills one in.',
+    contradicts: 'That code cannot be the secret: it does not fit the dots of an earlier guess.',
+    crack: 'Keep guessing codes that fit every dot until four filled dots appear. Hint fills in a fitting code whenever you like.',
+    revealed: 'Here is the code, shown at the top. Enter it and tap Guess to finish.',
+    done: 'Cracked! In a real game you have ten guesses. From Medium on, colours can repeat.',
+  },
 }

@@ -1,7 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import { keyedBy } from '../keyedView'
-import { playProps } from '../routes'
+import { playProps, tutorialRoute } from '../routes'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -16,4 +16,5 @@ export const routes: RouteRecordRaw[] = [
     name: 'bubbles-play',
     component: keyedBy('variant', () => import('./BubblesPlay.vue')),
   },
+  tutorialRoute('bubbles', () => import('./BubblesTutorial.vue')),
 ]

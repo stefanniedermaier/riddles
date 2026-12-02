@@ -14,12 +14,16 @@
 // Budgets are deliberately ~25 % above the current size: raise them consciously when a
 // feature needs it, and note the reason in the pull request.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, relative } from 'node:path'
+import { extname, join, relative, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const BUDGET_KB = {
-  /** JavaScript and CSS referenced by index.html (needed before the first paint). */
-  initial: 100,
+  /**
+   * JavaScript and CSS referenced by index.html (needed before the first paint).
+   * Raised from 100 to 106 kB for the tutorials (plan 28, about 9 kB: their texts in the
+   * language chunk and the lobby's tutorial offer).
+   */
+  initial: 106,
   /**
    * All JavaScript and CSS, including lazily loaded games (precached for offline use).
    * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17), and to
@@ -34,12 +38,23 @@ const BUDGET_KB = {
    * to 455 kB for Tilt Maze (plan 27, about 16 kB: maze generator, ball physics, tilt sensor,
    * wooden-box renderer, views and texts), and to 458 kB for the app review (about 2 kB:
    * the full privacy notice and imprint prerendered, framing protection, safe backup import,
-   * Merge's direction buttons and announcements – partly offset by the shared arcade code).
+   * Merge's direction buttons and announcements – partly offset by the shared arcade code),
+   * and to 560 kB for the tutorials of all 20 games (plan 28, about 91 kB: 20 tutorial views
+   * with their scripts and positions, about 55 kB; texts in both languages, about 14 kB; boards
+   * and renderers split into chunks shared by play and tutorial views).
    */
-  total: 458,
+  total: 560,
 }
 
-const dist = process.argv[2] ?? 'dist'
+/** The build directory: `dist`, or the argument – which must lie inside the project. */
+function distDir(arg) {
+  const root = process.cwd()
+  const dir = resolve(root, arg ?? 'dist')
+  if (dir !== root && !dir.startsWith(root + sep)) throw new Error(`check-dist: ${dir} is outside the project`)
+  return dir
+}
+
+const dist = distDir(process.argv[2])
 const errors = []
 const fail = (message) => errors.push(message)
 

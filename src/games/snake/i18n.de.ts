@@ -67,4 +67,14 @@ export const de: Messages<typeof en> = {
     pad: 'Richtungstasten',
     padDetail: 'Vier Tasten unter dem Spielfeld, zusätzlich zum Wischen.',
   },
+  tutorial: {
+    steer: 'Die Schlange läuft immer weiter in ihre Richtung. Du lenkst sie nur: Wische über das Spielfeld, nimm die Pfeiltasten oder die Richtungsknöpfe.',
+    turn: 'Lenke die Schlange jetzt viermal um – in jede Richtung außer zurück. Sie läuft mit deiner ersten Eingabe los.',
+    eat: 'Steuere zur Frucht und friss sie.',
+    grow: 'Jede Frucht macht die Schlange ein Glied länger und bringt Punkte. Im echten Spiel wird sie dabei auch etwas schneller.',
+    again: 'Übe ein wenig: Friss noch drei Früchte. Je länger die Schlange, desto vorsichtiger musst du sein.',
+    crashed: 'Autsch! Wände und der eigene Körper beenden eine Runde. Hier versuchst du es einfach noch einmal – ab der zuletzt gefressenen Frucht.',
+    danger: 'Eine Runde endet, wenn der Kopf an eine Wand oder den eigenen Körper stößt. Bei „Offen“ geht es durch die Wände, bei „Labyrinth“ liegen Steine im Weg.',
+    modes: 'Die Geschwindigkeit wählst du in der Lobby. „Ruhig“ geht pro Eingabe nur einen Schritt – Zeit zum Nachdenken.',
+  },
 }

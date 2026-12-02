@@ -125,6 +125,15 @@ describe('sharing a daily later (from the lobby)', () => {
     })
   })
 
+  it('sends the variant that was played where a game offers several (Sudoku 9×9 or 6×6)', () => {
+    localStorage.clear()
+    recordDaily('links', '2026-11-30', { value: 60_000, kind: 'time', version: 2, variant: 'mini-medium' })
+    expect(dailyShare(game('links', 'medium'), '2026-11-30')).toMatchObject({
+      variant: 'mini-medium',
+      seed: dailySeed('links', 'mini-medium', '2026-11-30'),
+    })
+  })
+
   it("links to the game's lobby", () => {
     settings.value.locale = 'en'
     expect(gameUrl('crowns')).toBe(`${appUrl()}stars/`)

@@ -147,7 +147,10 @@ loader to `catalogueLoaders` (`src/i18n/index.ts`), extend `Locale` and `detectL
    `src/games/__tests__/seeded.golden.test.ts`; whenever a later change alters the puzzles of a
    seed, bump `seeded.version` and the test's expected version together – see
    [shared puzzles](architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
-8. Document it in `docs/games/<id>.md`.
+8. Give it a tutorial: `logic/tutorial.ts` (a small hand-made position and the script),
+   `<Id>Tutorial.vue` and `tutorialRoute('<id>', …)` in `routes.ts`, with a replay test – see
+   [tutorials](tutorials.md#adding-a-tutorial-to-a-new-game).
+9. Document it in `docs/games/<id>.md`, with a *Tutorial* section.
 
 A larger feature – a new game, a big extension – may start with a plan in
 `plan/NN-<name>.md` (questions, options, decisions). Once it is merged, the plan is archived as

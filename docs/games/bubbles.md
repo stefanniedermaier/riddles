@@ -131,6 +131,30 @@ A space theme, on the level of the Shapes garden:
   a warning near the line. Aiming at an angle is not practical with a screen reader
   (stated in `ACCESSIBILITY.md`).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made
+field and a fixed order of bubbles.
+
+1. E – aim on the field, the line shows the flight, let go to shoot.
+2. ▶ – pop the red pair right above the turret.
+3. ▶ – a bank shot off the left wall into a pocket with a yellow pair.
+4. ▶ – pop a blue pair that holds a cluster: the bubbles below fall.
+5. ▶ – pop three more groups (misses are fine; swap and hold explained).
+6. E – a new row came in: the ceiling, and the line at the bottom that ends the game.
+7. E – *Levels*, the nova mine and the prism orb.
+
+A guided shot that does not do what the step asks for, or a field that reaches the line, goes
+back to a checkpoint. The aim line and the targets are drawn by the board (`coach`,
+`coachLine`).
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge), ▶ =
+waits for the game (the game is frozen and shows a pause sign in between).
+
+Files: `logic/tutorial.ts` (position and script), `BubblesTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Files
 
 ```

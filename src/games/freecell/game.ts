@@ -112,6 +112,7 @@ export const freecell: CardGameDef<State, Move, Variant> = {
   describe: (state, move) =>
     t('cards.play.hintMove', { card: cardName(DECK, firstCard(state, move)), pile: pileName(move.to) }),
   pilesOf: (move) => [move.from, move.to],
+  movedOf: (move) => ({ pile: move.from, n: move.n }),
   deal: async (variant, solvable) => (solvable ? (await pool.take(variant)).seed : randomSeed()),
   version: descriptor.seeded?.version ?? 1,
   dealFrom: async (variant, seed) => (await pool.make(variant, seed)).seed,

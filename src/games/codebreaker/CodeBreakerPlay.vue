@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import AppButton from '@/components/AppButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -12,7 +12,7 @@ import { randomSeed } from '@/core/rng'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
 import CodeBreakerRules from './CodeBreakerRules.vue'
-import CodePeg from './CodePeg.vue'
+import CodeBreakerBoard from './CodeBreakerBoard.vue'
 import { descriptor, DIFFICULTIES, saveSlot, sizeLabel } from './index'
 import { consistentGuess, generatePuzzle, isConsistent, isValidGuess, possibleCodes, score } from './logic/logic'
 import { PARAMS, type CodePuzzle, type CodeSave } from './logic/types'
@@ -20,7 +20,6 @@ import { codeBreakerSettings } from './settings'
 import type { PlayRouteProps } from '../routes'
 
 const selectedSlot = ref<number | null>(0)
-const rowsEl = ref<HTMLElement | null>(null)
 
 function fresh(puzzle: CodePuzzle): CodeSave {
   const { positions } = PARAMS[puzzle.difficulty]
@@ -39,10 +38,9 @@ const session = usePuzzleSession({
   version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
   create: (difficulty, seed) => fresh(generatePuzzle(difficulty, seed ?? randomSeed())),
-  onShow: (save, reason) => {
+  onShow: (save) => {
     const firstEmpty = save.current.indexOf(null)
     selectedSlot.value = firstEmpty >= 0 ? firstEmpty : null
-    if (reason === 'resume') scrollToEnd()
   },
   resultDelayMs: 700,
 })
@@ -61,16 +59,6 @@ const levelLabel = computed(() =>
     : '',
 )
 
-const rows = computed(() =>
-  (game.value?.guesses ?? []).map((guess, index) => {
-    const feedback = score(game.value!.puzzle.code, guess)
-    const dots = Array.from({ length: params.value.positions }, (_, i) =>
-      i < feedback.exact ? 'exact' : i < feedback.exact + feedback.partial ? 'partial' : 'none',
-    )
-    return { index, guess, feedback, dots }
-  }),
-)
-
 const possible = computed(() =>
   game.value && codeBreakerSettings.value.showPossible ? possibleCodes(game.value.puzzle, game.value.guesses) : null,
 )
@@ -81,20 +69,6 @@ const contradicts = computed(() => {
   if (!g || !codeBreakerSettings.value.checkGuesses || !complete.value) return false
   return !isConsistent(g.current as number[], g.guesses, g.puzzle.code)
 })
-
-/** Read out by screen readers after each guess (the new row is not focused). */
-const announcement = computed(() => {
-  const last = rows.value.at(-1)
-  return last
-    ? `${t('codebreaker.play.row', { n: last.index + 1 })}: ${t('codebreaker.play.feedback', { ...last.feedback })}`
-    : ''
-})
-
-const colorName = (color: number) => t(`codebreaker.colorNames.c${color}` as 'codebreaker.colorNames.c0')
-
-function rowLabel(guess: readonly number[], index: number): string {
-  return `${t('codebreaker.play.row', { n: index + 1 })}: ${guess.map(colorName).join(', ')}`
-}
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
@@ -143,13 +117,6 @@ function clearLast(): void {
   persist()
 }
 
-function scrollToEnd(): void {
-  void nextTick(() => {
-    const el = rowsEl.value
-    if (el) el.scrollTop = el.scrollHeight
-  })
-}
-
 function submit(): void {
   const g = game.value
   if (!g || status.value !== 'playing' || !complete.value) return
@@ -162,7 +129,6 @@ function submit(): void {
   g.guesses = [...g.guesses, guess]
   g.current = g.current.map(() => null)
   selectedSlot.value = 0
-  scrollToEnd()
   if (score(g.puzzle.code, guess).exact === params.value.positions) session.win()
   else if (g.guesses.length >= params.value.guesses) lose()
   else persist()
@@ -239,19 +205,12 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('codebreaker.rules.title')"
+    :tutorial="{ name: 'codebreaker-tutorial' }"
   >
     <CodeBreakerRules />
   </PlayBar>
 
-  <main
-    v-if="game"
-    class="puzzle-play"
-    :style="{
-      '--positions': params.positions,
-      '--dot-cols': Math.ceil(params.positions / 2),
-      '--palette-cols': params.colors <= 6 ? params.colors : Math.ceil(params.colors / 2),
-    }"
-  >
+  <main v-if="game" class="puzzle-play">
     <GameBackdrop game="codebreaker" />
     <div class="hud tabular">
       <div class="hud__item">
@@ -268,65 +227,18 @@ session.init()
       </div>
     </div>
 
-    <div class="secret" role="group" :aria-label="t('codebreaker.play.secret')">
-      <span
-        v-for="(color, i) in game.puzzle.code"
-        :key="i"
-        class="secret__peg"
-        role="img"
-        :aria-label="revealed ? colorName(color) : t('codebreaker.play.hidden')"
-      >
-        <CodePeg :color="color" :hidden="!revealed" />
-      </span>
-    </div>
-
-    <ol ref="rowsEl" class="rows">
-      <li v-for="row in rows" :key="row.index" class="row" :aria-label="rowLabel(row.guess, row.index)">
-        <span class="row__n" aria-hidden="true">{{ row.index + 1 }}</span>
-        <span v-for="(color, i) in row.guess" :key="i" class="row__peg" aria-hidden="true">
-          <CodePeg :color="color" />
-        </span>
-        <span
-          class="dots"
-          role="img"
-          :aria-label="t('codebreaker.play.feedback', { exact: row.feedback.exact, partial: row.feedback.partial })"
-        >
-          <span v-for="(dot, i) in row.dots" :key="i" class="dot" :class="`dot--${dot}`" />
-        </span>
-      </li>
-      <li v-if="status === 'playing'" class="row row--current" :class="{ 'row--contradicts': contradicts }">
-        <span class="row__n" aria-hidden="true">{{ game.guesses.length + 1 }}</span>
-        <button
-          v-for="(color, i) in game.current"
-          :key="i"
-          type="button"
-          class="row__peg slot"
-          :class="{ 'slot--selected': selectedSlot === i }"
-          :aria-label="`${t('codebreaker.play.slot', { n: i + 1 })}: ${color === null ? t('codebreaker.play.emptySlot') : colorName(color)}`"
-          :aria-pressed="selectedSlot === i"
-          @click="tapSlot(i)"
-        >
-          <CodePeg :color="color" />
-        </button>
-        <span class="dots" aria-hidden="true" />
-      </li>
-    </ol>
-    <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
-    <p v-if="contradicts" class="warning" role="status">{{ t('codebreaker.play.contradicts') }}</p>
-
-    <div class="palette" role="group" :aria-label="t('codebreaker.play.colors')">
-      <button
-        v-for="c in params.colors"
-        :key="c"
-        type="button"
-        class="palette__btn"
-        :aria-label="colorName(c - 1)"
-        :disabled="status !== 'playing'"
-        @click="pickColor(c - 1)"
-      >
-        <CodePeg :color="c - 1" />
-      </button>
-    </div>
+    <CodeBreakerBoard
+      :params="params"
+      :code="game.puzzle.code"
+      :revealed="revealed"
+      :guesses="game.guesses"
+      :current="game.current"
+      :selected-slot="selectedSlot"
+      :playing="status === 'playing'"
+      :contradicts="contradicts"
+      @tap-slot="tapSlot"
+      @pick="pickColor"
+    />
 
     <div class="toolbar">
       <AppButton
@@ -387,8 +299,6 @@ session.init()
 
 <style scoped>
 .puzzle-play {
-  --peg: min(36px, calc((100vw - 120px) / var(--positions)));
-
   gap: var(--space-2);
   min-height: 0;
   padding: var(--space-1) max(var(--space-3), env(safe-area-inset-right))
@@ -398,131 +308,5 @@ session.init()
 .hud__value--level {
   font-size: var(--text-md);
   color: var(--game-codebreaker);
-}
-
-.secret {
-  display: flex;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 0;
-  background: var(--color-surface-2);
-}
-
-.secret__peg {
-  width: var(--peg);
-  height: var(--peg);
-}
-
-.rows {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 6px 4px; /* room for the selection ring of the current row (overflow clips) */
-  overflow-y: auto;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 0;
-}
-
-.row--current {
-  border-radius: 0;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.row--contradicts {
-  box-shadow: inset 0 0 0 2px var(--color-warning);
-}
-
-.row__n {
-  width: 20px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-align: right;
-  color: var(--color-text-muted);
-}
-
-.row__peg {
-  width: var(--peg);
-  height: var(--peg);
-}
-
-.slot {
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-
-.slot--selected {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-.dots {
-  display: grid;
-  grid-template-columns: repeat(var(--dot-cols), 10px);
-  gap: 3px;
-  width: 44px;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.dot--exact {
-  background: var(--color-text);
-}
-
-.dot--partial {
-  border: 2px solid var(--color-text);
-}
-
-.dot--none {
-  background: var(--color-surface-3);
-}
-
-.warning {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.palette {
-  /* Up to six colours in one row, more in two even rows (44 px buttons on a 360 px screen). */
-  display: grid;
-  grid-template-columns: repeat(var(--palette-cols), var(--tap-min));
-  justify-content: center;
-  gap: var(--space-1) var(--space-2);
-}
-
-.palette__btn {
-  width: var(--tap-min);
-  height: var(--tap-min);
-  padding: 2px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.palette__btn:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 </style>

@@ -1,13 +1,25 @@
 <script setup lang="ts">
+import { useRouter, type RouteLocationRaw } from 'vue-router'
+
+import { t } from '@/core/i18n'
+import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 
 /**
  * Game rules as a collapsible card (collapsed by default). Lobbies show it above the menu
  * for first-time players and below it once a game has been played.
  */
-withDefaults(defineProps<{ title: string; accent?: string }>(), {
-  accent: 'var(--color-accent)',
-})
+withDefaults(
+  defineProps<{
+    title: string
+    accent?: string
+    /** The game's tutorial (plan 28): a button at the top of the card, reachable at any time. */
+    tutorial?: RouteLocationRaw
+  }>(),
+  { accent: 'var(--color-accent)', tutorial: undefined },
+)
+
+const router = useRouter()
 </script>
 
 <template>
@@ -18,6 +30,9 @@ withDefaults(defineProps<{ title: string; accent?: string }>(), {
       <AppIcon name="chevronDown" :size="20" class="rules-card__chevron" />
     </summary>
     <div class="rules-card__body">
+      <AppButton v-if="tutorial" variant="primary" icon="play" class="rules-card__tutorial" @click="router.push(tutorial)">
+        {{ t('common.tutorial.start') }}
+      </AppButton>
       <slot />
     </div>
   </details>
@@ -92,5 +107,9 @@ withDefaults(defineProps<{ title: string; accent?: string }>(), {
 
 :root[data-motion='reduced'] .rules-card[open] .rules-card__body {
   animation: none;
+}
+
+.rules-card__tutorial {
+  margin: var(--space-2) 0 var(--space-3);
 }
 </style>

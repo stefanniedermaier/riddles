@@ -6,7 +6,7 @@ import { t } from '@/core/i18n'
 import { createTouchGuard } from '@/core/touchGuard'
 import PlayingCard from './PlayingCard.vue'
 import { CARD_RATIO, cardWidth, gapFor } from './sizing'
-import type { PileView } from './types'
+import type { MovedCards, PileView } from './types'
 
 /**
  * A card table: piles at grid positions (in card units), fanned columns, drag & drop,
@@ -24,6 +24,8 @@ const props = defineProps<{
   selected?: { pile: string; index: number } | null
   /** Piles highlighted by a hint. */
   hint?: readonly string[] | null
+  /** Cards a hinted move picks up: all of them are marked, not just the top card. */
+  hintMoved?: MovedCards | null
   fourColor?: boolean
   disabled?: boolean
 }>()
@@ -148,6 +150,11 @@ const cardInfo = computed(() => {
   const hinted = new Set(
     props.piles.filter((pile) => props.hint?.includes(pile.id)).map((pile) => `${pile.id}:${pile.slots.length - 1}`),
   )
+  const moved = props.hintMoved
+  const source = moved && props.piles.find((pile) => pile.id === moved.pile)
+  if (moved && source) {
+    for (let i = Math.max(0, source.slots.length - moved.n); i < source.slots.length; i++) hinted.add(`${source.id}:${i}`)
+  }
   const faceDown = t('cards.faceDown')
   return new Map(
     layout.value.cards.map((card) => [
@@ -176,6 +183,26 @@ function setOffset(dx: number, dy: number): void {
 const touches = createTouchGuard()
 
 let down: { pile: string; index: number; x: number; y: number; id: number } | null = null
+/** Allowed pointer offsets while dragging: the dragged cards stay inside the table. */
+let limits = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
+
+/** Offsets that keep the cards from `index` on in `pile` inside the table area. */
+function dragLimits(pile: string, index: number): typeof limits {
+  const stack = layout.value.cards.filter((card) => card.pile === pile && card.index >= index)
+  if (!stack.length) return { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity }
+  const left = Math.min(...stack.map((card) => card.x))
+  const right = Math.max(...stack.map((card) => card.x)) + cardW.value
+  const top = Math.min(...stack.map((card) => card.y))
+  const bottom = Math.max(...stack.map((card) => card.y)) + cardH.value
+  const width = table.value?.clientWidth || size.value.width
+  const height = Math.max(layout.value.height, size.value.height)
+  return {
+    minX: -left,
+    maxX: Math.max(-left, width - right),
+    minY: -top,
+    maxY: Math.max(-top, height - bottom),
+  }
+}
 
 function onCardDown(event: PointerEvent, pile: string, index: number): void {
   if (!touches.down(event)) {
@@ -195,8 +222,13 @@ function onMove(event: PointerEvent): void {
   if (!drag.value) {
     if (Math.hypot(dx, dy) < 8 || !props.canPick(down.pile, down.index)) return
     drag.value = { pile: down.pile, index: down.index }
+    limits = dragLimits(down.pile, down.index)
   }
-  setOffset(dx, dy)
+  // Clamped: cards pulled over the edge would be cut off and make the area scroll.
+  setOffset(
+    Math.min(limits.maxX, Math.max(limits.minX, dx)),
+    Math.min(limits.maxY, Math.max(limits.minY, dy)),
+  )
 }
 
 function pileAt(clientX: number, clientY: number): string | null {
@@ -205,15 +237,22 @@ function pileAt(clientX: number, clientY: number): string | null {
   const rect = el.getBoundingClientRect()
   const x = clientX - rect.left
   const y = clientY - rect.top
+  // Every pile catches a drop a little around it (half a card below its last card). Where two
+  // catch zones overlap – a foundation right above a column – the pile whose cards are closest
+  // wins: first vertically (the column the pointer is on, not the foundation above it), then
+  // horizontally.
   let best: string | null = null
-  let bestDistance = Infinity
+  let bestDy = Infinity
+  let bestDx = Infinity
   for (const box of layout.value.boxes) {
     const inX = x >= box.x - gap.value && x <= box.x + cardW.value + gap.value
     const inY = y >= box.y - gap.value && y <= box.bottom + cardH.value * 0.5
     if (!inX || !inY) continue
-    const distance = Math.abs(x - (box.x + cardW.value / 2))
-    if (distance < bestDistance) {
-      bestDistance = distance
+    const dy = y < box.y ? box.y - y : y > box.bottom ? y - box.bottom : 0
+    const dx = Math.abs(x - (box.x + cardW.value / 2))
+    if (dy < bestDy || (dy === bestDy && dx < bestDx)) {
+      bestDy = dy
+      bestDx = dx
       best = box.pile.id
     }
   }
@@ -387,7 +426,11 @@ function onFocus(pile: string, index: number): void {
       :key="`slot-${box.pile.id}`"
       type="button"
       class="slot"
-      :class="{ 'slot--hint': hint?.includes(box.pile.id), 'slot--stock': box.pile.id === 's' }"
+      :class="{
+        'slot--hint': hint?.includes(box.pile.id),
+        'slot--stock': box.pile.id === 's',
+        'slot--filled': box.pile.slots.length > 0,
+      }"
       :style="slotStyle(box)"
       :aria-label="box.pile.label"
       :tabindex="isCursor(box.pile.id, 0) && box.pile.slots.length === 0 ? 0 : -1"
@@ -427,11 +470,15 @@ function onFocus(pile: string, index: number): void {
 
 <style scoped>
 .card-table {
+  /* Room around the cards for the mark ring of a hint (3px ring, 3px off the card). */
+  --mark-room: 6px;
+
   position: relative;
   /* Keeps the cards' z-indexes inside the table (dialogs stay on top). */
   isolation: isolate;
-  width: 100%;
-  min-height: 100%;
+  width: calc(100% - 2 * var(--mark-room));
+  min-height: calc(100% - 2 * var(--mark-room));
+  margin: var(--mark-room);
   /* Two-finger zoom stays possible (low vision); one finger never scrolls the page. */
   touch-action: pinch-zoom;
 }
@@ -444,6 +491,8 @@ function onFocus(pile: string, index: number): void {
   padding: 0;
   border: 0;
   background: none;
+  /* Not the global Material `.card`: its square shadow would show at the rounded corners. */
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -482,11 +531,28 @@ function onFocus(pile: string, index: number): void {
   stroke-width: 3;
 }
 
+/* Hints and tutorial marks: amber with a glow – apart from the card backs (the game colour). */
 .card--hint :deep(.playing-card__face),
 .slot--hint {
-  stroke: var(--color-accent);
-  stroke-width: 3;
-  border-color: var(--color-accent);
+  stroke: var(--color-mark);
+  stroke-width: 4;
+  border-color: var(--color-mark);
+}
+
+/*
+ * Plus a ring a little off the card: the table shows between ring and card, so the mark also
+ * stands apart from a card back of a similar colour (TriPeaks' yellow in dark mode).
+ */
+.card--hint,
+.slot--hint {
+  outline: 3px solid var(--color-mark);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Covered by cards: the frame would peek out at their rounded corners. */
+.slot--filled {
+  border-color: transparent;
 }
 
 .card:focus-visible,

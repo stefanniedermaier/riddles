@@ -58,6 +58,24 @@ home screen** (*Settings → Game settings → Water Sort*, or the settings butt
 menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen.
 Details: [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. Three colours in
+five tubes, one of them empty.
+
+1. E – in the end every tube holds one colour or nothing.
+2. A – pour tube 1 onto tube 4: both blue layers go over together.
+3. A – pour the green of tube 1 into the empty tube 5.
+4. E – water only goes onto the same colour or into an empty tube, and only as much as fits.
+5. A – sort the rest (free play; *Undo* and *Hint* work).
+6. E – real games have 4–12 colours and two empty tubes.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `WaterSortTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key                     | Content                                                        |

@@ -351,6 +351,7 @@ onBeforeUnmount(() => {
     v-model:rules-open="showRules"
     :title="title"
     :back-to="{ name: 'caveflyer' }"
+    :tutorial="{ name: 'caveflyer-tutorial' }"
     :can-pause="hasRun"
     :pause-disabled="result !== null"
     @pause="menuOpen = true"

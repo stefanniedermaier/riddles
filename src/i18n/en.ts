@@ -7,15 +7,17 @@ const en = {
   /** Search engines, link previews and the prerendered pages (scripts/prerender.mjs). */
   seo: {
     title: 'Riddles – free puzzle games, offline and without ads',
-    description: 'Sudoku, Nonograms, Solitaire, Minesweeper and 16 more puzzle games – free, offline as an app, without ads, account or tracking.',
+    description: 'Sudoku, Nonograms, Solitaire, Minesweeper and 16 more games – puzzles, card games and arcade; free, offline as an app, without ads, account or tracking.',
     intro: 'Free puzzle games for your phone and browser. Install them as an app and play offline – no ads, no account, no tracking. Every puzzle is generated on your device.',
     gameTitle: '{game} – free online and offline · Riddles',
     games: 'All games',
     howTo: 'How to play',
     play: 'Play {game}',
-    moreGames: 'More puzzle games',
+    moreGames: 'More games',
     otherLanguage: 'Deutsch',
-    cardTitle: '17 puzzle games',
+    /** Link preview of the app: the number of games and their kinds. */
+    cardTitle: '{n} games',
+    cardKinds: 'Puzzles · Cards · Arcade',
     cardClaim: 'free · offline · no ads',
   },
   common: {
@@ -64,6 +66,25 @@ const en = {
     checkMany: '{count} mistakes found – they are highlighted.',
     mistakes: 'Mistakes',
     gameSettings: '{game} settings',
+    /** Interactive tutorials (plan 28). */
+    tutorial: {
+      title: 'Tutorial',
+      /** Page title of a tutorial. */
+      pageTitle: '{game} · Tutorial',
+      start: 'Play the tutorial',
+      step: 'Step {n} of {total}',
+      next: 'Next',
+      skip: 'Skip tutorial',
+      praise: 'Exactly!',
+      doneTitle: 'Tutorial done',
+      doneText: 'You know the basics – now try a real game.',
+      play: 'Play {variant}',
+      menu: 'Back to the menu',
+      offerTitle: 'New to {game}?',
+      offerText: 'A short tutorial shows the rules on a real board – about a minute.',
+      offerStart: 'Tutorial',
+      offerSkip: 'Skip',
+    },
     /** The arcade games (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
     arcade: {
       /** Page title of a play view: game and mode. */
@@ -217,6 +238,8 @@ const en = {
   daily: {
     title: 'Daily puzzle',
     play: 'Play today’s puzzle',
+    /** One of several daily variants (Sudoku: the grid). */
+    playVariant: 'Play {variant}',
     again: 'Play again',
     done: 'Solved today: {result}',
     streak: '{n} days in a row',
@@ -242,7 +265,7 @@ const en = {
     summaryTitle: 'In short',
     summary: 'Riddles does not collect any personal data. There are no accounts, no advertising, no analytics or tracking and no cookies.',
     storedTitle: 'What is stored – only on your device',
-    stored: 'Your settings, running games, statistics (incl. the days you played), daily results, records, pre-generated puzzles, the layout of the games, the last app version you saw (for the release notes) and – when you open a friend\'s link – the friend\'s result for that puzzle are kept in the local storage of this browser/app. The app files are cached for offline use. None of this is sent anywhere. Storing them is strictly necessary for the app to work (§ 25(2) no. 2 TDDDG), so no consent is required. The data stays until you delete it (see below). Tilt Maze reads your device’s motion sensor only while you play it, if you allow it; the values are used at once to roll the ball and are neither stored nor sent.',
+    stored: 'Your settings, running games, statistics (incl. the days you played), daily results, records, pre-generated puzzles, the layout of the games, the tutorials you finished or skipped, the last app version you saw (for the release notes) and – when you open a friend\'s link – the friend\'s result for that puzzle are kept in the local storage of this browser/app. The app files are cached for offline use. None of this is sent anywhere. Storing them is strictly necessary for the app to work (§ 25(2) no. 2 TDDDG), so no consent is required. The data stays until you delete it (see below). Tilt Maze reads your device’s motion sensor only while you play it, if you allow it; the values are used at once to roll the ball and are neither stored nor sent.',
     hostingTitle: 'Hosting',
     hosting: 'The app is delivered by GitHub Pages (GitHub, Inc., USA). GitHub is our hosting provider: when the files are downloaded (first visit, update checks), GitHub processes technically necessary connection data such as your IP address in its server logs – on our behalf as a processor under its data protection agreement, and for its own purposes such as security as described in its privacy statement. The legal basis is the legitimate interest in delivering the app securely and reliably (Art. 6(1)(f) GDPR). The data may be processed in the USA; GitHub transfers it on the basis of the EU–US Data Privacy Framework and the EU standard contractual clauses (Art. 45 and 46 GDPR). How long GitHub keeps this data is described in its privacy statement. The app itself makes no other network requests.',
     githubPrivacy: 'GitHub Privacy Statement',
@@ -326,6 +349,8 @@ const en = {
       restartConfirm: 'Play this deal again from the start?',
       newDeal: 'New deal',
       newDealConfirm: 'Give up this deal and start a new one?',
+      giveUp: 'End game',
+      giveUpConfirm: 'Give up and end this deal?',
       menu: 'Menu',
       rules: 'Rules',
       thinking: 'Looking for a solution …',
@@ -348,6 +373,8 @@ const en = {
       lostTitle: 'No moves left',
       lostText: 'The stock is empty and no card fits. Undo some moves or try again.',
       tryAgain: 'Try again',
+      gaveUpTitle: 'Game over',
+      gaveUpText: 'You gave up this deal. Undo some moves or try again.',
     },
     settings: {
       scoring: 'Scoring',

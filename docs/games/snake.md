@@ -90,6 +90,29 @@ open mode the line continues beyond the edge and is drawn once more on the other
   ("Length 7. Fruit: 3 right, 2 up."). The real-time speeds are not usable with a screen
   reader (stated in `ACCESSIBILITY.md`).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A 9 × 9 board
+with walls, a snake slower than the slow speed and fruit placed by the script.
+
+1. E – the snake keeps moving; swipe, arrow keys or the direction buttons only turn it.
+2. ▶ – turn four times (the game starts with the first move).
+3. ▶ – steer to the fruit and eat it.
+4. E – every fruit makes the snake longer (and in a real game a little faster).
+5. ▶ – eat three more fruit.
+6. E – walls and the own body end a run; *Open* and *Maze* modes.
+7. E – the speeds and the calm step-by-step mode.
+
+A crash goes back to the last fruit eaten; the fruit on the board stays where it is when the
+practice step begins.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge), ▶ =
+waits for the game (the game is frozen and shows a pause sign in between).
+
+Files: `logic/tutorial.ts` (position and script), `SnakeTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Files
 
 ```

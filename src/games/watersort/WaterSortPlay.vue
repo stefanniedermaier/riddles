@@ -190,6 +190,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('watersort.rules.title')"
+    :tutorial="{ name: 'watersort-tutorial' }"
   >
     <WaterSortRules />
   </PlayBar>

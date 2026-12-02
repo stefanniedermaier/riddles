@@ -66,3 +66,17 @@ export function gridCursorTarget(press: KeyPress, cell: number, width: number, h
       return null
   }
 }
+
+/**
+ * The CSS grid area around `cells` of a board `width` cells wide (1-based lines, end
+ * exclusive): where a tutorial mark covering those cells is placed. `null` for no cells.
+ */
+export function gridAreaOf(cells: readonly number[], width: number): { gridRow: string; gridColumn: string } | null {
+  if (cells.length === 0) return null
+  const rows = cells.map((cell) => Math.floor(cell / width))
+  const cols = cells.map((cell) => cell % width)
+  return {
+    gridRow: `${Math.min(...rows) + 1} / ${Math.max(...rows) + 2}`,
+    gridColumn: `${Math.min(...cols) + 1} / ${Math.max(...cols) + 2}`,
+  }
+}

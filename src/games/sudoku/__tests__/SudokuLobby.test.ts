@@ -54,17 +54,36 @@ describe('SudokuLobby', () => {
     const values = puzzle.givens.slice()
     saveSlotOf('mini').save({ puzzle, values, notes: values.map(() => 0), elapsedMs: 0, hintsUsed: 0, selected: null })
     const { wrapper, router } = await mountLobby()
-    expect(wrapper.text()).toContain('Easy · 0:00')
+    expect(wrapper.text()).toContain('6×6 · Easy · 0:00')
     await wrapper.findAll('.choice')[1]!.trigger('click')
     await flushPromises()
     // A running game: a confirm comes first, nothing starts yet.
     expect(router.currentRoute.value.name).toBe('sudoku')
-    // The classic grid has no running game.
+    // The classic grid has no running game; the mini one stays above the switch, with its size.
     await wrapper.findAll('[role="radio"]')[0]!.trigger('click')
-    expect(wrapper.text()).not.toContain('Easy · 0:00')
+    const html = wrapper.html()
+    expect(html.indexOf('6×6 · Easy · 0:00')).toBeLessThan(html.indexOf('role="radiogroup"'))
+    await wrapper.find('.continue').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'mini' })
+    await router.push('/sudoku')
     await wrapper.findAll('.choice')[2]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ new: 'hard' })
+  })
+
+  it('offers the daily puzzle on both grids', async () => {
+    const { wrapper, router } = await mountLobby()
+    // The daily card comes with the lazily loaded game registry.
+    await vi.waitFor(() => expect(wrapper.find('.note--daily').exists()).toBe(true))
+    const buttons = wrapper.findAll('.note--daily button')
+    expect(buttons.map((button) => button.text())).toEqual(['Play 9×9', 'Play 6×6'])
+    await buttons[1]!.trigger('click')
+    await flushPromises()
+    const query = router.currentRoute.value.query
+    expect(query).toMatchObject({ mode: 'mini', new: 'medium' })
+    expect(query.seed).toBeTruthy()
+    expect(query.daily).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   it('opens a mini challenge on the mini grid', async () => {

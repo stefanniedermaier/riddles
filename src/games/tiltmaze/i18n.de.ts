@@ -66,4 +66,12 @@ export const de: Messages<typeof en> = {
     vibration: 'Vibration',
     vibrationDesc: 'Ein kurzes Brummen, wenn die Kugel gegen eine Wand stößt, in ein Loch fällt oder ins Ziel rollt (nicht auf jedem Gerät).',
   },
+  tutorial: {
+    tilt: 'Kippe dein Handy, und die Kugel rollt bergab. Ohne Kippen ziehst du auf dem Spielfeld – die Kugel rollt in die Richtung, in die du ziehst – oder du hältst die Pfeiltasten.',
+    flag: 'Roll die Kugel zur Fahne: nach rechts, nach unten, dann nach links. Es geht los mit deinem ersten Tippen oder Tastendruck.',
+    holes: 'Vorsicht – wo der Weg nach unten abbiegt, wartet geradeaus ein Loch. Fällt die Kugel hinein, kommt sie an der zuletzt erreichten Fahne wieder heraus (jetzt grün). Im echten Spiel läuft die Uhr dabei weiter.',
+    goal: 'Jetzt roll weiter ins Ziel – den goldenen Becher mit dem Stern. Nimm die Kurve mit Gefühl.',
+    fell: 'Ins Loch gefallen – zurück an der Fahne. Versuch es noch einmal, etwas langsamer.',
+    sizes: 'Leichte Labyrinthe haben keine Löcher. Ab Mittel gibt es Löcher und Fahnen, bei Schwer und Experte liegen manche Löcher direkt neben dem Weg. Deine Zeit zählt – die Steuerung wählst du in den Einstellungen.',
+  },
 }

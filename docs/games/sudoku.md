@@ -26,6 +26,7 @@ Each grid has its own running game, puzzle pool and statistics.
 | Enter a digit             | tap a digit on the number pad            | `1`–`9`               |
 | Remove a digit            | tap the same digit again, or **Erase**   | `Backspace`, `Delete`, `0` |
 | Notes mode on/off         | **Notes**                                | `N`                   |
+| Check entries             | **Check**                                | –                     |
 | Hint                      | **Hint**                                 | `H` (`Esc` closes it) |
 | Undo                      | **Undo**                                 | `Ctrl`/`⌘` + `Z`      |
 | Menu (new game, clear …)  | ⋮ in the app bar                         | –                     |
@@ -36,8 +37,9 @@ Each grid has its own running game, puzzle pool and statistics.
 - The number pad shows how many of each digit are still missing; a digit that is on the
   board nine times is disabled.
 - Tapping a given selects it, which highlights all cells with the same digit.
-- Entries are **not** checked automatically. Wrong entries are only reported when you ask
-  for a hint.
+- Entries are **not** checked automatically: **Check** marks wrong digits in red and counts
+  the new ones as mistakes (a hint reports them too). With *Show mistakes right away* wrong
+  digits turn red and are counted as they are written, and the Check button is gone.
 - The timer pauses while the app is in the background and while the menu is open.
 - **Undo** reverts the last board change, step by step and without limit: entering or
   removing a digit (including the notes cleaned up automatically by it), toggling a note,
@@ -54,6 +56,7 @@ In *Settings → Game settings → Sudoku* or the settings button in the game's 
 | Highlight row, column and box   | on      |
 | Highlight same digits           | on      |
 | Remove notes automatically      | on      |
+| Show mistakes right away        | off     |
 
 (The last chosen grid is stored in the same settings object as `lastMode`.)
 
@@ -158,14 +161,35 @@ Every requested hint is counted and shown in the result dialog.
 
 Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
 win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
-puzzle*, and their result dialog compares both times. The **daily puzzle** is a *Medium*
-classic 9×9 grid: the same for everyone on the same date; the first finished attempt of the day
-counts towards the daily streak. It sits in the game's menu and – unless switched off with
+puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*, on
+the 9×9 or the 6×6 grid – the player picks (`dailyChoices`): the same for everyone on the same
+date; the first puzzle of the day finished counts towards the daily streak and remembers its
+grid, so sharing it later sends the right one. The lobby lists the running games of both grids
+above the grid switch, each with its size. It sits in the game's menu and – unless switched off with
 **Daily puzzle on the home screen** (*Settings → Game settings → Sudoku*, or the settings
 button in the game's menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the
 home screen. Mini 6×6 puzzles can be shared as well (variant `mini-<difficulty>`; `seeded.play`
 opens them with `?mode=mini`). Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 6 ×
+6 mini grid with seven empty cells.
+
+1. E – every row, column and box holds each number once (a box is marked).
+2. A – fill the only number missing in a row.
+3. A – fill the only number missing in a box (the row alone would not tell).
+4. A – switch on *Notes* and note the two candidates of a cell.
+5. A – switch *Notes* off and fill the only number missing in a column.
+6. A – fill the last cells (a wrong digit is refused with a nudge).
+7. E – *Check* (or *Show mistakes right away*) and *Hint*.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `SudokuTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
 
 ## Storage keys
 

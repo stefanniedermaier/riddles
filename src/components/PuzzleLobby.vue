@@ -10,6 +10,8 @@ import GameSettingsButton from '@/components/GameSettingsButton.vue'
 import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import RulesCard from '@/components/RulesCard.vue'
+import TutorialOffer from '@/components/TutorialOffer.vue'
+import { useLobbyTutorial } from '@/components/useLobbyTutorial'
 import { formatDuration } from '@/core/format'
 import { gameName, t } from '@/core/i18n'
 import type { SaveSlot } from '@/core/saveSlot'
@@ -48,7 +50,8 @@ const props = withDefaults(
   { bestMeta: true, statsVariant: undefined, playQuery: undefined, highlight: undefined, warm: undefined },
 )
 
-defineSlots<{ rules(): unknown; header?(): unknown }>()
+/** `continue` replaces the continue button (Sudoku: one per grid, above the grid switch). */
+defineSlots<{ rules(): unknown; header?(): unknown; continue?(): unknown }>()
 
 const router = useRouter()
 const challenge = useChallengeVariant()
@@ -58,6 +61,8 @@ const saved = computed(() => props.save.load())
 
 /** First-time players see the rules first; afterwards they move below the menu. */
 const hasPlayed = saved.value !== null || Object.values(getStats(props.game)).some((s) => s.started > 0)
+
+const { route: tutorial, pendingStart, beforeFirstGame, acceptOffer, declineOffer } = useLobbyTutorial(props.game, hasPlayed)
 
 const accent = `var(--game-${props.game})`
 const name = computed(() => gameName(props.game))
@@ -86,7 +91,7 @@ function start(variant: V): void {
 function onSelect(id: string): void {
   const variant = id as V
   if (saved.value) pending.value = variant
-  else start(variant)
+  else beforeFirstGame(() => start(variant))
 }
 
 function resume(): void {
@@ -106,18 +111,23 @@ onMounted(() => props.warm?.())
 
   <main class="page lobby" :style="{ '--lobby-accent': accent }">
     <LobbyHero :game="game" />
-    <RulesCard v-if="!hasPlayed" :title="rulesTitle" :accent="accent">
+    <RulesCard v-if="!hasPlayed" :title="rulesTitle" :accent="accent" :tutorial="tutorial">
       <slot name="rules" />
     </RulesCard>
 
-    <slot name="header" />
+    <!-- The running game comes first, above a game's own controls (Sudoku's grid switch). -->
+    <slot name="continue">
+      <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
+    </slot>
 
-    <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
+    <div v-if="$slots.header" class="lobby__header">
+      <slot name="header" />
+    </div>
 
     <h2 class="section-title">{{ t('common.newGame') }}</h2>
     <ChoiceList :items="items" :highlight="highlighted" @select="onSelect" />
 
-    <RulesCard v-if="hasPlayed" class="rules--bottom" :title="rulesTitle" :accent="accent">
+    <RulesCard v-if="hasPlayed" class="rules--bottom" :title="rulesTitle" :accent="accent" :tutorial="tutorial">
       <slot name="rules" />
     </RulesCard>
   </main>
@@ -130,9 +140,15 @@ onMounted(() => props.warm?.())
     @confirm="pending && start(pending)"
     @cancel="pending = null"
   />
+  <TutorialOffer :open="pendingStart !== null" :game="game" @start="acceptOffer" @skip="declineOffer" />
 </template>
 
 <style scoped>
+/* Room between the rules card above and a game's own controls (Sudoku's grid switch). */
+.lobby__header {
+  margin-top: var(--space-4);
+}
+
 .rules--bottom {
   margin-top: var(--space-5);
 }

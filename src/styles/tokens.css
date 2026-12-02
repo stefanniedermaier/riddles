@@ -23,6 +23,8 @@
   --color-accent-strong: #4a3bc4;
   --color-accent-soft: #e6e2ff;
   --color-on-accent: #ffffff;
+  /* Hints and tutorial marks on a board: amber, apart from every game colour and card back. */
+  --color-mark: #d97706;
   /* Text and icons on a game colour (--game-*, --accent inside a game). */
   --on-game: #ffffff;
   --color-error: #bf2a43;
@@ -144,6 +146,7 @@
   --color-accent-strong: #a89cff;
   --color-accent-soft: #2f2a55;
   --color-on-accent: #15141b;
+  --color-mark: #fbbf24;
   /* Game colours are lighter in dark mode: dark text on them. */
   --on-game: var(--color-bg);
   --color-error: #ff6b81;

@@ -27,6 +27,29 @@ A won deal can be shared as a link to the same deal; the **daily deal** is *4 fr
 settings → FreeCell*, or the settings button in the game's menu). See
 [cards.md](cards.md#shared-deals-and-the-daily-deal).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A short endgame:
+ace to nine of every suit are on the foundations, the 16 cards ten to king are left, all face
+up.
+
+1. E – the foundations and the four free cells.
+2. A – park the K♠ in a free cell (drag or tap).
+3. A – the uncovered 10♥ onto its foundation.
+4. A – build down in alternating colours (J♠ onto Q♥).
+5. E – how many cards move at once: free cells + 1, doubled per empty column.
+6. A – move a run of three into the empty column.
+7. A – finish alone, or tap *Finish*.
+8. E – *Undo*, *Hint* and the automatic moves to the foundations.
+
+*Finish* appears once every column is in order – after the group move of step 6.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `FreeCellTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 `freecell:current:v1`, `freecell:pool:v1`, `freecell:settings`.

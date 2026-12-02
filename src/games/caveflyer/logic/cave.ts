@@ -264,12 +264,33 @@ export type Obstacle =
    * back, once every `period` metres of flight, from `phase` (0 … 1). A circle.
    */
   | { kind: 'blob'; slot: number; x: number; floor: number; peak: number; r: number; period: number; phase: number }
-  /** Night forest: a tree from the ground – a trunk and a round crown. */
-  | { kind: 'tree'; slot: number; points: Triangle; crown: { x: number; y: number; r: number } }
-  /** Night forest: a branch reaching down from the canopy at the top. */
+  /**
+   * Night forest: a bush or a mushroom from the ground – a stem (`points`: a quadrilateral, from
+   * below the floor up into the crown) and a round crown.
+   * A mushroom's cap ends a little below the crown's centre (`capBottom`): below it, only the
+   * stem is deadly.
+   */
+  | { kind: 'tree'; slot: number; points: Point[]; crown: { x: number; y: number; r: number }; shape: 'bush' | 'mushroom' }
+  /** Night forest: a branch reaching in from the canopy at a flat angle (base at its side). */
   | { kind: 'branch'; slot: number; points: Triangle }
-  /** Night forest: an owl sitting at the tip of a branch from the canopy. */
-  | { kind: 'owl'; slot: number; points: Triangle; x: number; y: number; r: number }
+  /**
+   * Night forest: an owl flying in from the right, through the whole view to the left. It meets
+   * the firefly at `x` (height `y`); where it is follows from the firefly's x (`owlAt`). A circle.
+   */
+  | { kind: 'owl'; slot: number; x: number; y: number; r: number }
+
+/** An owl flies left at this share of the firefly's speed. */
+const OWL_SPEED = 0.6
+
+/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after. */
+export function owlAt(owl: Extract<Obstacle, { kind: 'owl' }>, flyerX: number): Point {
+  return { x: owl.x + (owl.x - flyerX) * OWL_SPEED, y: owl.y }
+}
+
+/** The lower edge of a mushroom's cap (y); a bush's crown is deadly all round. */
+export function capBottom(tree: Extract<Obstacle, { kind: 'tree' }>): number {
+  return tree.shape === 'mushroom' ? tree.crown.y + tree.crown.r * 0.35 : Infinity
+}
 
 /** Where a spider hangs when the firefly is at `flyerX`. */
 export function spiderY(spider: Extract<Obstacle, { kind: 'spider' }>, flyerX: number): number {
@@ -497,30 +518,39 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
   const roll = r(0)
   const top = slot === forced || roll < 0.3
   if (top) {
-    const base = -1.4
-    const lean = 0.6 + r(2) * 0.8
     if (r(3) < 0.3) {
-      // An owl on the tip of a branch, a little lower than plain branches.
-      const y = CANOPY_REACH - r(4) * 0.5
-      const w = 0.55
-      return { kind: 'owl', slot, points: [{ x: x - lean - w / 2, y: base }, { x: x - lean + w / 2, y: base }, { x, y: y + OWL_RADIUS * 0.6 }], x, y, r: OWL_RADIUS }
+      // An owl flying through, at about the height of a branch's tip.
+      return { kind: 'owl', slot, x, y: CANOPY_REACH - r(4) * 0.5, r: OWL_RADIUS }
     }
+    // A branch from the canopy at a flat angle: its base far to one side, high in the leaves.
+    const side = r(2) < 0.5 ? -1 : 1
+    const lean = 3.2 + r(6) * 1.2
     const tipY = SKY + 1.1 + r(4) * (CANOPY_REACH - SKY - 1.1)
-    const w = 0.7 + r(5) * 0.4
-    return { kind: 'branch', slot, points: [{ x: x - lean - w / 2, y: base }, { x: x - lean + w / 2, y: base }, { x, y: tipY }] }
+    const base = -0.2
+    const w = 0.6 + r(5) * 0.3
+    return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] }
   }
   if (roll > 0.3 + lerp(0.3, 0.45, difficulty(start))) return null
-  const width = 0.7 + r(5) * 0.4
+  const width = 0.45 + r(5) * 0.25
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
   const crownR = 0.5 + r(6) * 0.3
   const highest = TREE_LINE + crownR
   const crownY = Math.max(highest, span.bottom - crownR - 0.6 - r(7) * 2.4)
   if (span.bottom - (crownY - crownR) < 1) return null
+  const shape = r(8) < 0.5 ? 'bush' : 'mushroom'
+  // A mushroom's stalk is nearly as wide at the top; a bush's trunk tapers.
+  const topWidth = width * (shape === 'mushroom' ? 0.75 : 0.45)
   return {
     kind: 'tree',
     slot,
-    points: [{ x: x - width / 2, y: span.bottom + 1 }, { x: x + width / 2, y: span.bottom + 1 }, { x, y: crownY }],
+    points: [
+      { x: x - width / 2, y: span.bottom + 1 },
+      { x: x + width / 2, y: span.bottom + 1 },
+      { x: x + topWidth / 2, y: crownY },
+      { x: x - topWidth / 2, y: crownY },
+    ],
     crown: { x, y: crownY, r: crownR },
+    shape,
   }
 }
 
@@ -549,8 +579,10 @@ function webThreads(seed: number, speed: Speed, hub: Point, points: Point[], fro
   const toward = (dx: number, top: boolean): { from: Point; to: Point } => {
     // The corner of the web that points most towards the anchor.
     const dir = { x: dx, y: top ? -1 : 1 }
-    const from = points.reduce((best, p) =>
-      (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+    const from = points.reduce(
+      (best, p) =>
+        (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+      points[0]!,
     )
     const ax = from.x + dx * 1.4
     const wall = caveAt(seed, ax, speed, world)
@@ -630,7 +662,7 @@ function outlineOf(o: Obstacle): Point[] {
     case 'tree':
       return [...o.points, { x: o.crown.x - o.crown.r, y: 0 }, { x: o.crown.x + o.crown.r, y: 0 }]
     case 'owl':
-      return [...o.points, { x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }]
+      return [{ x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }]
     default:
       return o.points
   }
@@ -726,9 +758,14 @@ export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
     case 'icicle':
       return hitsPolygon(p, r, icicleShape(obstacle, p.x))
     case 'tree':
-      return hitsPolygon(p, r, obstacle.points) || hitsCircle(p, r, obstacle.crown.x, obstacle.crown.y, obstacle.crown.r)
-    case 'owl':
-      return hitsPolygon(p, r, obstacle.points) || hitsCircle(p, r, obstacle.x, obstacle.y, obstacle.r)
+      return (
+        hitsPolygon(p, r, obstacle.points) ||
+        (p.y - r <= capBottom(obstacle) && hitsCircle(p, r, obstacle.crown.x, obstacle.crown.y, obstacle.crown.r))
+      )
+    case 'owl': {
+      const at = owlAt(obstacle, p.x)
+      return hitsCircle(p, r, at.x, at.y, obstacle.r)
+    }
     default:
       return hitsPolygon(p, r, obstacle.points)
   }

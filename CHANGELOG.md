@@ -6,8 +6,94 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.0] – 2026-12-02
+
+Every game now teaches itself: an interactive tutorial on a real board. Also a real puzzle in
+Arrows, a larger Tilt Maze Expert, a reworked night forest in Cave Flyer, *Show mistakes right
+away* in Sudoku and Stars, and *End game* in the card games.
+
+### Added
+
+- **Interactive tutorials for all 20 games:** a short round on the game's real board – a coach
+  card explains one idea per step, marks where it happens in amber and waits for you to do it;
+  wrong moves are refused with a short hint and cost nothing. *Play the tutorial* sits at the
+  top of *How to play* in every lobby and in the rules dialog (ⓘ) of every play view; before the
+  very first game of a game it is offered once (*Skip* counts as done). The real-time games
+  freeze between the steps with a large pause sign, run slower and go back to a checkpoint after
+  a crash. A tutorial saves nothing – no game, no statistics, no streaks, no daily result.
+  New storage key `tutorial:done` (part of the backup).
+- **Sudoku:** the daily puzzle can be played on the 9×9 or the 6×6 grid; the day keeps the first
+  one solved and shares the right grid later. The lobby lists the running games of both grids
+  above the grid switch, each with its size.
+- **Sudoku:** *Show mistakes right away* – wrong digits turn red and are counted as they are
+  written, and the *Check* button is gone (as in Nonogram and Mines).
+- **Card games:** *End game* – the flag button in the toolbar gives up a deal without starting a
+  new one (after a confirmation); with no move left it is a primary button without one. The
+  saved game goes, so the lobby no longer offers to continue it.
+
+### Changed
+
+- **Arrows is a real puzzle now:** Expert used to start with about 19 free arrows, most of them
+  on the edge pointing straight out. New heads now block arrows placed before, arrows rarely
+  point straight out of the edge, at most 3 / 4 / 5 / 6 arrows are free at the start, and holes
+  are filled by longer tails, and two heads side by side never point the same way – no more
+  blocks of parallel arrows that all leave alike. Expert starts with about 5 free arrows and
+  longer chains, and is faster to generate. Generator version 2: shared links from before offer
+  a new puzzle.
+- **Arrows:** every arrow end keeps the same margin to its cell's edge, the heads are a little
+  slimmer, and the board has a margin so a hint's outline is never cut off. A tap on that margin
+  hits no cell (in every grid board).
+- **Hint marks in amber** (new token `--color-mark`): a hinted arrow gets an outline around
+  shaft and head; cards are marked with an amber ring a little off the card instead of the game
+  colour, which matched the card backs. A card hint marks every card the move picks up, not
+  only the top one.
+- **Stars:** *Show conflicts right away* became *Show mistakes right away* – stars and marks
+  that contradict the solution turn red and are counted; the *Check* button is gone with it.
+- **Tilt Maze:** the goal is a golden cup with a star (the logo shows it too) instead of a hole
+  with a glowing ring. **Expert** is larger and harder: 12 × 19 instead of 11 × 17, about 40
+  holes instead of 27, a slightly larger ball and holes that pull harder. Easy, Medium and Hard
+  are unchanged; shared links to Expert mazes from before offer a new maze (generator version 3).
+- **Cave Flyer, night forest:** branches reach in at a flat angle with many leaves, owls fly in
+  from the right with beating wings, and from the ground grow bushes and mushrooms on a stalk
+  instead of spikes. The moon stays in the background. Generator version 2: shared links to
+  grottos from before offer a new one.
+- **Cave Flyer, dark flight:** the light comes from the firefly's lantern and shines all
+  round, turning with it; outside it the cave is close to black. Snowflakes fall in the ice
+  cave, drops fall from the hanging spikes of the waterfalls and the ember depths (decoration
+  only), and lava pools follow the slope of the floor.
+- The app's link preview names 20 games of three kinds instead of 17 puzzle games.
+
+### Fixed
+
+- **Card games:** a drop goes to the pile under the pointer – in Solitaire, a card let go over
+  the top of a column could land on the foundation above it (dragging the Q♠ onto the K♥ was
+  refused while a tap played it).
+- **Cards:** no square shadow at the rounded corners (it added up to a dark frame in the stock);
+  dragged cards stay inside the table, so they are no longer cut off and the table no longer
+  scrolls.
+- **Sudoku lobby:** the grid switch no longer sits right under *How to play*.
+
 ### Internal
 
+- Docs: [tutorials](docs/tutorials.md) (engine, coach, marks, adding a tutorial), a *Tutorial*
+  section on every game's page, marks in the design guide; game pages brought up to date
+  (Arrows' generator, Tilt Maze Expert, Cave Flyer, Sudoku, Stars, card games). Plan 28 is done;
+  its open test items are in `docs/open-items.md`.
+- Tests skip local agent worktrees under `.claude/`; Sudoku's settings have an explicit type.
+- The 20 reliability and security findings of SonarQube Cloud on `main` are fixed: sorts state
+  their order (`core/compare.ts`), `reduce()` calls get a start value, Sudoku's hint text key
+  `then` became `thenStep` (an object with `then` is a thenable), `SwitchControl` names its input
+  explicitly (`id`, `label`), and the build scripts accept only a directory inside the project.
+- Less duplicated code: shared steps for the card games' tutorials (`core/cards/tutorial.ts`),
+  Blocks' keyboard and board geometry in `useBlocksPlacement.ts`, Tilt Maze's controls in
+  `useMazeInput.ts` (play view and tutorial), `gridAreaOf` in `core/grid.ts`. SonarQube Cloud
+  leaves the translations out of its copy detection (they mirror each other by design).
+- Dependencies: terser 5.51.4 (dev; fixes GHSA-6jpm-p5cq-9q44, source maps leaking their
+  input – the build ships no source maps).
+- e2e: the tutorial offer and the Arrows tutorial (`e2e/tutorial.spec.ts`, with axe checks); the
+  gameplay tests answer the offer beforehand.
+- Size budgets: all JavaScript and CSS 560 kB gzip (was 458; the tutorial views, their texts
+  and the boards shared by play and tutorial views), the initial load 106 kB (was 100).
 - CI: SonarQube Cloud analyses every pull request and `main` (code quality, security hotspots,
   unit test coverage via `@vitest/coverage-v8`), secretless via GitHub OIDC; its quality gate is
   a required check and gates the deployment. New script `npm run test:coverage`.

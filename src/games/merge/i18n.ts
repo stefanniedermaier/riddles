@@ -47,4 +47,18 @@ export const en = {
     newRecordTile: 'New top tile!',
     menu: 'Merge menu',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    slide: 'Every move slides all tiles at once, as far as they go. Swipe on the board, use the direction buttons or the arrow keys.',
+    slideRight: 'Swipe right: both marked tiles slide to the right edge.',
+    right: 'Swipe to the right this time.',
+    newTile: 'After every move a new tile appears on a free cell – a 2, sometimes a 4. Here it is, top right.',
+    merge: 'Two equal tiles that meet merge into one with their sum. Swipe so the two marked 2s meet – up or down.',
+    meet: 'That way the marked tiles don’t meet. Swipe along the line they share.',
+    again: 'Every merge gives its sum as points. Now merge the two 4s into an 8.',
+    practice: 'Practise a little: keep merging until a 16 is on the board. Tip: keep your biggest tile in a corner.',
+    stuckWay: 'Nothing can slide that way – try another direction.',
+    stuck: 'The board was full – no move left. Here you just go on from your last bigger tile.',
+    goal: 'In a real game you aim for the target tile: 256, 2048 or 4096, depending on the board – and may keep going. The game ends when the board is full and no two equal tiles touch.',
+  },
 }

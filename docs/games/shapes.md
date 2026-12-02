@@ -249,6 +249,26 @@ beam for rockets, a shockwave for dynamite, a rainbow ring for the prism), and t
 every clear fly from the cleared cells to the score, which bumps when they land.
 With reduced motion the final board is shown immediately, without effects or flying points.
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 6 ×
+6 board with five kinds; refills come from a fixed list, then from a fixed seed – the board
+looks the same every time.
+
+1. E – swap two neighbours (swipe or tap both); three or more in a line disappear.
+2. A – a match of three.
+3. A – a match of four: a rocket is left behind.
+4. A – set the rocket off: it clears its row.
+5. E – dynamite (L or T), rainbow ball (five), two specials swapped together.
+6. A – three more matches of the player's own; a possible move lights up after a few seconds.
+7. E – the modes: Zen, Time, Levels.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `ShapesTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage keys
 
 | Key (prefix `riddles:`)       | Content                                                         |

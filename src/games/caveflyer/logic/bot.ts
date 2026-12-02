@@ -43,6 +43,10 @@ function search(run: FlyerRun, depth: number): boolean | null {
   return null
 }
 
+/** The bot's input for the next `BOT_CHUNK` steps (to fly along elsewhere, e.g. the tutorial test). */
+export const botHolds = (run: FlyerRun): boolean => search(run, DEPTH) ?? prefersHold(run)
+export const BOT_CHUNK = CHUNK
+
 export interface BotFlight {
   run: FlyerRun
   /** Physics steps flown. */
@@ -54,7 +58,7 @@ export function flyTo(start: FlyerRun, distance: number): BotFlight {
   let run = start
   let steps = 0
   while (!run.over && run.x < distance) {
-    const holding = search(run, DEPTH) ?? prefersHold(run)
+    const holding = botHolds(run)
     for (let i = 0; i < CHUNK && !run.over; i++) {
       run = step(run, holding).run
       steps++

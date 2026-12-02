@@ -7,7 +7,7 @@
  * and blobs shine through the dark flight.
  */
 import { blobY, caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
-import { alpha, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { alpha, drawDrip, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
 export const LAVA: Palette = {
   wall: '#0d0606',
@@ -145,21 +145,48 @@ export function lavaSurface(f: Frame, weight: (wx: number) => number): void {
   ctx.globalAlpha = 1
 }
 
+/**
+ * A lava pool sunk into the floor: a flat lens whose upper edge follows the floor's line (also
+ * where the floor slopes or bends), with a glow and a bright skin on top.
+ */
 function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1): void {
   const { ctx, u, view } = f
+  const half = width / u
+  // The floor's line around the pool, shifted to the pool's own floor (a blob's pool).
+  const shift = floor - caveAt(view.seed, wx, view.speed, view.world).bottom
+  const n = 12
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let k = 0; k <= n; k++) {
+    const px = wx - half + (2 * half * k) / n
+    xs.push(f.toX(px))
+    ys.push(f.toY(caveAt(view.seed, px, view.speed, view.world).bottom + shift))
+  }
+  const depth = (k: number) => 1 - ((2 * k) / n - 1) ** 2
   const x = f.toX(wx)
-  const y = f.toY(floor + 0.03)
+  const y = ys[n / 2]!
   const bubble = view.motion ? 0.85 + 0.15 * Math.sin(view.time * 2.2 + wx) : 1
   ctx.globalAlpha = w
   glow(ctx, x, y, width * 2.2, `rgba(255, 110, 40, ${alpha(0.45 * bubble)})`)
+  // The pool: on the floor's line at the top, a shallow bowl below it.
   ctx.fillStyle = '#ff8a3a'
   ctx.beginPath()
-  ctx.ellipse(x, y, width, 0.07 * u, 0, 0, TAU)
+  ctx.moveTo(xs[0]!, ys[0]!)
+  for (let k = 1; k <= n; k++) ctx.lineTo(xs[k]!, ys[k]! - 0.02 * u * depth(k))
+  for (let k = n; k >= 0; k--) ctx.lineTo(xs[k]!, ys[k]! + 0.1 * u * depth(k))
+  ctx.closePath()
   ctx.fill()
-  ctx.fillStyle = '#ffd27a'
+  // A bright skin along the surface.
+  ctx.strokeStyle = '#ffd27a'
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  ctx.lineCap = 'round'
   ctx.beginPath()
-  ctx.ellipse(x - width * 0.2, y - 0.01 * u, width * 0.45, 0.025 * u, 0, 0, TAU)
-  ctx.fill()
+  for (let k = 3; k <= n - 4; k++) {
+    const py = ys[k]! - 0.005 * u
+    if (k === 3) ctx.moveTo(xs[k]!, py)
+    else ctx.lineTo(xs[k]!, py)
+  }
+  ctx.stroke()
   ctx.globalAlpha = 1
   f.lights.push({ x, y, r: width * 2.6, color: 'rgba(255, 120, 50, 0.6)', core: 0 })
 }
@@ -209,5 +236,7 @@ export function lavaObstacle(f: Frame, obstacle: Obstacle): void {
     const cy = toY(tip.y + inside)
     glow(ctx, cx, cy, 0.4 * u, `rgba(255, 130, 50, ${alpha(0.4 * pulse)})`)
     f.lights.push({ x: cx, y: cy, r: 0.6 * u, color: 'rgba(255, 130, 50, 0.5)', core: 0 })
+    // Molten drops falling from the hanging spikes (harmless: small, soft, no rim).
+    if (obstacle.kind === 'root') drawDrip(f, tip, 'rgba(255, 190, 110, 0.9)', 'rgba(255, 120, 40, 0.35)')
   }
 }

@@ -106,6 +106,24 @@ home screen** (*Settings → Game settings → Mines*, or the settings button in
 cell is part of the puzzle, so a shared board opens at the same place. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 6 ×
+6 board with four mines; the start area is open, every further cell follows from one number.
+
+1. E – a number counts the mines around it; the marked 1 has only one covered neighbour.
+2. A – flag that mine (long press, right click or the *Flag* tool).
+3. A – open a safe cell next to a satisfied 1.
+4. A – tap a satisfied number to open all its other neighbours at once (chord).
+5. A – clear the rest of the board.
+6. E – every board is solvable by logic alone; *Hint* explains the next safe step.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `MinesTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key                    | Content                                                                 |

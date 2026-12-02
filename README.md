@@ -37,6 +37,7 @@ Every puzzle and level is generated on the fly.
 - **Installable** on iOS and Android (home screen icon, full-screen, works offline)
 - **Endless content** – puzzles are generated on the device, each with a unique solution
   and a difficulty rating based on the logic techniques it requires
+- **Interactive tutorials** – every game teaches its rules step by step on a real board
 - **Resume** any running game, **statistics** and personal bests
 - **Daily puzzles** – one puzzle per game and day, the same for everyone, with **streaks**
   (*Today's puzzles* on the home screen; each game can leave it out)
@@ -85,6 +86,7 @@ Tech stack: Vue 3, TypeScript, Vite, vite-plugin-pwa (Workbox), Vitest, Playwrig
 
 - [Architecture](docs/architecture.md) – structure, core modules, how games plug in, storage keys
 - [Development](docs/development.md) – setup, testing, conventions, adding a game or translation
+- [Tutorials](docs/tutorials.md) – the interactive tutorials: engine, coach, marks, adding one to a game
 - [Design guide](docs/design-guide.md) – colours, shapes, game art, lobbies, motion and accessibility for app and games
 - [Deployment](docs/deployment.md) – GitHub Pages, CI workflow, releasing a version, PWA updates
 - [Privacy](docs/privacy.md) – what is stored and where

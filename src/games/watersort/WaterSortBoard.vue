@@ -13,6 +13,8 @@ const props = defineProps<{
   selected: number | null
   /** Tubes highlighted by a hint. */
   hint?: { from: number; to: number } | null
+  /** Tubes the tutorial points at: outlined in the shared mark colour (plan 28). */
+  mark?: readonly number[]
   /** The last pour (animated). */
   poured?: Pour | null
   /** Tube that refused a pour (shakes). */
@@ -195,6 +197,7 @@ const views = computed(() =>
         'tube--complete': tube.complete,
         'tube--hint': hint?.from === tube.index || hint?.to === tube.index,
         'tube--refused': refused?.tube === tube.index,
+        'tube--mark': mark?.includes(tube.index),
       }"
       :data-tube="tube.index"
       :aria-label="tube.label"
@@ -479,6 +482,19 @@ const views = computed(() =>
   box-shadow:
     0 0 0 3px var(--color-accent-soft),
     0 6px 12px rgb(0 0 0 / 12%);
+}
+
+/*
+ * A tube the tutorial points at: a steady outline around the whole tube (rim, glass and
+ * number) in the shared mark colour – never on the liquid, whose colours it must not resemble.
+ */
+.tube--mark::after {
+  content: '';
+  position: absolute;
+  inset: -8px -9px -4px;
+  border: 3px solid var(--color-mark);
+  border-radius: 14px;
+  pointer-events: none;
 }
 
 .tube--complete .tube__body {

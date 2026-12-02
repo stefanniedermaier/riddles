@@ -89,6 +89,7 @@ One line per module, from its header comment. Grouped by purpose:
 | `grid.ts`, `bits.ts` | Square-grid helpers (rows, columns, neighbours, arrow-key cursor `gridCursorTarget`) and bit helpers for candidate masks. |
 | `guards.ts`          | Small type guards for validating persisted data.                                                 |
 | `check.ts`           | Toast text after *Check*: no mistakes, one or several.                                           |
+| `tutorial.ts`        | Interactive tutorials: steps over a game's own state and moves (offer / after move / event / next), finished tutorials. See [tutorials](tutorials.md). |
 
 **Sharing and the daily puzzle**
 
@@ -188,6 +189,9 @@ are created afresh per mode with `keyedBy(param, loader)` (`src/games/keyedView.
 Card games: `components/cards/CardGameView.vue` + `CardGameLobby.vue`. Arcade games:
 `useArcadeSession` + `components/ArcadeLobby.vue`, with `ArcadeBar.vue` (rules and pause
 buttons), `PauseMenu.vue`, `ArcadeHud.vue`, `ArcadeMain.vue` and `DirectionPad.vue`.
+Tutorials: `components/TutorialCoach.vue`, `TutorialOffer.vue`, `useLobbyTutorial.ts` and, for
+the card games, `cards/CardTutorialView.vue`; each game adds `logic/tutorial.ts`, a
+`<Game>Tutorial.vue` and the route `tutorialRoute(...)` – see [tutorials](tutorials.md).
 
 `src/games/modules.ts` is the **only list of games**. Everything else is derived from it:
 
@@ -287,6 +291,7 @@ incompatible format change instead of crashing the app.
 | `daily:home:v1`              | Games whose daily is not listed on the home screen |
 | `shared:origin:v1`           | Origin of the puzzle being played (friend's result, daily date, Cave Flyer speed), matched by seed |
 | `app:seenVersion`            | Last app version the player saw (*What's new*) |
+| `tutorial:done`              | Games whose tutorial was finished or skipped (only decides the first-start question) |
 | `<game>:settings`            | Game-specific options                       |
 | `sudoku:current:v1`          | Running Sudoku game                         |
 | `sudoku:pool:v1`             | Pre-generated Sudoku puzzles                |

@@ -12,6 +12,7 @@
  * - The home screen's *Today's puzzles* row lists the open dailies of the games the player has
  *   not switched off (`daily:home:v1`, the game's settings), longest current streak first.
  */
+import { compareCodeUnits } from './compare'
 import type { GameId } from '@/games/types'
 import { hashSeed } from './rng'
 import { load, save, usePersistentRef } from './storage'
@@ -69,6 +70,8 @@ export interface DailyResult {
   seed?: number
   /** Cave Flyer: metres flown (the friend's crash marker). */
   distance?: number
+  /** The variant played, where a game offers several (`dailyChoices`); else its `daily`. */
+  variant?: string
 }
 
 type DailyBook = Partial<Record<GameId, Record<string, DailyResult>>>
@@ -86,7 +89,8 @@ function isResult(raw: unknown): raw is DailyResult {
     (r.kind === 'time' || r.kind === 'score') &&
     Number.isInteger(r.version) &&
     (r.seed === undefined || (Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff)) &&
-    (r.distance === undefined || (Number.isFinite(r.distance) && r.distance >= 0))
+    (r.distance === undefined || (Number.isFinite(r.distance) && r.distance >= 0)) &&
+    (r.variant === undefined || typeof r.variant === 'string')
   )
 }
 
@@ -138,7 +142,7 @@ export interface DailySummary {
 /** Days played and streaks of a game's daily. */
 export function dailySummary(game: GameId, now: string = today()): DailySummary {
   const days = read()[game] ?? {}
-  const dates = Object.keys(days).sort()
+  const dates = Object.keys(days).sort(compareCodeUnits)
   let longest = 0
   let run = 0
   let previous: string | null = null

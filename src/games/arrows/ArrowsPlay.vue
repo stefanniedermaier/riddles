@@ -178,6 +178,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('arrows.rules.title')"
+    :tutorial="{ name: 'arrows-tutorial' }"
   >
     <ArrowsRules />
   </PlayBar>

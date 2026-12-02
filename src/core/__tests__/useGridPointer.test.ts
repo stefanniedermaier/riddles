@@ -48,6 +48,18 @@ describe('cellFromPoint', () => {
     expect(cellFromPoint(null, { clientX: 10, clientY: 10 }, 3, 2)).toBe(-1)
   })
 
+  it('ignores a point on the padding around the cells', () => {
+    const el = boardElement()
+    el.style.padding = '20px'
+    document.body.append(el)
+    // 260×160 px of cells inside a 20 px margin.
+    expect(cellFromPoint(el, { clientX: 10, clientY: 100 }, 3, 2)).toBe(-1)
+    expect(cellFromPoint(el, { clientX: 150, clientY: 190 }, 3, 2)).toBe(-1)
+    expect(cellFromPoint(el, { clientX: 25, clientY: 25 }, 3, 2)).toBe(0)
+    expect(cellFromPoint(el, { clientX: 275, clientY: 175 }, 3, 2)).toBe(5)
+    el.remove()
+  })
+
   it('prefers the element under the pointer', () => {
     const el = boardElement()
     const cell = document.createElement('span')

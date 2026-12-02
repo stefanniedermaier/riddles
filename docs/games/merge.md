@@ -58,6 +58,25 @@ contrast; values ≥ 8192 share a dark (light theme) / light (dark theme) "high"
 sizes depend on the number of digits and the tile size (container query units), so 5-digit
 values fit.
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A 4 × 4 board
+with two tiles; new tiles appear on fixed cells, so every step works the same way.
+
+1. E – every move slides all tiles as far as they go (swipe, direction buttons, arrow keys).
+2. A – swipe right.
+3. E – after every move a new tile appears (marked).
+4. A – merge the two 2s (up or down).
+5. A – merge the two 4s into an 8.
+6. A – practise until a 16 is on the board.
+7. E – the target tile per board (256, 2048, 4096) and the end of the game.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `MergeTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Persistence & statistics
 
 | Key (prefix `riddles:`)      | Content                                                      |

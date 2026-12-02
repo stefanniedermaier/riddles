@@ -45,4 +45,15 @@ export const en = {
   result: {
     solvedText: 'The water reaches every pipe.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    goal: 'The marked circle is the source. Turn the tiles until every pipe is joined to it – then water fills them all, with no open ends.',
+    rotate: 'Tap the marked tile to turn it a quarter turn clockwise. Keep tapping until its pipe meets the source.',
+    rotateMarked: 'Tap the marked tile.',
+    water: 'Water runs through every pipe that is joined to the source – those pipes take its colour. The Water counter shows how much of the board is filled.',
+    lock: 'This tile is right now. Press and hold it (or right-click it) to lock it – a locked tile can\'t be turned by mistake.',
+    lockMarked: 'Press and hold the marked tile (or right-click it) – a tap would turn it.',
+    rest: 'Now connect the rest: turn the tiles until water reaches every pipe. Undo takes back a turn; lock the tiles you are sure of.',
+    help: 'Stuck in a real game? Hint turns one tile the right way and locks it.',
+  },
 }

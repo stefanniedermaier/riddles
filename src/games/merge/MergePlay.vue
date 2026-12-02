@@ -246,6 +246,7 @@ function onKeydown(event: KeyboardEvent): void {
     v-model:rules-open="showRules"
     :title="title"
     :back-to="{ name: 'merge' }"
+    :tutorial="{ name: 'merge-tutorial' }"
     :can-pause="run !== null"
     :pause-disabled="result !== null"
     @pause="menuOpen = true"

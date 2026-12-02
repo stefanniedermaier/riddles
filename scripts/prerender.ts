@@ -7,11 +7,19 @@
 //
 //   node scripts/prerender.ts [dist]
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 
 import { fileOf, loadGames, pagesFor, renderNotFound, renderPage, sitemap } from './seo.ts'
 
-const dist = process.argv[2] ?? 'dist'
+/** The build directory: `dist`, or the argument – which must lie inside the project. */
+function distDir(arg: string | undefined): string {
+  const root = process.cwd()
+  const dir = resolve(root, arg ?? 'dist')
+  if (dir !== root && !dir.startsWith(root + sep)) throw new Error(`prerender: ${dir} is outside the project`)
+  return dir
+}
+
+const dist = distDir(process.argv[2])
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
 const games = await loadGames()
 const pages = pagesFor(games)

@@ -114,4 +114,15 @@ export const de: Messages<typeof en> = {
     void: 'kein Feld',
     shuffled: 'Keine Züge mehr – neu gemischt!',
   },
+  tutorial: {
+    swap: 'Tausche zwei benachbarte Steine: Wische einen Stein zu seinem Nachbarn oder tippe erst den einen, dann den anderen an. Drei oder mehr gleiche in einer Reihe oder Spalte verschwinden, und von oben fallen neue nach.',
+    three: 'Tausche die beiden markierten Steine: Die Erdbeere rutscht nach unten, und drei Erdbeeren stehen in einer Reihe.',
+    four: 'Vier gleiche in einer Reihe hinterlassen einen Spezialstein. Tausche die beiden markierten Steine unten: vier Blätter in einer Reihe.',
+    rocket: 'Da ist die Rakete! Bilde mit ihr eine Reihe wie mit einem normalen Blatt: Tausche die markierten Steine, und sie räumt ihre ganze Reihe ab.',
+    specials: 'Größere Reihen ergeben weitere Spezialsteine: Eine L- oder T-Form macht Dynamit (räumt die Umgebung ab), fünf in einer Reihe eine Regenbogenkugel (räumt eine Sorte ab). Tauschst du zwei Spezialsteine miteinander, gehen beide zusammen los.',
+    practice: 'Jetzt du allein: Bilde noch drei Reihen – welche du findest. Du hängst fest? Nach ein paar Sekunden leuchtet ein möglicher Zug auf.',
+    modes: '„Zen“ ist endlos und entspannt. Bei „Zeit“ hast du 90 Sekunden – Spezialsteine und große Kettenreaktionen geben Bonuszeit. Bei „Level“ erreichst du Ziele mit einer begrenzten Zahl an Zügen, und Hindernisse stehen im Weg.',
+    marked: 'Tausche die beiden markierten Steine – wische den einen auf den anderen.',
+    noMatch: 'Dieser Tausch ergibt keine Dreierreihe, deshalb springen die Steine zurück. Such zwei gleiche mit einem dritten in der Nähe.',
+  },
 }

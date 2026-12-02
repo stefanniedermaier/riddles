@@ -38,6 +38,7 @@ light *and* dark variants where the background changes.
 | `--color-accent(-strong/-soft)`        | primary buttons, selection, focus – **the game colour inside a game** (see below) |
 | `--color-error/-success/-warning`      | states; always paired with a symbol or text                |
 | `--game-<id>`                          | the game's colour (light and dark variant)                 |
+| `--color-mark`                         | marks of the tutorials and of card and arrow hints (amber, the same in every game; see below) |
 
 ### The game colour is the accent inside a game
 
@@ -47,6 +48,17 @@ light *and* dark variants where the background changes.
 buttons, selected tubes, focus rings and hint outlines are orange in Code Breaker, green in
 Mines and so on – never the app's violet. `GameBackdrop` and Shapes' `GardenBackdrop` call
 it; a new game gets it for free by using `GameBackdrop`.
+
+### Marks are amber, not the game colour
+
+What the player should look at – a tutorial step's target, a card hint, an Arrows hint – is
+marked in `--color-mark` (amber; light `#d97706`, dark `#fbbf24`), not in the game colour,
+which card backs, arrows and pieces already use. A mark is a **steady outline** with at least
+3 : 1 against the board and the marked piece (pulsing would drop below it half the time), set
+apart by a glow where the neighbouring surface is of similar brightness, and it surrounds
+**the whole thing that moves** (an arrow's shaft and head, every card of a run). Card marks
+are a ring a little off the card; boards keep a margin so a mark is never cut off. Details:
+[tutorials](tutorials.md#marks).
 
 ### Dark mode
 

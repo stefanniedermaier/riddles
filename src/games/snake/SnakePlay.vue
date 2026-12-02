@@ -251,6 +251,7 @@ const hud = computed(() =>
     v-model:rules-open="showRules"
     :title="title"
     :back-to="{ name: 'snake' }"
+    :tutorial="{ name: 'snake-tutorial' }"
     :can-pause="run !== null"
     :pause-disabled="result !== null"
     @pause="menuOpen = true"

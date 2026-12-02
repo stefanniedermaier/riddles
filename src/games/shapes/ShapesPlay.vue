@@ -386,6 +386,7 @@ onBeforeUnmount(() => {
     class="shapes-play-bar"
     :title="title"
     :back-to="{ name: 'shapes' }"
+    :tutorial="{ name: 'shapes-tutorial' }"
     :can-pause="run !== null"
     :pause-disabled="finished"
     @pause="openMenu"

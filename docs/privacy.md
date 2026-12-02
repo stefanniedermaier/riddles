@@ -36,6 +36,8 @@ with `riddles:`:
   `shared:origin:v1`
 - the last app version you saw, so the release notes appear once after an update –
   `app:seenVersion`
+- the games whose tutorial you finished or skipped, so the offer before the first game
+  appears only once – `tutorial:done`
 
 Nothing of this is ever sent anywhere.
 

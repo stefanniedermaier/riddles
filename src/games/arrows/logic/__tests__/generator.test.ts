@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { dependencyDepth, solveOrder } from '../analysis'
-import { generatePuzzle, PARAMS } from '../generator'
+import { dependencyDepth, freeArrows, headOf, parallelNeighbours, rayCells, solveOrder } from '../analysis'
+import { generatePuzzle, GROWN_EXTRA, PARAMS } from '../generator'
 import { DIFFICULTIES, SIZES, isArrowsPuzzle } from '../types'
 
 describe('arrows generator', () => {
@@ -17,7 +17,7 @@ describe('arrows generator', () => {
         expect(covered / puzzle.size ** 2).toBeGreaterThanOrEqual(params.coverage)
         expect(puzzle.arrows.length).toBeGreaterThanOrEqual(params.arrows[0])
         expect(puzzle.arrows.length).toBeLessThanOrEqual(params.arrows[1])
-        for (const arrow of puzzle.arrows) expect(arrow.cells.length).toBeLessThanOrEqual(params.maxLength)
+        for (const arrow of puzzle.arrows) expect(arrow.cells.length).toBeLessThanOrEqual(params.maxLength + GROWN_EXTRA)
 
         expect(solveOrder(puzzle)).toHaveLength(puzzle.arrows.length)
         expect(dependencyDepth(puzzle)).toBe(puzzle.depth)
@@ -26,6 +26,25 @@ describe('arrows generator', () => {
       }
     })
   }
+
+  it('leaves only a few arrows free at the start, rarely ones pointing straight out of the edge', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const puzzle = generatePuzzle(difficulty, seed)
+        expect(freeArrows(puzzle).length).toBeLessThanOrEqual(PARAMS[difficulty].free)
+        const edgeOut = puzzle.arrows.filter((arrow) => rayCells(puzzle.size, headOf(arrow), arrow.dir).length === 0)
+        expect(edgeOut.length).toBeLessThanOrEqual(PARAMS[difficulty].free)
+      }
+    }
+  })
+
+  it('never puts two heads side by side that point the same way', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (let seed = 1; seed <= 20; seed++) {
+        expect(parallelNeighbours(generatePuzzle(difficulty, seed))).toEqual([])
+      }
+    }
+  })
 
   it('is deterministic per seed', () => {
     expect(generatePuzzle('medium', 42)).toEqual(generatePuzzle('medium', 42))

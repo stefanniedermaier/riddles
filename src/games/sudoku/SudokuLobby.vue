@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
+import ContinueButton from '@/components/ContinueButton.vue'
 import PuzzleLobby from '@/components/PuzzleLobby.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { formatDuration } from '@/core/format'
@@ -41,11 +42,27 @@ const modeOptions = computed(() => [
   { value: 'mini', label: t('sudoku.modes.mini') },
 ])
 
-const savedLabel = (saved: SudokuSave) =>
+const gridOf = (grid: SudokuMode) => (grid === 'mini' ? '6×6' : '9×9')
+
+const savedLabel = (saved: SudokuSave, grid: SudokuMode = mode.value) =>
   t('sudoku.lobby.continueDetail', {
+    grid: gridOf(grid),
     difficulty: t(`difficulty.${saved.puzzle.difficulty}`),
     time: formatDuration(saved.elapsedMs),
   })
+
+/** Running games of both grids, shown above the grid switch (each with its size). */
+const router = useRouter()
+const running = computed(() =>
+  (['classic', 'mini'] as const).flatMap((grid) => {
+    const saved = saveSlotOf(grid).load()
+    return saved ? [{ grid, detail: savedLabel(saved, grid) }] : []
+  }),
+)
+
+function resume(grid: SudokuMode): void {
+  void router.push({ name: 'sudoku-play', query: grid === 'mini' ? { mode: 'mini' } : {} })
+}
 
 const bestLabel = (_: Difficulty, best: number | undefined) =>
   best !== undefined ? t('sudoku.lobby.best', { time: formatDuration(best) }) : t('sudoku.lobby.noBest')
@@ -66,6 +83,9 @@ watch(mode, (current) => poolOf(current).warm(difficultiesOf(current)), { immedi
     :play-query="mode === 'mini' ? { mode: 'mini' } : {}"
     :highlight="challengeHighlight"
   >
+    <template #continue>
+      <ContinueButton v-for="entry in running" :key="entry.grid" :detail="entry.detail" @click="resume(entry.grid)" />
+    </template>
     <template #header>
       <SegmentedControl v-model="mode" :options="modeOptions" :label="t('sudoku.modes.label')" />
     </template>

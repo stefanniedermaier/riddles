@@ -104,6 +104,7 @@ export const spider: CardGameDef<State, Move, Variant> = {
     })
   },
   pilesOf: (move) => (move.k === 'deal' ? ['s'] : [move.from, move.to]),
+  movedOf: (move) => (move.k === 'move' ? { pile: move.from, n: move.n } : null),
   deal: async (variant, solvable) => (solvable ? (await pool.take(variant)).seed : randomSeed()),
   version: descriptor.seeded?.version ?? 1,
   dealFrom: async (variant, seed) => (await pool.make(variant, seed)).seed,

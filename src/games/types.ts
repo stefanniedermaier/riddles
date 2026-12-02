@@ -43,6 +43,11 @@ export interface SeededGame {
   version: number
   /** The variant of the daily puzzle. */
   daily: string
+  /**
+   * Variants to choose from for today's puzzle, `daily` among them, each with a short name for
+   * its button (Sudoku: 9×9 or 6×6). The day keeps one result – the first one solved.
+   */
+  dailyChoices?: readonly { variant: string; label: () => string }[]
   /** The play route of a given puzzle: the variant plus `seed` (and `daily`) in the query. */
   play: (variant: string, query: Record<string, string>) => RouteLocationRaw
 }

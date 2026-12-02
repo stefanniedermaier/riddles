@@ -10,6 +10,8 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
 import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import RulesCard from '@/components/RulesCard.vue'
+import TutorialOffer from '@/components/TutorialOffer.vue'
+import { useLobbyTutorial } from '@/components/useLobbyTutorial'
 import { formatDuration, formatNumber } from '@/core/format'
 import { gameName, t } from '@/core/i18n'
 import { useChallengeVariant } from '@/core/share'
@@ -47,6 +49,7 @@ const items = computed(() =>
 )
 
 const pending = ref<V | null>(null)
+const { route: tutorial, pendingStart, beforeFirstGame, acceptOffer, declineOffer } = useLobbyTutorial(props.game.id, hasPlayed)
 
 function start(variant: V): void {
   void router.push({ name: `${props.game.id}-play`, query: { new: variant } })
@@ -54,7 +57,7 @@ function start(variant: V): void {
 
 function onSelect(id: string): void {
   if (hasSave) pending.value = id as V
-  else start(id as V)
+  else beforeFirstGame(() => start(id as V))
 }
 
 onMounted(() => props.game.warm?.())
@@ -70,7 +73,7 @@ onMounted(() => props.game.warm?.())
 
   <main class="page lobby" :style="{ '--lobby-accent': 'var(--game-' + game.id + ')' }">
     <LobbyHero :game="game.id" />
-    <RulesCard v-if="!hasPlayed" :title="t('cards.play.rules')" :accent="`var(--game-${game.id})`">
+    <RulesCard v-if="!hasPlayed" :title="t('cards.play.rules')" :accent="`var(--game-${game.id})`" :tutorial="tutorial">
       <ul class="rules">
         <li v-for="key in game.rulesKeys" :key="key">{{ t(key) }}</li>
       </ul>
@@ -81,7 +84,7 @@ onMounted(() => props.game.warm?.())
     <h2 class="section-title">{{ t('common.newGame') }}</h2>
     <ChoiceList :items="items" :highlight="challenge" @select="onSelect" />
 
-    <RulesCard v-if="hasPlayed" class="rules--bottom" :title="t('cards.play.rules')" :accent="`var(--game-${game.id})`">
+    <RulesCard v-if="hasPlayed" class="rules--bottom" :title="t('cards.play.rules')" :accent="`var(--game-${game.id})`" :tutorial="tutorial">
       <ul class="rules">
         <li v-for="key in game.rulesKeys" :key="key">{{ t(key) }}</li>
       </ul>
@@ -96,6 +99,7 @@ onMounted(() => props.game.warm?.())
     @confirm="pending && start(pending)"
     @cancel="pending = null"
   />
+  <TutorialOffer :open="pendingStart !== null" :game="game.id" @start="acceptOffer" @skip="declineOffer" />
 </template>
 
 <style scoped>
