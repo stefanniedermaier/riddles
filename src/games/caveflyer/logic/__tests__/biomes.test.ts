@@ -20,6 +20,7 @@ import {
 } from '../biomes'
 import {
   blobY,
+  capBottom,
   caveAt,
   corridorAt,
   crashes,
@@ -30,6 +31,7 @@ import {
   icicleShape,
   isOpen,
   obstacleIn,
+  owlAt,
   PASSAGE,
   RADIUS,
   SKY,
@@ -274,7 +276,8 @@ describe('new hazards', () => {
       }
       for (const o of canopy) {
         const tipY = o.kind === 'owl' ? o.y + o.r : o.points[2].y
-        expect(corridorAt(seed, o.points[2].x, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
+        const tipX = o.kind === 'owl' ? o.x : o.points[2].x
+        expect(corridorAt(seed, tipX, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
         expect(o.kind !== 'owl' || hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
       }
     }
@@ -292,6 +295,37 @@ describe('new hazards', () => {
         free = kind === 'branch' || kind === 'owl' ? 0 : free + 1
         expect(free).toBeLessThanOrEqual(2)
       }
+    }
+  })
+})
+
+describe('forest look', () => {
+  it('an owl flies in from the right and out to the left, and is only met where it meets the firefly', () => {
+    const owl = obstaclesOf('owl', SEEDS[0]!, 'normal')[0]!
+    // Before the meeting the owl is to the right of the firefly, after it to the left.
+    expect(owlAt(owl, owl.x - 5).x).toBeGreaterThan(owl.x - 5 + 5)
+    expect(owlAt(owl, owl.x + 5).x).toBeLessThan(owl.x + 5 - 5)
+    expect(owlAt(owl, owl.x)).toEqual({ x: owl.x, y: owl.y })
+    expect(hitsObstacle({ x: owl.x, y: owl.y }, RADIUS, owl)).toBe(true)
+    // Its flight path is no wall: the same height a little earlier or later is free.
+    expect(hitsObstacle({ x: owl.x - 1, y: owl.y }, RADIUS, owl)).toBe(false)
+    expect(hitsObstacle({ x: owl.x + 1, y: owl.y }, RADIUS, owl)).toBe(false)
+  })
+
+  it('branches reach in at a flat angle; below a mushroom cap only the stalk is deadly', () => {
+    const branches = SEEDS.flatMap((seed) => obstaclesOf('branch', seed, 'normal'))
+    for (const { points: [a, b, c] } of branches) {
+      const base = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      expect(Math.abs(c.x - base.x)).toBeGreaterThan(Math.abs(c.y - base.y))
+    }
+    const trees = SEEDS.flatMap((seed) => obstaclesOf('tree', seed, 'normal'))
+    expect(new Set(trees.map((t) => t.shape))).toEqual(new Set(['bush', 'mushroom']))
+    for (const tree of trees.filter((t) => t.shape === 'mushroom')) {
+      const { x, y, r } = tree.crown
+      const below = { x: x - r * 0.9, y: capBottom(tree) + RADIUS + 0.05 }
+      expect(y + r).toBeGreaterThan(below.y - RADIUS)
+      expect(hitsObstacle(below, RADIUS, { ...tree, points: tree.points.map((p) => ({ x: p.x + 100, y: p.y })) })).toBe(false)
+      expect(hitsObstacle({ x, y: y - r * 0.5 }, RADIUS, tree)).toBe(true)
     }
   })
 })

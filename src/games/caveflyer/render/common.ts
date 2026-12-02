@@ -483,18 +483,20 @@ const glowBoost = (view: { glow: number }): number => Math.min(1, Math.max(0, vi
 export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], tops: number[], bottoms: number[], slots: number[]): void {
   const { ctx, u, view } = f
   const boost = glowBoost(view)
-  const radius = (3.4 + 2 * boost) * u
+  const radius = (3.1 + 2 * boost) * u
   // The lantern shines ahead: the light's centre sits a little in front of the firefly.
   const lx = fx + 1.3 * u
-  const dark = ctx.createRadialGradient(lx, fy, radius * 0.4, lx, fy, radius)
-  dark.addColorStop(0, 'rgba(2, 5, 10, 0)')
-  dark.addColorStop(0.55, 'rgba(2, 5, 10, 0.55)')
-  dark.addColorStop(1, 'rgba(2, 5, 10, 0.95)')
+  // Close to black outside the light: only the firefly's own light shows the way.
+  const dark = ctx.createRadialGradient(lx, fy, radius * 0.35, lx, fy, radius)
+  dark.addColorStop(0, 'rgba(1, 2, 4, 0)')
+  dark.addColorStop(0.45, 'rgba(1, 2, 4, 0.72)')
+  dark.addColorStop(0.8, 'rgba(1, 2, 4, 0.97)')
+  dark.addColorStop(1, 'rgba(1, 2, 4, 0.99)')
   ctx.fillStyle = dark
   ctx.fillRect(0, 0, view.width, view.height)
   // Faint rims of the walls and outlines of the hazards: the way can always be guessed.
   ctx.save()
-  ctx.globalAlpha = 0.3
+  ctx.globalAlpha = 0.2
   ctx.strokeStyle = f.pal.rim
   ctx.lineWidth = Math.max(1, 0.04 * u)
   for (const ys of [tops, bottoms]) {
@@ -511,13 +513,14 @@ export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], top
   for (let i = xs.length - 1; i >= 0; i--) corridor.lineTo(xs[i]!, bottoms[i]!)
   corridor.closePath()
   ctx.clip(corridor)
-  ctx.globalAlpha = 0.42
+  ctx.globalAlpha = 0.32
   ctx.lineWidth = Math.max(1, 0.045 * u)
   for (const hazard of f.hazards) ctx.stroke(hazard)
   ctx.restore()
   // Light sources.
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = 0.7
   for (const light of f.lights) glow(ctx, light.x, light.y, light.r, light.color)
   ctx.restore()
   for (const light of f.lights) {

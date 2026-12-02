@@ -22,8 +22,9 @@ export const descriptor: GameDescriptor = {
   variants: VARIANTS,
   statKind: 'score',
   // The cave and the physics are the "generator": a shared grotto is the same while both are.
+  // Version 2: the night forest's branches, owls (flying), bushes and mushrooms.
   seeded: {
-    version: 1,
+    version: 2,
     daily: 'endless',
     play: (variant, query) => ({ name: 'caveflyer-play', params: { variant }, query: { new: '1', ...query } }),
   },
