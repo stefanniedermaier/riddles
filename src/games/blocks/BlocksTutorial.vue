@@ -15,10 +15,10 @@ import { afterMove, currentStep, markTutorialDone, nextStep, offerMove, startTut
 import BlockPiece from './BlockPiece.vue'
 import BlocksBoard from './BlocksBoard.vue'
 import type { ClearingBlock } from './boardTypes'
-import { SIZE, cellsOf, type BlocksRun } from './logic/engine'
+import { cellsOf, type BlocksRun } from './logic/engine'
 import { BLOCKS_TUTORIAL, tutorialPlace, tutorialStart } from './logic/tutorial'
 import { loadRun } from './store'
-import { useBlocksPlacement } from './useBlocksPlacement'
+import { useBlocksBoard, useBlocksPlacement } from './useBlocksPlacement'
 
 /**
  * The Blocks tutorial (plan 28): the real board, tray, drag and tap-to-place on a hand-made
@@ -36,18 +36,11 @@ const announcement = ref('')
 /** Nothing to do until *Next* (or the end): the board is frozen. */
 const frozen = computed(() => step.value?.kind !== 'act')
 
-const boardRef = ref<InstanceType<typeof BlocksBoard> | null>(null)
-const boardEl = computed(() => boardRef.value?.root ?? null)
-const cellPx = ref(40)
-
-function measure(): void {
-  const rect = boardEl.value?.getBoundingClientRect()
-  if (rect && rect.width > 0) cellPx.value = rect.width / SIZE
-}
-
-const trayCell = computed(() => Math.min(22, Math.max(12, cellPx.value * 0.5)))
+const { setBoard, boardEl, cellPx, measure, trayCell } = useBlocksBoard()
 
 const {
+  onKeydown,
+  onWindowKeydown,
   selected,
   cursor,
   drag,
@@ -111,39 +104,6 @@ function commit(slot: number, anchor: number): void {
   if (tutorial.value.done) markTutorialDone('blocks')
 }
 
-// ---------------------------------------------------------------------------
-// Keyboard: 1–3 select a piece, arrows move the cursor, Enter places (as in the game).
-
-function onKeydown(event: KeyboardEvent): void {
-  const current = run.value
-  if (!current || frozen.value || event.ctrlKey || event.metaKey || event.altKey) return
-  if (/^[1-3]$/.test(event.key)) {
-    const slot = Number(event.key) - 1
-    if (current.tray[slot]) selected.value = slot
-    cursor.value ??= 0
-    event.preventDefault()
-    return
-  }
-  const deltas: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
-  const delta = deltas[event.key]
-  if (delta) {
-    const cell = cursor.value ?? 0
-    const row = Math.min(SIZE - 1, Math.max(0, Math.floor(cell / SIZE) + delta[0]))
-    const col = Math.min(SIZE - 1, Math.max(0, (cell % SIZE) + delta[1]))
-    cursor.value = row * SIZE + col
-    event.preventDefault()
-  } else if ((event.key === 'Enter' || event.key === ' ') && selected.value !== null && cursor.value !== null) {
-    commit(selected.value, cursor.value)
-    event.preventDefault()
-  } else if (event.key === 'Escape') {
-    selected.value = null
-  }
-}
-
-function onWindowKeydown(event: KeyboardEvent): void {
-  if (/^[1-3]$/.test(event.key) && document.activeElement !== boardEl.value) onKeydown(event)
-}
-
 let resizeObserver: ResizeObserver | null = null
 onMounted(() => {
   measure()
@@ -191,7 +151,7 @@ const hud = computed(() => [
 
     <div class="board-wrap">
       <BlocksBoard
-        ref="boardRef"
+        :ref="setBoard"
         :board="run.board"
         :ghost="ghost"
         :completing="completing"

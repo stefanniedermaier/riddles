@@ -27,7 +27,7 @@ import {
 } from './logic/engine'
 import { runSlot } from './store'
 import BlocksRules from './BlocksRules.vue'
-import { useBlocksPlacement } from './useBlocksPlacement'
+import { useBlocksBoard, useBlocksPlacement } from './useBlocksPlacement'
 
 const props = defineProps<PlayRouteProps>()
 
@@ -52,7 +52,7 @@ const session = useArcadeSession<BlocksRun, GameOverResult>({
   hasMoves: (current) => current.moves > 0,
   abandon: () => session.finish(run.value!.score),
   restart,
-  onKeydown: onWindowKeydown,
+  onKeydown: (event) => onWindowKeydown(event),
 })
 const { menuOpen, showRules, confirmNew, result } = session
 
@@ -71,23 +71,14 @@ const locked = computed(
 // ---------------------------------------------------------------------------
 // Board geometry
 
-const boardRef = ref<InstanceType<typeof BlocksBoard> | null>(null)
-const boardEl = computed(() => boardRef.value?.root ?? null)
-/** Size of one board cell in px (updated on resize and when a drag starts). */
-const cellPx = ref(40)
-
-function measure(): void {
-  const rect = boardEl.value?.getBoundingClientRect()
-  if (rect && rect.width > 0) cellPx.value = rect.width / SIZE
-}
-
-/** Block size in the tray: pieces up to 5 cells long fit into one slot. */
-const trayCell = computed(() => Math.min(22, Math.max(12, cellPx.value * 0.5)))
+const { setBoard, boardEl, cellPx, measure, trayCell } = useBlocksBoard()
 
 // ---------------------------------------------------------------------------
 // Selection, drag and preview (useBlocksPlacement.ts)
 
 const {
+  onKeydown,
+  onWindowKeydown,
   selected,
   cursor,
   drag,
@@ -210,45 +201,6 @@ const hud = computed(() =>
 )
 
 // ---------------------------------------------------------------------------
-// Keyboard: 1–3 select a piece, arrows move the cursor, Enter places.
-
-function onKeydown(event: KeyboardEvent): void {
-  if (locked.value || event.ctrlKey || event.metaKey || event.altKey) return
-  const current = run.value!
-  if (/^[1-3]$/.test(event.key)) {
-    const slot = Number(event.key) - 1
-    if (current.tray[slot]) selected.value = slot
-    cursor.value ??= 0
-    event.preventDefault()
-    return
-  }
-  const deltas: Record<string, [number, number]> = {
-    ArrowUp: [-1, 0],
-    ArrowDown: [1, 0],
-    ArrowLeft: [0, -1],
-    ArrowRight: [0, 1],
-  }
-  const delta = deltas[event.key]
-  if (delta) {
-    const cell = cursor.value ?? 0
-    const row = Math.min(SIZE - 1, Math.max(0, Math.floor(cell / SIZE) + delta[0]))
-    const col = Math.min(SIZE - 1, Math.max(0, (cell % SIZE) + delta[1]))
-    cursor.value = row * SIZE + col
-    event.preventDefault()
-  } else if ((event.key === 'Enter' || event.key === ' ') && selected.value !== null && cursor.value !== null) {
-    commit(selected.value, cursor.value)
-    event.preventDefault()
-  } else if (event.key === 'Escape') {
-    selected.value = null
-  }
-}
-
-function onWindowKeydown(event: KeyboardEvent): void {
-  // Digits work everywhere on the page; the board handles the rest while focused.
-  if (/^[1-3]$/.test(event.key) && document.activeElement !== boardEl.value) onKeydown(event)
-}
-
-// ---------------------------------------------------------------------------
 // Lifecycle
 
 let resizeObserver: ResizeObserver | null = null
@@ -284,7 +236,7 @@ onBeforeUnmount(() => {
 
     <div class="board-wrap">
       <BlocksBoard
-        ref="boardRef"
+        :ref="setBoard"
         :board="run.board"
         :ghost="ghost"
         :completing="completing"

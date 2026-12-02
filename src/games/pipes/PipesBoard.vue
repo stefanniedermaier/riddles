@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 
-import { gridCursorTarget } from '@/core/grid'
+import { gridAreaOf, gridCursorTarget } from '@/core/grid'
 import { t } from '@/core/i18n'
 import { useGridPress } from '@/core/useGridPointer'
 import { MIXED, rotate } from './logic/rules'
@@ -93,16 +93,7 @@ const tiles = computed(() =>
 )
 
 /** The block the tutorial marks: the grid lines around the marked cells (1-based, end exclusive). */
-const markArea = computed(() => {
-  const cells = props.mark ?? []
-  if (cells.length === 0) return null
-  const rows = cells.map((cell) => Math.floor(cell / props.width))
-  const cols = cells.map((cell) => cell % props.width)
-  return {
-    gridRow: `${Math.min(...rows) + 1} / ${Math.max(...rows) + 2}`,
-    gridColumn: `${Math.min(...cols) + 1} / ${Math.max(...cols) + 2}`,
-  }
-})
+const markArea = computed(() => gridAreaOf(props.mark ?? [], props.width))
 
 // --- Pointer input: tap rotates, long press / right click locks --------------------
 

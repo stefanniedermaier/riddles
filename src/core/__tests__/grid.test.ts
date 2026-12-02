@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { gridCursorTarget } from '../grid'
+import { gridAreaOf, gridCursorTarget } from '../grid'
 
 describe('gridCursorTarget', () => {
   it('moves with the arrow keys and stops at the edges', () => {
@@ -25,5 +25,13 @@ describe('gridCursorTarget', () => {
     expect(gridCursorTarget({ key: 'ArrowRight', ctrlKey: true }, 0, 3)).toBeNull()
     expect(gridCursorTarget({ key: 'ArrowRight', metaKey: true }, 0, 3)).toBeNull()
     expect(gridCursorTarget({ key: 'ArrowRight', altKey: true }, 0, 3)).toBeNull()
+  })
+})
+
+describe('gridAreaOf', () => {
+  it('spans the rows and columns of the cells (1-based, end exclusive)', () => {
+    expect(gridAreaOf([7, 8, 13], 6)).toEqual({ gridRow: '2 / 4', gridColumn: '2 / 4' })
+    expect(gridAreaOf([0], 5)).toEqual({ gridRow: '1 / 2', gridColumn: '1 / 2' })
+    expect(gridAreaOf([], 5)).toBeNull()
   })
 })

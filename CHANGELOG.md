@@ -84,6 +84,10 @@ away* in Sudoku and Stars, and *End game* in the card games.
   their order (`core/compare.ts`), `reduce()` calls get a start value, Sudoku's hint text key
   `then` became `thenStep` (an object with `then` is a thenable), `SwitchControl` names its input
   explicitly (`id`, `label`), and the build scripts accept only a directory inside the project.
+- Less duplicated code: shared steps for the card games' tutorials (`core/cards/tutorial.ts`),
+  Blocks' keyboard and board geometry in `useBlocksPlacement.ts`, Tilt Maze's controls in
+  `useMazeInput.ts` (play view and tutorial), `gridAreaOf` in `core/grid.ts`. SonarQube Cloud
+  leaves the translations out of its copy detection (they mirror each other by design).
 - Dependencies: terser 5.51.4 (dev; fixes GHSA-6jpm-p5cq-9q44, source maps leaking their
   input – the build ships no source maps).
 - e2e: the tutorial offer and the Arrows tutorial (`e2e/tutorial.spec.ts`, with axe checks); the

@@ -10,6 +10,7 @@
  *
  * The columns stay out of order (`autoFinish` stays off) until the group move of step 6.
  */
+import { freePlayStep, moveStep } from '@/core/cards/tutorial'
 import type { TutorialScript } from '@/core/tutorial'
 import { rules, type Move, type State } from './rules'
 
@@ -38,9 +39,6 @@ export function tutorialStart(): State {
   }
 }
 
-const isMove = (move: Move, from: string, n: number, to: string): boolean =>
-  move.from === from && move.n === n && move.to === to
-
 export const FREECELL_TUTORIAL: TutorialScript<State, Move> = {
   steps: [
     {
@@ -56,39 +54,15 @@ export const FREECELL_TUTORIAL: TutorialScript<State, Move> = {
       expects: (move) => move.from === 't0' && move.n === 1 && move.to[0] === 'c',
       nudge: 'freecell.tutorial.followMarks',
     },
-    {
-      kind: 'act',
-      text: 'freecell.tutorial.foundation',
-      target: { kind: 'piles', ids: ['t0', 'f1'], moved: { pile: 't0', n: 1 } },
-      expects: (move) => isMove(move, 't0', 1, 'f1'),
-      nudge: 'freecell.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'freecell.tutorial.build',
-      target: { kind: 'piles', ids: ['t4', 't3'], moved: { pile: 't4', n: 1 } },
-      expects: (move) => isMove(move, 't4', 1, 't3'),
-      nudge: 'freecell.tutorial.followMarks',
-    },
+    moveStep('freecell.tutorial.foundation', ['t0', 1, 'f1'], 'freecell.tutorial.followMarks'),
+    moveStep('freecell.tutorial.build', ['t4', 1, 't3'], 'freecell.tutorial.followMarks'),
     {
       kind: 'explain',
       text: 'freecell.tutorial.capacity',
       target: { kind: 'piles', ids: ['c1', 'c2', 'c3', 't0'] },
     },
-    {
-      kind: 'act',
-      text: 'freecell.tutorial.group',
-      target: { kind: 'piles', ids: ['t2', 't0'], moved: { pile: 't2', n: 3 } },
-      expects: (move) => isMove(move, 't2', 3, 't0'),
-      nudge: 'freecell.tutorial.followRun',
-    },
-    {
-      kind: 'act',
-      text: 'freecell.tutorial.finish',
-      // Free play: every legal move.
-      expects: (move, state) => rules.apply(state, move) !== null,
-      doneWhen: (state) => rules.isWon(state),
-    },
+    moveStep('freecell.tutorial.group', ['t2', 3, 't0'], 'freecell.tutorial.followRun'),
+    freePlayStep('freecell.tutorial.finish', rules),
     { kind: 'explain', text: 'freecell.tutorial.tools' },
   ],
 }

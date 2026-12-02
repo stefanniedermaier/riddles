@@ -15,21 +15,12 @@ import { dialogOpen } from '@/core/dialogs'
 import { formatDuration } from '@/core/format'
 import { t } from '@/core/i18n'
 import { returnTo } from '@/core/navigation'
-import { isTypingTarget } from '@/core/input'
 import { lockPortrait } from '@/core/orientation'
 import { randomSeed } from '@/core/rng'
 import { decodeSeed, originOf } from '@/core/seeded'
 import { getVariantStats, recordFinish, recordStart } from '@/core/stats'
 import { motionEnabled, resolvedTheme } from '@/core/theme'
-import {
-  createTiltSensor,
-  requestTiltPermission,
-  rotate,
-  screenAngle,
-  screenTilt,
-  tiltSupport,
-  type Tilt,
-} from '@/core/tilt'
+import { requestTiltPermission, type Tilt } from '@/core/tilt'
 import { showToast } from '@/core/toast'
 import { useFixedLoop } from '@/core/useFixedLoop'
 import { createWakeLock } from '@/core/wakeLock'
@@ -41,7 +32,7 @@ import { DT, FALL_STEPS, newRun, step, timeOf, type MazeRun } from './logic/phys
 import { isDifficulty, type Difficulty, type Maze } from './logic/types'
 import MazeField, { type Rotation } from './MazeField.vue'
 import MazeRules from './MazeRules.vue'
-import { controlOf, mazeSettings, RANGE, sensitivityOf } from './settings'
+import { useMazeInput } from './useMazeInput'
 
 const props = defineProps<PlayRouteProps>()
 
@@ -51,8 +42,6 @@ const router = useRouter()
 const RESULT_MS = 1100
 /** Without a reading this long after starting, the device has no tilt sensor. */
 const SENSOR_TIMEOUT_MS = 1200
-/** Keyboard: how fast a held arrow key tilts fully (seconds). */
-const KEY_RAMP_S = 0.15
 
 // ---------------------------------------------------------------------------
 // The game: a new maze (`?new=<difficulty>`, maybe with `&seed=`) or the saved one.
@@ -92,27 +81,9 @@ const field = ref<InstanceType<typeof MazeField> | null>(null)
 // ---------------------------------------------------------------------------
 // Controls: tilt, touch stick, keyboard.
 
-const control = computed(() => controlOf(mazeSettings.value.control))
-const coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-/** Tilt where wanted and possible (`auto`: only on touch devices with the sensor event). */
-const useTilt = ref(
-  control.value === 'tilt'
-    ? tiltSupport() !== 'unavailable'
-    : control.value === 'auto' && coarsePointer && tiltSupport() !== 'unavailable',
-)
-watch(control, (value) => {
-  useTilt.value = value !== 'touch' && tiltSupport() !== 'unavailable' && (value === 'tilt' || coarsePointer)
-})
-
-const sensor = createTiltSensor({ range: RANGE[sensitivityOf(mazeSettings.value.sensitivity)] })
-watch(
-  () => mazeSettings.value.sensitivity,
-  (value) => (sensor.range = RANGE[sensitivityOf(value)]),
-)
+const { useTilt, coarsePointer, sensor, rotation, inputTilt, setStick, release, keydown, keyup } = useMazeInput()
 let sensorTimer: ReturnType<typeof setTimeout> | undefined
 
-/** The board is drawn turned back on a phone whose screen turned to landscape (see `MazeField`). */
-const rotation = ref<Rotation>(0)
 
 /**
  * A low landscape screen (a phone on its side): no app bar – the board takes the whole page;
@@ -122,47 +93,6 @@ const lowScreen = () => typeof window !== 'undefined' && window.innerWidth > win
 const fullPage = ref(lowScreen())
 function onResize(): void {
   fullPage.value = lowScreen()
-}
-
-let stickTilt: Tilt | null = null
-const keys = new Set<string>()
-let keyTilt: Tilt = { x: 0, y: 0 }
-
-const KEY_DIRS: Record<string, Tilt> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  a: { x: -1, y: 0 },
-  d: { x: 1, y: 0 },
-  w: { x: 0, y: -1 },
-  s: { x: 0, y: 1 },
-}
-
-/** Held arrow keys (screen directions, so they match what is seen on a turned board). */
-function updateKeyTilt(): Tilt {
-  let x = 0
-  let y = 0
-  for (const key of keys) {
-    x += KEY_DIRS[key]?.x ?? 0
-    y += KEY_DIRS[key]?.y ?? 0
-  }
-  const target = rotate({ x: Math.sign(x), y: Math.sign(y) }, -rotation.value)
-  const k = Math.min(1, DT / KEY_RAMP_S)
-  keyTilt = { x: keyTilt.x + (target.x - keyTilt.x) * k, y: keyTilt.y + (target.y - keyTilt.y) * k }
-  if (Math.abs(keyTilt.x) < 1e-3 && Math.abs(keyTilt.y) < 1e-3) keyTilt = { x: 0, y: 0 }
-  return keyTilt
-}
-
-function inputTilt(): Tilt {
-  const fromKeys = updateKeyTilt()
-  if (stickTilt) return stickTilt
-  if (fromKeys.x || fromKeys.y) return fromKeys
-  if (useTilt.value) {
-    const device = sensor.read()
-    if (device) return screenTilt(device, screenAngle(), rotation.value)
-  }
-  return { x: 0, y: 0 }
 }
 
 // ---------------------------------------------------------------------------
@@ -298,9 +228,7 @@ async function begin(): Promise<void> {
 }
 
 function pause(): void {
-  stickTilt = null
-  keys.clear()
-  keyTilt = { x: 0, y: 0 }
+  release()
   if (!loop.running.value) return
   loop.pause()
   waiting.value = true
@@ -320,7 +248,7 @@ function onTap(): void {
 }
 
 function onStick(tilt: Tilt | null): void {
-  stickTilt = tilt
+  setStick(tilt)
 }
 
 function onRotation(deg: Rotation): void {
@@ -351,29 +279,14 @@ let resultTimer: ReturnType<typeof setTimeout> | undefined
 // Keyboard
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || dialogOpen.value) return
-  if (isTypingTarget(event.target)) return
-  const target = event.target instanceof Element ? event.target : null
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  if (key in KEY_DIRS) {
-    event.preventDefault()
-    keys.add(key)
-    if (waiting.value) void begin()
-    return
-  }
-  if ((key === ' ' || key === 'Enter') && !target?.closest('button, a')) {
-    event.preventDefault()
-    if (waiting.value) void begin()
-    return
-  }
-  if (key === 'p' || key === 'Escape') {
-    event.preventDefault()
-    pause()
-  }
+  if (dialogOpen.value) return
+  const action = keydown(event)
+  if (action === 'pause') pause()
+  else if (action && waiting.value) void begin()
 }
 
 function onKeyup(event: KeyboardEvent): void {
-  keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key)
+  keyup(event)
 }
 
 function onVisibilityChange(): void {

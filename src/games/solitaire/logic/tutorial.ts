@@ -8,6 +8,7 @@
  * ```
  */
 import { faceDown } from '@/core/cards/cards'
+import { freePlayStep, moveStep } from '@/core/cards/tutorial'
 import type { TutorialScript } from '@/core/tutorial'
 import { rules, type Move, type State } from './rules'
 
@@ -40,27 +41,12 @@ export function tutorialStart(): State {
   }
 }
 
-const isMove = (move: Move, from: string, n: number, to: string): boolean =>
-  move.k === 'move' && move.from === from && move.n === n && move.to === to
-
 export const SOLITAIRE_TUTORIAL: TutorialScript<State, Move> = {
   steps: [
     { kind: 'explain', text: 'solitaire.tutorial.goal', target: { kind: 'piles', ids: ['f0', 'f1', 'f2', 'f3'] } },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.build',
-      target: { kind: 'piles', ids: ['t0', 't1'], moved: { pile: 't0', n: 1 } },
-      expects: (move) => isMove(move, 't0', 1, 't1'),
-      nudge: 'solitaire.tutorial.followMarks',
-    },
+    moveStep('solitaire.tutorial.build', ['t0', 1, 't1'], 'solitaire.tutorial.followMarks'),
     { kind: 'explain', text: 'solitaire.tutorial.turnedUp', target: { kind: 'piles', ids: ['t0'] } },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.foundation',
-      target: { kind: 'piles', ids: ['t2', 'f0'], moved: { pile: 't2', n: 1 } },
-      expects: (move) => isMove(move, 't2', 1, 'f0'),
-      nudge: 'solitaire.tutorial.followMarks',
-    },
+    moveStep('solitaire.tutorial.foundation', ['t2', 1, 'f0'], 'solitaire.tutorial.followMarks'),
     {
       kind: 'act',
       text: 'solitaire.tutorial.draw',
@@ -68,34 +54,10 @@ export const SOLITAIRE_TUTORIAL: TutorialScript<State, Move> = {
       expects: (move) => move.k === 'draw',
       nudge: 'solitaire.tutorial.tapStock',
     },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.waste',
-      target: { kind: 'piles', ids: ['w', 't3'], moved: { pile: 'w', n: 1 } },
-      expects: (move) => isMove(move, 'w', 1, 't3'),
-      nudge: 'solitaire.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.run',
-      target: { kind: 'piles', ids: ['t1', 't3'], moved: { pile: 't1', n: 2 } },
-      expects: (move) => isMove(move, 't1', 2, 't3'),
-      nudge: 'solitaire.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.king',
-      target: { kind: 'piles', ids: ['t0', 't1'], moved: { pile: 't0', n: 1 } },
-      expects: (move) => isMove(move, 't0', 1, 't1'),
-      nudge: 'solitaire.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'solitaire.tutorial.finish',
-      // Free play: every legal move.
-      expects: (move, state) => rules.apply(state, move) !== null,
-      doneWhen: (state) => rules.isWon(state),
-    },
+    moveStep('solitaire.tutorial.waste', ['w', 1, 't3'], 'solitaire.tutorial.followMarks'),
+    moveStep('solitaire.tutorial.run', ['t1', 2, 't3'], 'solitaire.tutorial.followMarks'),
+    moveStep('solitaire.tutorial.king', ['t0', 1, 't1'], 'solitaire.tutorial.followMarks'),
+    freePlayStep('solitaire.tutorial.finish', rules),
     { kind: 'explain', text: 'solitaire.tutorial.tools' },
   ],
 }

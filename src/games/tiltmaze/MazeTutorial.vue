@@ -8,11 +8,10 @@ import GameBackdrop from '@/components/GameBackdrop.vue'
 import TutorialCoach from '@/components/TutorialCoach.vue'
 import { useFrameLoop } from '@/core/frameLoop'
 import { t } from '@/core/i18n'
-import { isTypingTarget } from '@/core/input'
 import { returnTo } from '@/core/navigation'
 import { lockPortrait } from '@/core/orientation'
 import { motionEnabled, resolvedTheme } from '@/core/theme'
-import { createTiltSensor, requestTiltPermission, rotate, screenAngle, screenTilt, tiltSupport, type Tilt } from '@/core/tilt'
+import { requestTiltPermission, type Tilt } from '@/core/tilt'
 import { showToast } from '@/core/toast'
 import { currentStep, markTutorialDone, nextStep, reportEvent, startTutorial, type TutorialState } from '@/core/tutorial'
 import { useFixedLoop } from '@/core/useFixedLoop'
@@ -20,7 +19,7 @@ import { bumpVibration, fallVibration, goalVibration } from './haptics'
 import { DT, FALL_STEPS, step, type MazeEvent, type MazeRun } from './logic/physics'
 import { coachCells, MAZE_TUTORIAL, settle, TUTORIAL_PACE, TUTORIAL_SEED, tutorialMaze, tutorialStart } from './logic/tutorial'
 import MazeField, { type Rotation } from './MazeField.vue'
-import { controlOf, mazeSettings, RANGE, sensitivityOf } from './settings'
+import { useMazeInput } from './useMazeInput'
 
 /**
  * The Tilt Maze tutorial (plan 28): a small hand-made maze with one flag and one hole, rolled a
@@ -33,8 +32,6 @@ const router = useRouter()
 
 /** Without a reading this long after starting, the device has no tilt sensor. */
 const SENSOR_TIMEOUT_MS = 1200
-/** Keyboard: how fast a held arrow key tilts fully (seconds). */
-const KEY_RAMP_S = 0.15
 
 const maze = tutorialMaze()
 const tutorial = ref<TutorialState>(startTutorial())
@@ -51,56 +48,8 @@ const falls = ref(0)
 // ---------------------------------------------------------------------------
 // Controls: tilt, touch stick, keyboard (as in the game).
 
-const control = computed(() => controlOf(mazeSettings.value.control))
-const coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-const useTilt = ref(
-  control.value === 'tilt'
-    ? tiltSupport() !== 'unavailable'
-    : control.value === 'auto' && coarsePointer && tiltSupport() !== 'unavailable',
-)
-const sensor = createTiltSensor({ range: RANGE[sensitivityOf(mazeSettings.value.sensitivity)] })
+const { useTilt, coarsePointer, sensor, rotation, inputTilt, setStick, calmKeys, release, keydown, keyup } = useMazeInput()
 let sensorTimer: ReturnType<typeof setTimeout> | undefined
-const rotation = ref<Rotation>(0)
-
-let stickTilt: Tilt | null = null
-const keys = new Set<string>()
-let keyTilt: Tilt = { x: 0, y: 0 }
-
-const KEY_DIRS: Record<string, Tilt> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  a: { x: -1, y: 0 },
-  d: { x: 1, y: 0 },
-  w: { x: 0, y: -1 },
-  s: { x: 0, y: 1 },
-}
-
-function updateKeyTilt(): Tilt {
-  let x = 0
-  let y = 0
-  for (const key of keys) {
-    x += KEY_DIRS[key]?.x ?? 0
-    y += KEY_DIRS[key]?.y ?? 0
-  }
-  const aim = rotate({ x: Math.sign(x), y: Math.sign(y) }, -rotation.value)
-  const k = Math.min(1, DT / KEY_RAMP_S)
-  keyTilt = { x: keyTilt.x + (aim.x - keyTilt.x) * k, y: keyTilt.y + (aim.y - keyTilt.y) * k }
-  if (Math.abs(keyTilt.x) < 1e-3 && Math.abs(keyTilt.y) < 1e-3) keyTilt = { x: 0, y: 0 }
-  return keyTilt
-}
-
-function inputTilt(): Tilt {
-  const fromKeys = updateKeyTilt()
-  if (stickTilt) return stickTilt
-  if (fromKeys.x || fromKeys.y) return fromKeys
-  if (useTilt.value) {
-    const device = sensor.read()
-    if (device) return screenTilt(device, screenAngle(), rotation.value)
-  }
-  return { x: 0, y: 0 }
-}
 
 // ---------------------------------------------------------------------------
 // The mark colour (`--color-mark`), read again when the theme changes.
@@ -205,9 +154,7 @@ async function begin(): Promise<void> {
 }
 
 function pause(): void {
-  stickTilt = null
-  keys.clear()
-  keyTilt = { x: 0, y: 0 }
+  release()
   loop.pause()
   sensor.stop()
   draw(1)
@@ -221,7 +168,7 @@ watch(
     sensor.stop()
     run = settle(run)
     previous = run
-    keyTilt = { x: 0, y: 0 }
+    calmKeys()
     draw(1)
     if (tutorial.value.done) markTutorialDone('tiltmaze')
   },
@@ -232,7 +179,7 @@ function onTap(): void {
 }
 
 function onStick(tilt: Tilt | null): void {
-  stickTilt = tilt
+  setStick(tilt)
 }
 
 function onRotation(deg: Rotation): void {
@@ -241,28 +188,13 @@ function onRotation(deg: Rotation): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return
-  const element = event.target instanceof Element ? event.target : null
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  if (key in KEY_DIRS) {
-    event.preventDefault()
-    keys.add(key)
-    void begin()
-    return
-  }
-  if ((key === ' ' || key === 'Enter') && !element?.closest('button, a')) {
-    event.preventDefault()
-    void begin()
-    return
-  }
-  if (key === 'p' || key === 'Escape') {
-    event.preventDefault()
-    pause()
-  }
+  const action = keydown(event)
+  if (action === 'pause') pause()
+  else if (action) void begin()
 }
 
 function onKeyup(event: KeyboardEvent): void {
-  keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key)
+  keyup(event)
 }
 
 function onHidden(): void {

@@ -10,6 +10,7 @@
  * ```
  */
 import { faceDown } from '@/core/cards/cards'
+import { freePlayStep, moveStep } from '@/core/cards/tutorial'
 import type { TutorialScript } from '@/core/tutorial'
 import { rules, type Move, type State } from './rules'
 
@@ -44,34 +45,13 @@ export function tutorialStart(): State {
   }
 }
 
-const isMove = (move: Move, from: string, n: number, to: string): boolean =>
-  move.k === 'move' && move.from === from && move.n === n && move.to === to
-
 export const SPIDER_TUTORIAL: TutorialScript<State, Move> = {
   steps: [
     { kind: 'explain', text: 'spider.tutorial.goal', target: { kind: 'piles', ids: ['f0'] } },
-    {
-      kind: 'act',
-      text: 'spider.tutorial.anySuit',
-      target: { kind: 'piles', ids: ['t3', 't2'], moved: { pile: 't3', n: 1 } },
-      expects: (move) => isMove(move, 't3', 1, 't2'),
-      nudge: 'spider.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'spider.tutorial.run',
-      target: { kind: 'piles', ids: ['t1', 't0'], moved: { pile: 't1', n: 3 } },
-      expects: (move) => isMove(move, 't1', 3, 't0'),
-      nudge: 'spider.tutorial.followMarks',
-    },
+    moveStep('spider.tutorial.anySuit', ['t3', 1, 't2'], 'spider.tutorial.followMarks'),
+    moveStep('spider.tutorial.run', ['t1', 3, 't0'], 'spider.tutorial.followMarks'),
     { kind: 'explain', text: 'spider.tutorial.mixed', target: { kind: 'piles', ids: ['t2'] } },
-    {
-      kind: 'act',
-      text: 'spider.tutorial.liftPart',
-      target: { kind: 'piles', ids: ['t2', 't0'], moved: { pile: 't2', n: 1 } },
-      expects: (move) => isMove(move, 't2', 1, 't0'),
-      nudge: 'spider.tutorial.followMarks',
-    },
+    moveStep('spider.tutorial.liftPart', ['t2', 1, 't0'], 'spider.tutorial.followMarks'),
     {
       kind: 'act',
       text: 'spider.tutorial.deal',
@@ -79,20 +59,8 @@ export const SPIDER_TUTORIAL: TutorialScript<State, Move> = {
       expects: (move) => move.k === 'deal',
       nudge: 'spider.tutorial.tapStock',
     },
-    {
-      kind: 'act',
-      text: 'spider.tutorial.complete',
-      target: { kind: 'piles', ids: ['t9', 't0'], moved: { pile: 't9', n: 1 } },
-      expects: (move) => isMove(move, 't9', 1, 't0'),
-      nudge: 'spider.tutorial.followMarks',
-    },
-    {
-      kind: 'act',
-      text: 'spider.tutorial.finish',
-      // Free play: every legal move.
-      expects: (move, state) => rules.apply(state, move) !== null,
-      doneWhen: (state) => rules.isWon(state),
-    },
+    moveStep('spider.tutorial.complete', ['t9', 1, 't0'], 'spider.tutorial.followMarks'),
+    freePlayStep('spider.tutorial.finish', rules),
     { kind: 'explain', text: 'spider.tutorial.tools' },
   ],
 }
