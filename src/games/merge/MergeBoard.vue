@@ -17,6 +17,8 @@ import type { DisplayTile } from './boardTypes'
 const props = defineProps<{
   size: number
   tiles: readonly DisplayTile[]
+  /** Cells to mark (tutorial, plan 28): a steady ring in the shared mark colour around each. */
+  marks?: readonly number[]
 }>()
 
 const emit = defineEmits<{ move: [direction: Direction] }>()
@@ -78,6 +80,9 @@ const { onPointerDown } = useSwipe({ threshold: 24, onSwipe: (direction) => emit
           :aria-label="cellLabel(row - 1, col - 1)"
           :style="slotStyle((row - 1) * size + col - 1)"
         />
+      </div>
+      <div v-if="marks?.length" class="merge-board__tiles" aria-hidden="true">
+        <div v-for="cell in marks" :key="`m${cell}`" class="mark" :style="slotStyle(cell)" />
       </div>
       <div class="merge-board__tiles" aria-hidden="true">
         <div
@@ -173,6 +178,20 @@ const { onPointerDown } = useSwipe({ threshold: 24, onSwipe: (direction) => emit
 
 .tile--d5 .tile__face {
   font-size: calc(100cqw / var(--n) * 0.21);
+}
+
+/* A tutorial mark: a ring in the gap around the cell, above the tiles (never covers a face). */
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  height: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  border-radius: calc(var(--radius-md) * 4 / var(--n));
+  outline: 3px solid var(--color-mark);
+  outline-offset: 1px;
+  pointer-events: none;
 }
 
 .tile--merged {
