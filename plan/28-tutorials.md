@@ -1,7 +1,8 @@
 # 28 – Tutorials
 
 **Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake),
-phase 2 done (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker);
+phase 2 done (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker),
+phase 3 done (Spider, FreeCell, TriPeaks);
 pilot feedback folded in (*§11*) – it applies to every script of phases 2–4.
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
@@ -314,6 +315,9 @@ checklist item for every script of phases 2–4.
   the arrows; dark: ~10:1). Check both themes with a screenshot. Where a mark sits next to a
   surface of similar brightness (amber vs. Solitaire's red card back, ~2:1), set it apart by
   hue and a glow as well.
+- **Apart from the piece, not only on it:** card marks are a ring a little off the card, so the
+  table shows between ring and card (TriPeaks' yellow card back in dark mode is close to
+  amber); the card table keeps room around the cards for that ring.
 - **Steady, not pulsing:** a pulsing mark spends half its time below the contrast minimum.
 - **Mark the whole thing that moves:** an outline around the full shape (Arrows: shaft *and*
   head, not a bar behind it), all cards of a run that moves (`hintMoved`), not just one.

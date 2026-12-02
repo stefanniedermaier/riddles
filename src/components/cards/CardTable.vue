@@ -470,11 +470,15 @@ function onFocus(pile: string, index: number): void {
 
 <style scoped>
 .card-table {
+  /* Room around the cards for the mark ring of a hint (3px ring, 3px off the card). */
+  --mark-room: 6px;
+
   position: relative;
   /* Keeps the cards' z-indexes inside the table (dialogs stay on top). */
   isolation: isolate;
-  width: 100%;
-  min-height: 100%;
+  width: calc(100% - 2 * var(--mark-room));
+  min-height: calc(100% - 2 * var(--mark-room));
+  margin: var(--mark-room);
   /* Two-finger zoom stays possible (low vision); one finger never scrolls the page. */
   touch-action: pinch-zoom;
 }
@@ -535,9 +539,15 @@ function onFocus(pile: string, index: number): void {
   border-color: var(--color-mark);
 }
 
+/*
+ * Plus a ring a little off the card: the table shows between ring and card, so the mark also
+ * stands apart from a card back of a similar colour (TriPeaks' yellow in dark mode).
+ */
 .card--hint,
 .slot--hint {
-  filter: drop-shadow(0 0 4px var(--color-mark));
+  outline: 3px solid var(--color-mark);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 /* Covered by cards: the frame would peek out at their rounded corners. */
