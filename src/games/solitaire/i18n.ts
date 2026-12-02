@@ -31,7 +31,7 @@ export const en = {
     waste: 'The top card of the waste can be played: the queen of diamonds goes onto the king of clubs.',
     run: 'A run in alternating colours moves as a whole: move the jack of spades with the 10 of hearts onto the queen of diamonds.',
     king: 'Only a king may go into an empty column. Move the king of diamonds there – the card below it turns up.',
-    finish: 'Now finish the game on your own: everything onto the foundations. Use the stock when you need more cards.',
+    finish: 'Now finish the game on your own: everything onto the foundations. Use the stock when you need more cards. Once every card is face up, “Finish” clears the rest.',
     tools: 'In a real game, Undo takes moves back, the Hint button shows a good move, and Finish puts the last cards away once all are face up.',
   },
 }

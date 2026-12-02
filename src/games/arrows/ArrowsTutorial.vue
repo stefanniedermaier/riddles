@@ -8,6 +8,7 @@ import GameBackdrop from '@/components/GameBackdrop.vue'
 import TutorialCoach from '@/components/TutorialCoach.vue'
 import { t } from '@/core/i18n'
 import { motionEnabled } from '@/core/theme'
+import { returnTo } from '@/core/navigation'
 import {
   afterMove,
   currentStep,
@@ -86,7 +87,7 @@ function onNext(): void {
 
 function skip(): void {
   markTutorialDone('arrows')
-  void router.push({ name: 'arrows' })
+  void returnTo(router, { name: 'arrows' })
 }
 </script>
 
@@ -142,8 +143,8 @@ function skip(): void {
       :play-label="t('common.tutorial.play', { variant: t('difficulty.easy') })"
       @next="onNext"
       @skip="skip"
-      @play="router.push({ name: 'arrows-play', query: { new: 'easy' } })"
-      @menu="router.push({ name: 'arrows' })"
+      @play="router.replace({ name: 'arrows-play', query: { new: 'easy' } })"
+      @menu="returnTo(router, { name: 'arrows' })"
     />
     <div v-if="spot('hint')" class="toolbar" aria-hidden="true">
       <AppButton icon="hint" class="toolbar__spot" tabindex="-1">{{ t('common.hint') }}</AppButton>

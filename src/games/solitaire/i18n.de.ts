@@ -32,7 +32,7 @@ export const de: Messages<typeof en> = {
     waste: 'Die oberste aufgedeckte Karte ist spielbar: Die Karo Dame kommt auf den Kreuz König.',
     run: 'Eine Reihe in wechselnden Farben bewegt sich als Ganzes: Lege den Pik Buben mit der Herz 10 auf die Karo Dame.',
     king: 'In eine leere Spalte darf nur ein König. Leg den Karo König dorthin – die Karte darunter dreht sich um.',
-    finish: 'Jetzt spiel selbst zu Ende: alles auf die Ablagestapel. Nimm Karten vom Stapel, wenn du mehr brauchst.',
+    finish: 'Jetzt spiel selbst zu Ende: alles auf die Ablagestapel. Nimm Karten vom Stapel, wenn du mehr brauchst. Liegen alle Karten offen, räumt „Beenden“ den Rest ab.',
     tools: 'Im echten Spiel nimmt „Rückgängig“ Züge zurück, der Hinweis-Knopf zeigt einen guten Zug, und „Beenden“ räumt die letzten Karten ab, sobald alle offen liegen.',
   },
 }

@@ -12,6 +12,7 @@ import { formatNumber } from '@/core/format'
 import { t } from '@/core/i18n'
 import { directionFromKey } from '@/core/input'
 import { currentStep, markTutorialDone, nextStep, reportEvent, startTutorial, type TutorialState } from '@/core/tutorial'
+import { returnTo } from '@/core/navigation'
 import { step, type SnakeRun } from './logic/engine'
 import { SNAKE_TUTORIAL, TUTORIAL_INTERVAL, tutorialFood, tutorialStart, type SnakeEvent } from './logic/tutorial'
 import type { Direction } from './logic/types'
@@ -120,7 +121,7 @@ function onNext(): void {
 
 function skip(): void {
   markTutorialDone('snake')
-  void router.push({ name: 'snake' })
+  void returnTo(router, { name: 'snake' })
 }
 
 /** Nothing to do until *Next* (or the end): the game is frozen. */
@@ -167,8 +168,8 @@ const hud = computed(() => [
       :play-label="t('common.tutorial.play', { variant: t('snake.variants.classic') })"
       @next="onNext"
       @skip="skip"
-      @play="router.push({ name: 'snake-play', params: { variant: 'classic' }, query: { new: '1' } })"
-      @menu="router.push({ name: 'snake' })"
+      @play="router.replace({ name: 'snake-play', params: { variant: 'classic' }, query: { new: '1' } })"
+      @menu="returnTo(router, { name: 'snake' })"
     />
   </ArcadeMain>
 </template>

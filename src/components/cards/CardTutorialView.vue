@@ -1,11 +1,14 @@
 <script setup lang="ts" generic="S, M, V extends string">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
+import AppButton from '@/components/AppButton.vue'
 import GameBackdrop from '@/components/GameBackdrop.vue'
 import TutorialCoach from '@/components/TutorialCoach.vue'
 import { gameName, t } from '@/core/i18n'
+import { returnTo } from '@/core/navigation'
+import { motionEnabled } from '@/core/theme'
 import {
   afterMove,
   currentStep,
@@ -79,6 +82,24 @@ function onDrop(from: string, index: number, to: string): void {
   if (move) play(move)
 }
 
+/** All cards uncovered: the game's own *Finish* plays the rest onto the foundations. */
+const finishMoves = computed(() =>
+  step.value?.kind === 'act' && props.game.autoFinish ? props.game.autoFinish(state.value) : null,
+)
+let finishTimer: ReturnType<typeof setTimeout> | undefined
+
+function autoFinish(): void {
+  const moves = finishMoves.value
+  if (!moves) return
+  const next = (i: number) => {
+    if (i >= moves.length || step.value?.kind !== 'act') return
+    play(moves[i]!)
+    finishTimer = setTimeout(() => next(i + 1), motionEnabled.value ? 110 : 0)
+  }
+  next(0)
+}
+onBeforeUnmount(() => clearTimeout(finishTimer))
+
 function onNext(): void {
   tutorial.value = nextStep(props.script, tutorial.value)
   finish()
@@ -86,7 +107,7 @@ function onNext(): void {
 
 function skip(): void {
   markTutorialDone(props.game.id)
-  void router.push({ name: props.game.id })
+  void returnTo(router, { name: props.game.id })
 }
 </script>
 
@@ -108,6 +129,9 @@ function skip(): void {
         @drop="onDrop"
       />
     </div>
+    <AppButton v-if="finishMoves" class="finish" variant="primary" icon="check" @click="autoFinish">
+      {{ t('cards.play.autoFinish') }}
+    </AppButton>
     <TutorialCoach
       :step="tutorial.index + 1"
       :total="script.steps.length"
@@ -118,8 +142,8 @@ function skip(): void {
       :play-label="t('common.tutorial.play', { variant: game.variantLabel(playVariant) })"
       @next="onNext"
       @skip="skip"
-      @play="router.push({ name: `${game.id}-play`, query: { new: playVariant } })"
-      @menu="router.push({ name: game.id })"
+      @play="router.replace({ name: `${game.id}-play`, query: { new: playVariant } })"
+      @menu="returnTo(router, { name: game.id })"
     />
   </main>
 </template>
@@ -145,6 +169,10 @@ function skip(): void {
   width: 100%;
   min-height: 260px;
   overflow-y: auto;
+}
+
+.finish {
+  flex: none;
 }
 
 .play > :deep(.coach) {
