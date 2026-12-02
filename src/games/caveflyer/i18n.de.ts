@@ -72,4 +72,14 @@ export const de: Messages<typeof en> = {
   settings: {
     speed: 'Tempo neuer Flüge',
   },
+  tutorial: {
+    hold: 'Dein Glühwürmchen fliegt von allein weiter. Halte gedrückt zum Steigen – den Finger auf der Höhle, die Maustaste, Leertaste oder ↑ – und lass los zum Sinken.',
+    practice: 'Probier es aus: Steig dreimal hoch und sink wieder. Der Flug beginnt mit deinem ersten Drücken.',
+    drops: 'Sammle drei Leuchttropfen – jeder bringt zehn Punkte.',
+    gaps: 'Ein Felsen und eine Wurzel sind im Weg. Flieg jeweils durch die Lücke daneben.',
+    crashed: 'Autsch! Wände, Wurzeln und Felsen beenden einen Flug. Hier versuchst du es einfach noch einmal – ab deinem letzten Erfolg.',
+    missed: 'Vorbeigeflogen – noch einmal ab deinem letzten Erfolg. Drück zum Fliegen.',
+    danger: 'Im echten Spiel endet der Flug, sobald du eine Wand oder ein Hindernis berührst. Je weiter du fliegst, desto enger und schneller wird die Grotte.',
+    biomes: 'Alle 40 Sekunden führt der Weg in eine neue Welt – Wasserfälle, Eishöhle, Glutkammer, Nachtwald – jede mit eigenen Gefahren. Im Dunkelflug zeigt nur dein eigenes Licht den Weg; Leuchttropfen lassen es weiter strahlen.',
+  },
 }

@@ -53,6 +53,8 @@ export interface SceneView {
   glow: number
   /** A friend's crash on a shared grotto (metres), marked in the cave. */
   marker?: number
+  /** The tutorial's mark (world units) in its colour – a steady outline (plan 28). */
+  coach?: { x: number; y: number; w: number; h: number; color: string }
 }
 
 /** The colours of a biome's walls and hazards (mixed at a border). */
