@@ -65,6 +65,13 @@ body {
   letter-spacing: -0.02em;
 }
 
+.card__kinds {
+  margin: 16px 0 0;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
 .card__claim {
   margin: 28px 0 0;
   font-size: 40px;
