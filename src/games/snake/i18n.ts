@@ -64,4 +64,15 @@ export const en = {
     pad: 'Direction buttons',
     padDetail: 'Four buttons below the board, in addition to swiping.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    steer: 'The snake keeps moving in its direction. You only turn it: swipe on the board, use the arrow keys or the direction buttons.',
+    turn: 'Turn the snake now – any direction but back. It starts with your first move.',
+    eat: 'Steer to the fruit and eat it.',
+    grow: 'Every fruit makes the snake one segment longer and gives points. In a real game it also gets a little faster.',
+    again: 'Eat one more – the longer the snake, the more careful you have to be.',
+    crashed: 'Bump! Walls and the snake’s own body end a run. This step starts again.',
+    danger: 'A run ends when the head hits a wall or the snake’s own body. In “Open” the snake goes through the walls, in “Maze” stones are in the way.',
+    modes: 'Pick the speed in the lobby. “Calm” moves only one step per input – time to think.',
+  },
 }

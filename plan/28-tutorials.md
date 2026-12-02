@@ -1,6 +1,6 @@
 # 28 – Tutorials
 
-**Status:** decided (see *§10*), phase 1 in progress.
+**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake).
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
 Every game gets an **interactive tutorial**: a short, scripted round on a real board in which
