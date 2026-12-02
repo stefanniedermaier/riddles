@@ -6,7 +6,7 @@
  * (a still crack mark with reduced motion), fall, and stick in the floor.
  */
 import { caveAt, HEIGHT, icicleAt, icicleShape, isOpen, unit, type Obstacle } from '../logic/cave'
-import { alpha, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { alpha, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
 export const ICE: Palette = {
   wall: '#071624',
@@ -19,7 +19,7 @@ export const ICE: Palette = {
   hazardHalo: 'rgba(200, 240, 255, 0.35)',
   hazardRim: 'rgba(245, 252, 255, 1)',
   hazardLine: 'rgba(170, 220, 250, 0.45)',
-  mote: 'rgba(240, 250, 255, 0.75)',
+  mote: 'rgba(245, 251, 255, 0.85)',
   front: '#040d16',
 }
 
@@ -31,8 +31,63 @@ const D_FRINGE = 145
 
 export function iceBack(f: Frame): void {
   drawFacets(f)
+  drawSnow(f, 0.3, 0.03, 0.45)
   drawHanging(f)
-  drawMotes(f, 0.55, 0.035)
+  drawSnow(f, 0.55, 0.05, 0.75)
+}
+
+const D_SNOW = 146
+
+/**
+ * Snowflakes on a layer (`parallax`, size in units): they fall, sway from side to side and turn
+ * slowly; the bigger ones are six-armed stars, the small ones soft dots.
+ */
+export function drawSnow(f: Frame, parallax: number, size: number, opacity: number): void {
+  const { ctx, view, u, oy, left, visible, fade } = f
+  const offset = left * parallax
+  const spacing = 0.9
+  const channel = D_SNOW + Math.round(parallax * 10) * 4
+  ctx.strokeStyle = 'rgb(245, 251, 255)'
+  ctx.fillStyle = 'rgb(245, 251, 255)'
+  ctx.lineCap = 'round'
+  for (const i of items(offset, visible, spacing)) {
+    const r = (k: number) => unit(view.seed, channel + k, i)
+    if (r(0) < 0.35) continue
+    const fall = view.motion ? view.time * (0.35 + r(1) * 0.35) : 0
+    const base = r(2) * (HEIGHT + 2)
+    const wy = ((((base + fall) % (HEIGHT + 2)) + HEIGHT + 2) % (HEIGHT + 2)) - 1
+    const sway = view.motion ? Math.sin(view.time * (0.6 + r(3) * 0.6) + i) * 0.3 : 0
+    const x = (i * spacing - offset + r(4) * 0.6 + sway) * u
+    const y = oy + wy * u
+    const s = size * (0.6 + r(5) * 0.9) * u
+    ctx.globalAlpha = opacity * (0.55 + 0.45 * r(6)) * fade
+    if (s < 1.6) {
+      ctx.beginPath()
+      ctx.arc(x, y, Math.max(0.7, s * 0.6), 0, TAU)
+      ctx.fill()
+      continue
+    }
+    // A six-armed star with small side twigs, turning slowly.
+    const turn = (view.motion ? view.time * (r(7) - 0.5) : 0) + r(8) * TAU
+    ctx.lineWidth = Math.max(0.8, s * 0.18)
+    ctx.beginPath()
+    for (let k = 0; k < 6; k++) {
+      const a = turn + (k * Math.PI) / 3
+      const cx = Math.cos(a)
+      const cy = Math.sin(a)
+      ctx.moveTo(x, y)
+      ctx.lineTo(x + cx * s, y + cy * s)
+      const mx = x + cx * s * 0.55
+      const my = y + cy * s * 0.55
+      for (const side of [-1, 1]) {
+        const b = a + side * 0.8
+        ctx.moveTo(mx, my)
+        ctx.lineTo(mx + Math.cos(b) * s * 0.3, my + Math.sin(b) * s * 0.3)
+      }
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
 }
 
 /** Tall, pale facets of the far ice walls. */

@@ -6,7 +6,7 @@
  * drawn with the wind (`wind.ts`).
  */
 import { caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
-import { alpha, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { alpha, drawDrip, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 import { drawWeb } from './grotto'
 
 export const FALLS: Palette = {
@@ -184,6 +184,7 @@ export function fallsObstacle(f: Frame, obstacle: Obstacle): void {
   else if (obstacle.kind === 'root') {
     drawSpike(f, obstacle.points, 'strands', 'rgba(70, 160, 120, 0.45)')
     drips(f, obstacle.points)
+    drawDrip(f, obstacle.points[2], 'rgba(215, 255, 250, 0.85)', 'rgba(150, 255, 240, 0.3)')
   } else if (obstacle.kind === 'rock') {
     drawSpike(f, obstacle.points, 'layers', 'rgba(70, 160, 120, 0.45)')
     drips(f, obstacle.points)

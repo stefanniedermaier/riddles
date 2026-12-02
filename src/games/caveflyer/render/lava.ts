@@ -7,7 +7,7 @@
  * and blobs shine through the dark flight.
  */
 import { blobY, caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
-import { alpha, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { alpha, drawDrip, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
 export const LAVA: Palette = {
   wall: '#0d0606',
@@ -209,5 +209,7 @@ export function lavaObstacle(f: Frame, obstacle: Obstacle): void {
     const cy = toY(tip.y + inside)
     glow(ctx, cx, cy, 0.4 * u, `rgba(255, 130, 50, ${alpha(0.4 * pulse)})`)
     f.lights.push({ x: cx, y: cy, r: 0.6 * u, color: 'rgba(255, 130, 50, 0.5)', core: 0 })
+    // Molten drops falling from the hanging spikes (harmless: small, soft, no rim).
+    if (obstacle.kind === 'root') drawDrip(f, tip, 'rgba(255, 190, 110, 0.9)', 'rgba(255, 120, 40, 0.35)')
   }
 }
