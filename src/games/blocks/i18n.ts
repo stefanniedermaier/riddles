@@ -40,4 +40,18 @@ export const en = {
     moves: 'Pieces placed',
     menu: 'Menu',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    tray: 'Three pieces wait below the board. Drag one onto the board – or tap it and then a cell. Pieces can’t be rotated.',
+    place: 'Drag the marked square onto the board, wherever it fits. The shadow shows where it lands.',
+    takeSquare: 'Take the marked piece – the square.',
+    row: 'The bottom row is almost full. Drag the flat line into the marked gap: a full row disappears.',
+    fillRow: 'That doesn’t fill the bottom row. Drag the flat line into the marked gap.',
+    rowsCols: 'Columns count just the same: a full column disappears too. A piece that fills a row and a column clears both at once.',
+    column: 'Now the left column: drag the upright line into the marked gap at its bottom.',
+    fillColumn: 'That doesn’t fill the left column. Drag the upright line into the marked gap.',
+    practice: 'New pieces come once all three are placed. Practise: place these three wherever you like – can you complete another line?',
+    stuck: 'No piece fit any more. Here you just try that piece again somewhere else.',
+    gameOver: 'Several lines at once and lines cleared one after another (combo) give bonus points. The game ends when none of the pieces fits anywhere – so keep space free.',
+  },
 }

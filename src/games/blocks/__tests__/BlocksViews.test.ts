@@ -5,6 +5,7 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import { settings } from '@/core/settings'
 import { getVariantStats, resetStats } from '@/core/stats'
+import { markTutorialDone } from '@/core/tutorial'
 import { SAVE_KEY } from '../index'
 import { CELLS, SIZE, type BlocksRun } from '../logic/engine'
 import { SHAPES } from '../logic/pieces'
@@ -46,6 +47,7 @@ describe('Blocks views', () => {
   })
 
   it('starts a new game from the lobby and saves after the first piece', async () => {
+    markTutorialDone('blocks') // no tutorial offer before the first game
     const { wrapper, router } = await mountAt('/blocks')
     expect(wrapper.text()).toContain('How to play')
     await wrapper.findAll('.choice').find((c) => c.text().includes('New game'))!.trigger('click')
