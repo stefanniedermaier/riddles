@@ -116,6 +116,8 @@ export interface BoardView {
   motion: boolean
   /** The touch stick: where the finger went down and where it is (CSS px on the board). */
   stick: { x: number; y: number; dx: number; dy: number } | null
+  /** The tutorial's mark: cells outlined in its colour (plan 28). */
+  coach?: { cells: readonly number[]; color: string }
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -372,6 +374,26 @@ function drawBall(ctx: Ctx, x: number, y: number, r: number, falling: number, u:
   ctx.stroke()
 }
 
+/**
+ * The tutorial's mark: a steady ring around each marked cell, in the mark colour on a dark
+ * line – outside the goal's own golden glow, and clear on the light and the dark wood alike.
+ */
+function drawCoach(ctx: Ctx, maze: Maze, u: number, ox: number, oy: number, coach: NonNullable<BoardView['coach']>): void {
+  ctx.save()
+  for (const cell of coach.cells) {
+    const c = centreOf(maze, cell)
+    ctx.beginPath()
+    ctx.arc(ox + c.x * u, oy + c.y * u, 0.66 * u, 0, Math.PI * 2)
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'
+    ctx.lineWidth = Math.max(5, 0.12 * u)
+    ctx.stroke()
+    ctx.strokeStyle = coach.color
+    ctx.lineWidth = Math.max(3, 0.065 * u)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 /** Draws a frame: the cached box plus everything that moves. */
 export function drawFrame(ctx: Ctx, box: CanvasImageSource | null, view: BoardView): void {
   const { maze, width } = view
@@ -404,6 +426,8 @@ export function drawFrame(ctx: Ctx, box: CanvasImageSource | null, view: BoardVi
     const c = centreOf(maze, cell)
     drawFlag(ctx, ox + c.x * u + u * 0.18, oy + c.y * u, u, index <= view.checkpoint ? p.flagReached : p.flag, p.pole)
   })
+
+  if (view.coach) drawCoach(ctx, maze, u, ox, oy, view.coach)
 
   // The ball (sliding into the hole while it falls).
   const f = view.falling
