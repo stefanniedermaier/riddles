@@ -360,6 +360,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('mines.rules.title')"
+    :tutorial="{ name: 'mines-tutorial' }"
   >
     <MinesRules />
   </PlayBar>

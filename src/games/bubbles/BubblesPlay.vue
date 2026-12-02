@@ -478,6 +478,7 @@ onMounted(() => {
     v-model:rules-open="showRules"
     :title="title"
     :back-to="{ name: 'bubbles' }"
+    :tutorial="{ name: 'bubbles-tutorial' }"
     :can-pause="run !== null"
     :pause-disabled="result !== null"
     @pause="menuOpen = true"

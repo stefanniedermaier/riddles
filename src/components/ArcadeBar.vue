@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import AppBar from '@/components/AppBar.vue'
+import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { t } from '@/core/i18n'
 
 /**
  * App bar of an arcade game's play view: the title (game and mode), back to the lobby, a
- * rules button that opens the rules (default slot) in a dialog and the pause button.
+ * rules button that opens the rules (default slot) in a dialog – with the game's tutorial – and
+ * the pause button.
  * Attributes (e.g. a class) go to the bar.
  */
 defineOptions({ inheritAttrs: false })
@@ -21,9 +23,13 @@ withDefaults(
     canPause?: boolean
     /** The pause button is shown but disabled (e.g. at the end of a game). */
     pauseDisabled?: boolean
+    /** The game's tutorial (plan 28), offered in the rules dialog. */
+    tutorial?: RouteLocationRaw
   }>(),
-  { canPause: true, pauseDisabled: false },
+  { canPause: true, pauseDisabled: false, tutorial: undefined },
 )
+
+const router = useRouter()
 
 const emit = defineEmits<{ pause: [] }>()
 
@@ -51,5 +57,8 @@ const rulesOpen = defineModel<boolean>('rulesOpen', { default: false })
 
   <AppDialog :open="rulesOpen" :title="t('common.arcade.howToPlay')" @close="rulesOpen = false">
     <slot />
+    <template v-if="tutorial" #actions>
+      <AppButton icon="play" block @click="router.push(tutorial)">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 </template>

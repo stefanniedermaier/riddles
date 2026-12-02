@@ -205,6 +205,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('codebreaker.rules.title')"
+    :tutorial="{ name: 'codebreaker-tutorial' }"
   >
     <CodeBreakerRules />
   </PlayBar>

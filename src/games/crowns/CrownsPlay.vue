@@ -252,6 +252,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('crowns.rules.title')"
+    :tutorial="{ name: 'crowns-tutorial' }"
   >
     <CrownsRules />
   </PlayBar>

@@ -645,6 +645,9 @@ onBeforeUnmount(() => {
 
   <AppDialog :open="showRules" :title="t('tiltmaze.rules.title')" @close="showRules = false">
     <MazeRules />
+    <template #actions>
+      <AppButton icon="play" block @click="router.push({ name: 'tiltmaze-tutorial' })">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 </template>
 

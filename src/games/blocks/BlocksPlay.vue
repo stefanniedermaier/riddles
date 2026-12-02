@@ -271,6 +271,7 @@ onBeforeUnmount(() => {
     v-model:rules-open="showRules"
     :title="t('blocks.name')"
     :back-to="{ name: 'blocks' }"
+    :tutorial="{ name: 'blocks-tutorial' }"
     :can-pause="run !== null"
     :pause-disabled="finished"
     @pause="menuOpen = true"

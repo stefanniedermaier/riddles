@@ -170,6 +170,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('pipes.rules.title')"
+    :tutorial="{ name: 'pipes-tutorial' }"
   >
     <PipesRules />
   </PlayBar>

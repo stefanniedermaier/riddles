@@ -218,6 +218,7 @@ session.init()
     :elapsed-ms="status === 'loading' ? null : stopwatch.elapsedMs.value"
     :rules-label="t('common.rules')"
     :rules-title="t('links.rules.title')"
+    :tutorial="{ name: 'links-tutorial' }"
   >
     <LinksRules />
   </PlayBar>
