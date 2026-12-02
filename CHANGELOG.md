@@ -78,6 +78,8 @@ away* in Sudoku and Stars, and *End game* in the card games.
   (Arrows' generator, Tilt Maze Expert, Cave Flyer, Sudoku, Stars, card games). Plan 28 is done;
   its open test items are in `docs/open-items.md`.
 - Tests skip local agent worktrees under `.claude/`; Sudoku's settings have an explicit type.
+- Size budgets: all JavaScript and CSS 560 kB gzip (was 458; the tutorial views, their texts
+  and the boards shared by play and tutorial views), the initial load 106 kB (was 100).
 - CI: SonarQube Cloud analyses every pull request and `main` (code quality, security hotspots,
   unit test coverage via `@vitest/coverage-v8`), secretless via GitHub OIDC; its quality gate is
   a required check and gates the deployment. New script `npm run test:coverage`.
