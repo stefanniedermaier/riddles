@@ -72,6 +72,10 @@ const props = defineProps<{
   pushKey: number
   /** The field is one row from the danger line. */
   danger: boolean
+  /** Tutorial: bubbles to point at – one steady band in `--color-mark` around them. */
+  coach?: readonly number[]
+  /** Tutorial: point at the danger line. */
+  coachLine?: boolean
 }>()
 
 const angle = defineModel<number>('angle', { required: true })
@@ -417,6 +421,9 @@ const slotStyle = (at: Point) => ({
 const nextStyle = slotStyle(NEXT)
 const holdStyle = slotStyle(HOLD)
 
+/** The tutorial's marks: the centres of the bubbles it points at. */
+const coachCentres = computed(() => (props.coach ?? []).filter((cell) => isCell(cell, props.parity)).map((cell) => centre(cell, props.parity)))
+
 const HEX_W = 0.6
 const HEX_H = HEX_W * Math.sqrt(3)
 </script>
@@ -495,6 +502,25 @@ const HEX_H = HEX_W * Math.sqrt(3)
           :ids="ids"
         />
       </g>
+
+      <!-- Tutorial marks: a band around the marked bubbles (a mask: outer minus inner circles). -->
+      <g v-if="coachCentres.length > 0" class="coach-mark" aria-hidden="true">
+        <mask :id="`${ids}-coach`" maskUnits="userSpaceOnUse" x="0" y="0" :width="COLS" :height="BOARD_HEIGHT">
+          <circle v-for="(c, i) in coachCentres" :key="`o${i}`" :cx="c.x" :cy="c.y" r="0.7" fill="#fff" />
+          <circle v-for="(c, i) in coachCentres" :key="`i${i}`" :cx="c.x" :cy="c.y" r="0.58" fill="#000" />
+        </mask>
+        <rect :width="COLS" :height="BOARD_HEIGHT" class="coach-mark__band" :mask="`url(#${ids}-coach)`" />
+      </g>
+      <rect
+        v-if="coachLine"
+        class="coach-mark coach-mark__line"
+        x="0.12"
+        :y="DANGER_Y - 0.3"
+        :width="COLS - 0.24"
+        height="0.6"
+        rx="0.3"
+        aria-hidden="true"
+      />
 
       <g class="ghosts">
         <template v-for="g in ghosts" :key="g.id">
@@ -695,6 +721,21 @@ const HEX_H = HEX_W * Math.sqrt(3)
   bottom: -6px;
   border-left: none;
   border-top: none;
+}
+
+/* Tutorial marks (plan 28): steady, in the mark colour, with a soft glow. */
+.coach-mark {
+  filter: drop-shadow(0 0 0.08px var(--color-mark));
+}
+
+.coach-mark__band {
+  fill: var(--color-mark);
+}
+
+.coach-mark__line {
+  fill: none;
+  stroke: var(--color-mark);
+  stroke-width: 0.1;
 }
 
 svg {

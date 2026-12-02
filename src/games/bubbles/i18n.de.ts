@@ -150,4 +150,15 @@ export const de: Messages<typeof en> = {
     symbolsDetail: 'Eine Form pro Farbe, damit sich die Farben auch ohne Farbsehen unterscheiden lassen.',
     speed: 'Tempo gegen die Uhr',
   },
+  tutorial: {
+    aim: 'Du schießt die Kugel im Werfer ab. Ziele auf dem Feld – die Linie zeigt, wohin die Kugel fliegt – und lass los, um zu schießen. Wie du zielst (nach unten ziehen oder oben zeigen), stellst du in den Einstellungen ein.',
+    pop: 'Drei oder mehr sich berührende Kugeln einer Farbe platzen. Schieß die rote Kugel zu den beiden markierten roten.',
+    bank: 'Die gelben stecken in einer Lücke, die du direkt nicht erreichst. Ziele auf die linke Wand: Die Kugel prallt ab und fliegt in die Lücke. Die Ziellinie zeigt dir den Abpraller.',
+    drop: 'Lass jetzt die markierten blauen platzen. Die Kugeln, die darunter hängen, verlieren ihren Halt und fallen herunter – fallende Kugeln bringen die meisten Punkte.',
+    practice: 'Übe ein wenig: Lass noch drei Gruppen platzen, egal welche Farbe. Daneben schießen ist hier kein Problem. Tippe auf die nächste Kugel, um zu tauschen, oder auf das Lager links, um eine für später zurückzulegen.',
+    ceiling: 'Schau: Oben ist gerade eine neue Reihe dazugekommen, und alles ist nach unten gerückt. In „Endlos“ passiert das alle paar Schüsse (ein Fehlschuss zählt doppelt), bei „Gegen die Uhr“ nach Zeit. Kommt eine Kugel über die markierte Linie unten, ist das Spiel vorbei.',
+    modes: 'In „Level“ hast du ein Ziel und eine begrenzte Zahl an Schüssen. Treffer in Folge bringen eine Nova-Mine, ein großer Absturz eine Prisma-Kugel, die die Farbe annimmt, die sie am meisten berührt.',
+    retry: 'Nicht ganz – das Feld ist wieder wie vorher. Versuch es noch einmal; die Ziellinie zeigt, wohin die Kugel fliegt.',
+    line: 'Diese Kugel ist über die Linie gekommen – im echten Spiel wäre jetzt Schluss. Hier geht das Feld zurück zu deinem letzten Treffer.',
+  },
 }

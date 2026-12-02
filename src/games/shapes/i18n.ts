@@ -111,4 +111,16 @@ export const en = {
     void: 'no field',
     shuffled: 'No moves left – shuffled!',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    swap: 'Swap two neighbouring pieces: swipe a piece towards its neighbour, or tap one and then the other. Three or more of the same kind in a row or column disappear, and new pieces fall in from the top.',
+    three: 'Swap the two marked pieces: the strawberry moves down and makes a row of three strawberries.',
+    four: 'Four of a kind in a row leave a special piece behind. Swap the two marked pieces at the bottom: four leaves in a row.',
+    rocket: 'There is the rocket! Match it like a normal leaf: swap the marked pieces, and it clears its whole row.',
+    specials: 'Bigger matches build more specials: an L or T shape makes dynamite (it clears the area around it), five in a row a rainbow ball (it clears one kind). Swap two specials with each other and both go off together.',
+    practice: 'Now on your own: make three more matches – any you find. Stuck? After a few seconds a possible move lights up.',
+    modes: '“Zen” is endless and relaxed. In “Time” you have 90 seconds – specials and big cascades add time. In “Levels” you reach goals within a number of moves, and obstacles stand in the way.',
+    marked: 'Swap the two marked pieces – swipe one onto the other.',
+    noMatch: 'That swap makes no row of three, so the pieces jump back. Look for two of a kind with a third one close by.',
+  },
 }

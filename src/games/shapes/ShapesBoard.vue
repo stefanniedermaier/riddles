@@ -28,8 +28,10 @@ const props = withDefaults(
     geo?: Geometry
     /** Mark the exit cells (levels with drop items). */
     showExits?: boolean
+    /** Cells a tutorial points at: one steady ring around all of them (`--color-mark`). */
+    marks?: readonly number[]
   }>(),
-  { geo: () => CLASSIC, field: null, collapse: false, showExits: false },
+  { geo: () => CLASSIC, field: null, collapse: false, showExits: false, marks: () => [] },
 )
 
 const emit = defineEmits<{
@@ -322,6 +324,21 @@ const pieceLayer = computed(() => {
   }
 })
 
+/** The tutorial's ring: around the rectangle of the marked cells. */
+const markStyle = computed(() => {
+  if (props.marks.length === 0) return null
+  const rows = props.marks.map((cell) => Math.floor(cell / width.value))
+  const cols = props.marks.map((cell) => cell % width.value)
+  const top = Math.min(...rows)
+  const left = Math.min(...cols)
+  return {
+    left: `${(left / width.value) * 100}%`,
+    top: `${(top / height.value) * 100}%`,
+    width: `${((Math.max(...cols) - left + 1) / width.value) * 100}%`,
+    height: `${((Math.max(...rows) - top + 1) / height.value) * 100}%`,
+  }
+})
+
 function isSelected(piece: DisplayPiece): boolean {
   return props.selected !== null && cellAt(piece.row, piece.col) === props.selected
 }
@@ -432,6 +449,7 @@ function isSelected(piece: DisplayPiece): boolean {
       </div>
     </TransitionGroup>
 
+    <div v-if="markStyle" class="mark" :style="markStyle" aria-hidden="true" />
     <div class="cursor" :style="cellStyle(cursor)" aria-hidden="true" />
     <p class="visually-hidden" aria-live="polite">{{ cursorText }}</p>
 
@@ -560,6 +578,25 @@ function isSelected(piece: DisplayPiece): boolean {
 }
 
 /* Keyboard cursor, shown while the board has keyboard focus. */
+/* Tutorial mark: a steady ring a little inside the cells, apart from the pieces (plan 28). */
+.mark {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 3px solid var(--color-mark);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1.5px rgb(60 30 0 / 55%),
+    inset 0 0 0 1.5px rgb(60 30 0 / 55%),
+    0 0 10px var(--color-mark);
+}
+
 .cursor {
   position: absolute;
   z-index: 5;
