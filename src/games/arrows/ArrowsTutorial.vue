@@ -158,27 +158,16 @@ function skip(): void {
   color: var(--game-arrows);
 }
 
-/* A HUD item the coach points at. */
+/* A HUD item or button the coach points at: the shared mark colour, steady (plan 28 §11.1). */
 .hud__item--spot {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-mark);
   outline-offset: 4px;
 }
 
-:root:not([data-motion='reduced']) .hud__item--spot,
-:root:not([data-motion='reduced']) .toolbar__spot {
-  animation: coach-pulse 1.2s ease-in-out infinite;
-}
-
 .toolbar__spot {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-mark);
   outline-offset: 3px;
   pointer-events: none;
-}
-
-@keyframes coach-pulse {
-  50% {
-    outline-color: transparent;
-  }
 }
 
 .hearts {
