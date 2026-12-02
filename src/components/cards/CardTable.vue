@@ -176,6 +176,26 @@ function setOffset(dx: number, dy: number): void {
 const touches = createTouchGuard()
 
 let down: { pile: string; index: number; x: number; y: number; id: number } | null = null
+/** Allowed pointer offsets while dragging: the dragged cards stay inside the table. */
+let limits = { minX: 0, maxX: 0, minY: 0, maxY: 0 }
+
+/** Offsets that keep the cards from `index` on in `pile` inside the table area. */
+function dragLimits(pile: string, index: number): typeof limits {
+  const stack = layout.value.cards.filter((card) => card.pile === pile && card.index >= index)
+  if (!stack.length) return { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity }
+  const left = Math.min(...stack.map((card) => card.x))
+  const right = Math.max(...stack.map((card) => card.x)) + cardW.value
+  const top = Math.min(...stack.map((card) => card.y))
+  const bottom = Math.max(...stack.map((card) => card.y)) + cardH.value
+  const width = table.value?.clientWidth || size.value.width
+  const height = Math.max(layout.value.height, size.value.height)
+  return {
+    minX: -left,
+    maxX: Math.max(-left, width - right),
+    minY: -top,
+    maxY: Math.max(-top, height - bottom),
+  }
+}
 
 function onCardDown(event: PointerEvent, pile: string, index: number): void {
   if (!touches.down(event)) {
@@ -195,8 +215,13 @@ function onMove(event: PointerEvent): void {
   if (!drag.value) {
     if (Math.hypot(dx, dy) < 8 || !props.canPick(down.pile, down.index)) return
     drag.value = { pile: down.pile, index: down.index }
+    limits = dragLimits(down.pile, down.index)
   }
-  setOffset(dx, dy)
+  // Clamped: cards pulled over the edge would be cut off and make the area scroll.
+  setOffset(
+    Math.min(limits.maxX, Math.max(limits.minX, dx)),
+    Math.min(limits.maxY, Math.max(limits.minY, dy)),
+  )
 }
 
 function pileAt(clientX: number, clientY: number): string | null {
@@ -387,7 +412,11 @@ function onFocus(pile: string, index: number): void {
       :key="`slot-${box.pile.id}`"
       type="button"
       class="slot"
-      :class="{ 'slot--hint': hint?.includes(box.pile.id), 'slot--stock': box.pile.id === 's' }"
+      :class="{
+        'slot--hint': hint?.includes(box.pile.id),
+        'slot--stock': box.pile.id === 's',
+        'slot--filled': box.pile.slots.length > 0,
+      }"
       :style="slotStyle(box)"
       :aria-label="box.pile.label"
       :tabindex="isCursor(box.pile.id, 0) && box.pile.slots.length === 0 ? 0 : -1"
@@ -444,6 +473,8 @@ function onFocus(pile: string, index: number): void {
   padding: 0;
   border: 0;
   background: none;
+  /* Not the global Material `.card`: its square shadow would show at the rounded corners. */
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -487,6 +518,11 @@ function onFocus(pile: string, index: number): void {
   stroke: var(--color-accent);
   stroke-width: 3;
   border-color: var(--color-accent);
+}
+
+/* Covered by cards: the frame would peek out at their rounded corners. */
+.slot--filled {
+  border-color: transparent;
 }
 
 .card:focus-visible,
