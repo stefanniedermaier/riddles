@@ -237,7 +237,7 @@ function rowStyle(id: GameId): Record<string, string> | undefined {
         <SwitchControl
           :model-value="isEnabled(game.id)"
           :disabled="isEnabled(game.id) && enabledCount <= 1"
-          :aria-label="t('settings.gameShow', { game: t(`${game.id}.name`) })"
+          :label="t('settings.gameShow', { game: t(`${game.id}.name`) })"
           @update:model-value="setGameEnabled(game.id, $event)"
         />
       </li>
@@ -257,7 +257,7 @@ function rowStyle(id: GameId): Record<string, string> | undefined {
           <span class="order__steps order__steps--none" aria-hidden="true" />
           <SwitchControl
             :model-value="false"
-            :aria-label="t('settings.gameShow', { game: t(`${game.id}.name`) })"
+            :label="t('settings.gameShow', { game: t(`${game.id}.name`) })"
             @update:model-value="setGameEnabled(game.id, $event)"
           />
         </li>

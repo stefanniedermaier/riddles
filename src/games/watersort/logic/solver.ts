@@ -3,6 +3,7 @@
  * not matter) with move ordering and pruning of useless moves. Not necessarily the shortest
  * solution – it is used to check that a level is solvable and to give hints.
  */
+import { compareCodeUnits } from '@/core/compare'
 import { isComplete, isSolved, pour, pourAmount, topRun } from './rules'
 import type { Move, Tubes } from './types'
 
@@ -11,7 +12,7 @@ const NODE_BUDGET = 150_000
 const key = (tubes: Tubes): string =>
   tubes
     .map((tube) => tube.join(','))
-    .sort()
+    .sort(compareCodeUnits)
     .join('|')
 
 function candidateMoves(tubes: Tubes): Move[] {

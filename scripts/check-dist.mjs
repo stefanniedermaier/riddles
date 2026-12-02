@@ -14,7 +14,7 @@
 // Budgets are deliberately ~25 % above the current size: raise them consciously when a
 // feature needs it, and note the reason in the pull request.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, relative } from 'node:path'
+import { extname, join, relative, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const BUDGET_KB = {
@@ -46,7 +46,15 @@ const BUDGET_KB = {
   total: 560,
 }
 
-const dist = process.argv[2] ?? 'dist'
+/** The build directory: `dist`, or the argument – which must lie inside the project. */
+function distDir(arg) {
+  const root = process.cwd()
+  const dir = resolve(root, arg ?? 'dist')
+  if (dir !== root && !dir.startsWith(root + sep)) throw new Error(`check-dist: ${dir} is outside the project`)
+  return dir
+}
+
+const dist = distDir(process.argv[2])
 const errors = []
 const fail = (message) => errors.push(message)
 

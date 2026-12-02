@@ -579,8 +579,10 @@ function webThreads(seed: number, speed: Speed, hub: Point, points: Point[], fro
   const toward = (dx: number, top: boolean): { from: Point; to: Point } => {
     // The corner of the web that points most towards the anchor.
     const dir = { x: dx, y: top ? -1 : 1 }
-    const from = points.reduce((best, p) =>
-      (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+    const from = points.reduce(
+      (best, p) =>
+        (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best,
+      points[0]!,
     )
     const ax = from.x + dx * 1.4
     const wall = caveAt(seed, ax, speed, world)

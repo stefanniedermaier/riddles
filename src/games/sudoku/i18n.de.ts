@@ -82,7 +82,7 @@ export const de: Messages<typeof en> = {
     reveal: '{cell} muss eine {digit} sein.',
     fillIn: 'Eintragen',
     first: 'Zuerst:',
-    then: 'Dann:',
+    thenStep: 'Dann:',
     moreSteps: '(plus {count} {count|weiterer Vorbereitungsschritt|weitere Vorbereitungsschritte})',
     explain: {
       nakedSingle: 'In {cell} ist nur noch eine Ziffer möglich: {digit}.',

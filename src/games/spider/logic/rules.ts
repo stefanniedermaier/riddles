@@ -3,6 +3,7 @@
  *
  * Piles: `t0`–`t9` tableau, `s` stock. Completed runs king → ace of one suit leave the table.
  */
+import { compareCodeUnits } from '@/core/compare'
 import { faceDown, idOf, isUp, makeDeck, shuffledIds, type CardDef, type Slot, type Suit } from '@/core/cards/cards'
 import type { Applied, CardRules } from '@/core/cards/game'
 import { createRng, hashSeed } from '@/core/rng'
@@ -160,7 +161,7 @@ function solverMoves(state: State): Move[] {
 function key(state: State): string {
   return `${state.t
     .map((pile) => pile.join(','))
-    .sort()
+    .sort(compareCodeUnits)
     .join('|')}#${state.s.length}#${state.done.length}`
 }
 

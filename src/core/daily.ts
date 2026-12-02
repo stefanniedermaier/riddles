@@ -12,6 +12,7 @@
  * - The home screen's *Today's puzzles* row lists the open dailies of the games the player has
  *   not switched off (`daily:home:v1`, the game's settings), longest current streak first.
  */
+import { compareCodeUnits } from './compare'
 import type { GameId } from '@/games/types'
 import { hashSeed } from './rng'
 import { load, save, usePersistentRef } from './storage'
@@ -141,7 +142,7 @@ export interface DailySummary {
 /** Days played and streaks of a game's daily. */
 export function dailySummary(game: GameId, now: string = today()): DailySummary {
   const days = read()[game] ?? {}
-  const dates = Object.keys(days).sort()
+  const dates = Object.keys(days).sort(compareCodeUnits)
   let longest = 0
   let run = 0
   let previous: string | null = null

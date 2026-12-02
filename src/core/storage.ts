@@ -9,6 +9,8 @@
  */
 import { ref, watch, type Ref } from 'vue'
 
+import { compareCodeUnits } from './compare'
+
 const STORAGE_PREFIX = 'riddles:'
 
 function backend(): Storage | null {
@@ -74,7 +76,7 @@ export function listKeys(): string[] {
     const key = store.key(i)
     if (key?.startsWith(STORAGE_PREFIX)) keys.push(key.slice(STORAGE_PREFIX.length))
   }
-  return keys.sort()
+  return keys.sort(compareCodeUnits)
 }
 
 /** Removes every key that belongs to this app (pending persistent-ref writes are dropped). */

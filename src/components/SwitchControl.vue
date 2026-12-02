@@ -1,15 +1,33 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 /**
  * Material 3 switch (square, design guide): a native checkbox with `role="switch"` over a
- * drawn track. Attributes such as `id`, `aria-label` and `disabled` go to the input.
+ * drawn track. It is named either by a `<label for="id">` around it (`ToggleRow`) or by
+ * `label` (its `aria-label`). Other attributes such as `disabled` go to the input.
  */
 defineOptions({ inheritAttrs: false })
+const props = defineProps<{
+  /** The input's id, for a `<label for>`; a generated one otherwise. */
+  id?: string
+  /** The accessible name when no `<label>` names the switch. */
+  label?: string
+}>()
 const model = defineModel<boolean>({ required: true })
+const fallbackId = useId()
 </script>
 
 <template>
   <span class="switch">
-    <input v-bind="$attrs" v-model="model" type="checkbox" role="switch" class="switch__input" />
+    <input
+      v-bind="$attrs"
+      :id="props.id ?? fallbackId"
+      v-model="model"
+      type="checkbox"
+      role="switch"
+      class="switch__input"
+      :aria-label="props.label"
+    />
     <span class="switch__track" aria-hidden="true" />
   </span>
 </template>

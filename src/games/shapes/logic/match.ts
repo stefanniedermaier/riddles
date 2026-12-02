@@ -91,8 +91,9 @@ export function findMatches(board: Board, geo: Geometry = CLASSIC): MatchGroup[]
   const groups: MatchGroup[] = []
   for (const groupRuns of byRoot.values()) {
     const cells = [...new Set(groupRuns.flatMap((run) => run.cells))].sort((a, b) => a - b)
-    const longest = groupRuns.reduce((best, run) =>
-      run.cells.length > best.cells.length ? run : best,
+    const longest = groupRuns.reduce(
+      (best, run) => (run.cells.length > best.cells.length ? run : best),
+      groupRuns[0]!,
     )
     const hasH = groupRuns.some((run) => run.dir === 'h')
     const hasV = groupRuns.some((run) => run.dir === 'v')

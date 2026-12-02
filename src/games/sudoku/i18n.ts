@@ -79,7 +79,7 @@ export const en = {
     reveal: '{cell} must be {digit}.',
     fillIn: 'Fill in',
     first: 'First:',
-    then: 'Then:',
+    thenStep: 'Then:',
     moreSteps: '(plus {count} more preparation {count|step|steps})',
     explain: {
       nakedSingle: '{cell} has only one possible digit left: {digit}.',

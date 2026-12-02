@@ -140,7 +140,7 @@ export function describeHint(hint: Hint, size: GridSize = 9): HintView {
       if (hint.key) {
         lines.push({ label: t('sudoku.hint.first'), text: explainStep(hint.key, size) })
         for (const cell of hint.key.focusCells) focus.add(cell)
-        lines.push({ label: t('sudoku.hint.then'), text: explainStep(final, size) })
+        lines.push({ label: t('sudoku.hint.thenStep'), text: explainStep(final, size) })
         const extra = hint.steps.length - 2
         if (extra > 0) lines.push({ text: t('sudoku.hint.moreSteps', { count: extra }) })
       } else {

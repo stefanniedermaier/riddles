@@ -80,6 +80,10 @@ away* in Sudoku and Stars, and *End game* in the card games.
   (Arrows' generator, Tilt Maze Expert, Cave Flyer, Sudoku, Stars, card games). Plan 28 is done;
   its open test items are in `docs/open-items.md`.
 - Tests skip local agent worktrees under `.claude/`; Sudoku's settings have an explicit type.
+- The 20 reliability and security findings of SonarQube Cloud on `main` are fixed: sorts state
+  their order (`core/compare.ts`), `reduce()` calls get a start value, Sudoku's hint text key
+  `then` became `thenStep` (an object with `then` is a thenable), `SwitchControl` names its input
+  explicitly (`id`, `label`), and the build scripts accept only a directory inside the project.
 - Dependencies: terser 5.51.4 (dev; fixes GHSA-6jpm-p5cq-9q44, source maps leaking their
   input – the build ships no source maps).
 - e2e: the tutorial offer and the Arrows tutorial (`e2e/tutorial.spec.ts`, with axe checks); the

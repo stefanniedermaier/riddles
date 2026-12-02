@@ -4,6 +4,7 @@
  * "days played" and day streaks). Stored data is validated field by field when loaded; invalid
  * entries are dropped instead of breaking the statistics.
  */
+import { compareCodeUnits } from './compare'
 import type { GameId } from '@/games/types'
 import { isNonNegativeInt } from './guards'
 import { requestPersistentStorage, usePersistentRef } from './storage'
@@ -94,7 +95,7 @@ const activity = usePersistentRef<string[]>('activity:v1', [], {
 function markActive(): void {
   const today = dayKey()
   if (activity.value.includes(today)) return
-  activity.value = [...activity.value, today].sort().slice(-MAX_ACTIVITY_DAYS)
+  activity.value = [...activity.value, today].sort(compareCodeUnits).slice(-MAX_ACTIVITY_DAYS)
 }
 
 export interface ActivitySummary {
@@ -108,7 +109,7 @@ export interface ActivitySummary {
 
 /** Pure helper: summary for a list of `YYYY-MM-DD` days. */
 export function summarizeActivity(days: readonly string[], today: string = dayKey()): ActivitySummary {
-  const sorted = [...new Set(days)].sort()
+  const sorted = [...new Set(days)].sort(compareCodeUnits)
   const toNumber = (day: string) => Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) / 86_400_000
   let best = 0
   let run = 0

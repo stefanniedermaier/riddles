@@ -4,6 +4,7 @@
  * Piles: `t0`–`t7` tableau, `c0`–`c3` free cells (as many as the variant has), `f0`–`f3`
  * foundations (one per suit). Every card is face up.
  */
+import { compareCodeUnits } from '@/core/compare'
 import { isRed, makeDeck, shuffledIds, type CardDef } from '@/core/cards/cards'
 import type { Applied, CardRules } from '@/core/cards/game'
 import { createRng, hashSeed } from '@/core/rng'
@@ -190,7 +191,7 @@ const columnLeft = (state: State, move: Move) =>
 function key(state: State): string {
   return `${state.t
     .map((pile) => pile.join(','))
-    .sort()
+    .sort(compareCodeUnits)
     .join('|')}#${[...state.c].sort((a, b) => a - b).join(',')}#${state.f.map((p) => p.length).join(',')}`
 }
 

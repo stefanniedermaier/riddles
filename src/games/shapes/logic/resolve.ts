@@ -291,7 +291,7 @@ function creationCell(
       if (run.dir === 'v') candidates.push(...run.cells.filter((cell) => h.has(cell)))
     }
   }
-  const longest = group.runs.reduce((best, run) => (run.cells.length > best.cells.length ? run : best))
+  const longest = group.runs.reduce((best, run) => (run.cells.length > best.cells.length ? run : best), group.runs[0]!)
   candidates.push(longest.cells[Math.floor((longest.cells.length - 1) / 2)]!)
   candidates.push(...group.cells)
   return (
