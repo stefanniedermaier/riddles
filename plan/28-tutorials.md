@@ -1,6 +1,7 @@
 # 28 – Tutorials
 
-**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake).
+**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake);
+pilot feedback folded in (*§11*) – it applies to every script of phases 2–4.
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
 Every game gets an **interactive tutorial**: a short, scripted round on a real board in which
@@ -88,19 +89,25 @@ exist:
 - **Action steps** continue by themselves once the expected action happened (a small
   confirmation – a tick, a short text "Exactly!" – then the next step).
 - **Explanation steps** ("This counter shows the arrows left") continue with *Next*.
-- **Wrong input:** the action is not applied, the target pulses again and the coach adds one
+- **Wrong input:** the action is not applied, the target stays marked and the coach adds one
   short line ("That arrow is still blocked by the one in its way."). No lives lost.
   Some steps deliberately *let* a mistake happen to teach it (Arrows: a blocked arrow costs a
   heart; Cave Flyer: touching a wall) – then the position is put back.
 - **End:** a small result card "Tutorial done" with *Play Easy* (the game's first variant)
   and *Back to the menu*. The tutorial is marked as done (§6).
 - Leaving mid-way (back, *Exit*) asks nothing – nothing is lost.
+- **Leaving never leaves the tutorial in the history** (§11.4): *Back to the menu* and *Skip*
+  return to the lobby the tutorial came from, *Play* replaces the tutorial's entry.
+- **Frozen = visible:** while the game waits for *Next*, a large see-through pause sign lies
+  in the middle of the board (§11.3).
 
 ### 2.3 Look
 
-The coach card uses the game's accent (like `RulesCard`), the dimming is a translucent layer
-over the board with a cut-out around the target (or the board's own highlight where the board
-is a canvas, §4.2). With reduced motion: no pulsing, a static outline.
+The coach card uses the game's accent (like `RulesCard`). Targets are marked with the board's
+own hint highlight in the shared **mark colour** `--color-mark` (amber; §11.1) – never in the
+game colour, which card backs, arrows and pieces already use. Marks are steady outlines, not
+pulsing ones (a fading line drops below 3:1 contrast). The pilots got by without a dimming
+layer; add one only where a mark alone is not clear enough.
 
 ## 3. Tutorial engine (`src/core/tutorial.ts`)
 
@@ -211,8 +218,9 @@ Many boards already take a hint highlight (`hint` on `CardTable`, Arrows, Sudoku
   small board with the fruit placed, Cave Flyer on a straight stretch, then one root, then one
   drop (a `world` / seed reserved for the tutorial, or a course table), Tilt Maze on a 3×4
   maze with one hole and one flag.
-- A crash or fall in an *event* step puts the position back to the step's start – no game
-  over.
+- A crash or fall in an *event* step puts the position back to a **checkpoint** – the step's
+  start or the last success inside it (Snake: the last fruit eaten) – no game over, and
+  progress inside a step is never lost (§11.3).
 
 ## 6. Storage, statistics, i18n
 
@@ -291,3 +299,53 @@ are written.
 4. **No settings switch:** the tutorial stays reachable at any time from the *How to play*
    card in the lobby (and the rules dialog of the play view) instead.
 5. **Pilots:** Arrows (puzzle), Solitaire (cards), Snake (arcade).
+
+## 11. Pilot feedback (applies to all further scripts)
+
+Collected while trying the three pilots; each point is implemented in the pilots and is a
+checklist item for every script of phases 2–4.
+
+### 11.1 Marks must stand out
+
+- **One mark colour for all games:** `--color-mark` (amber; light `#d97706`, dark `#fbbf24`).
+  The game colour failed: Solitaire's mark was red on red card backs and hardly visible.
+- **Contrast ≥ 3:1** against the board and the marked piece (light: 3.2:1 on white, 3.6:1 on
+  the arrows; dark: ~10:1). Check both themes with a screenshot. Where a mark sits next to a
+  surface of similar brightness (amber vs. Solitaire's red card back, ~2:1), set it apart by
+  hue and a glow as well.
+- **Steady, not pulsing:** a pulsing mark spends half its time below the contrast minimum.
+- **Mark the whole thing that moves:** an outline around the full shape (Arrows: shaft *and*
+  head, not a bar behind it), all cards of a run that moves (`hintMoved`), not just one.
+
+### 11.2 The board leaves room for marks
+
+- A mark must never be cut off at the board's edge: boards get a margin around the cells
+  (Arrows: a quarter cell) and draw marks into it.
+- Pieces keep a uniform margin to the edge and to each other (Arrows: tip and tail end the
+  same distance before their cell's edge; slimmer heads).
+- **A tap that hits no cell does nothing** – the shared grid pointer measures the cells
+  without the board's padding, so a tap on the margin is ignored, never mapped to a
+  neighbouring cell.
+
+### 11.3 Enough practice, clear pauses (real-time games)
+
+- **Practise, don't just touch:** a step that teaches a control asks for it several times
+  (Snake: four turns, then three more fruit after the first one) – one action is over before
+  the player has a feel for it.
+- **Checkpoints:** a crash goes back to the last success inside the step, not to its start.
+- **Don't move what the player is aiming at:** a new step keeps objects already on the board
+  (Snake: the fruit stays where it is); only a step's *first* object is placed by the script.
+- **Show when the game is frozen:** a large see-through pause sign in the middle of the board
+  while only *Next* is possible; gone as soon as the player may act again.
+
+### 11.4 Flow and navigation
+
+- Leaving a tutorial uses `returnTo` / `router.replace`, so the lobby's back arrow goes home
+  and never into the finished tutorial again.
+- **The game's own conveniences work in the tutorial too:** Solitaire's free-play step offers
+  *Finish* (auto-collect) once every card is face up, and the step text mentions it. Check
+  each game for such helpers (auto-finish, undo, hints) and keep them where they belong.
+- **Same input as the real game:** dragging and tapping must behave alike. The Solitaire pilot
+  showed a drop going to the foundation above a column instead of the column under the
+  pointer (overlapping drop zones; fixed in `CardTable` – the nearest pile vertically wins).
+  Every script's test or e2e run should try its moves by drag *and* by tap where both exist.
