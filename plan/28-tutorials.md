@@ -2,7 +2,8 @@
 
 **Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake),
 phase 2 done (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker),
-phase 3 done (Spider, FreeCell, TriPeaks);
+phase 3 done (Spider, FreeCell, TriPeaks),
+phase 4 done (Merge, Blocks, Shapes, Bubbles, Cave Flyer, Tilt Maze) – every game has its tutorial;
 pilot feedback folded in (*§11*) – it applies to every script of phases 2–4.
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
