@@ -43,6 +43,11 @@ A running game is stored as **seed, variant and move list** (`<game>:current:v1`
 rebuilt by replaying the moves. `marks` remember where each player action ended, so *Undo*
 takes back one action including the automatic moves after it. Saved after the first action.
 
+**End game** (flag button in the toolbar) gives up the deal without starting a new one, after a
+confirmation; when no move is left it shows as a primary *End game* button without one. The
+saved game goes, so the lobby no longer offers to continue it; the result dialog still offers
+*Undo*, the same deal again and a new deal.
+
 ## Time or points
 
 Setting *Scoring* per game (default *Time*; *Settings → Game settings → <game>* or the
@@ -94,7 +99,8 @@ screen; the daily stays in the game's menu.
 Deals are generated in a worker behind a puzzle pool (`<game>:pool:v1`). With *Only solvable
 deals* (default on) a deal is only used if the solver finishes it within its budget; the worker
 tries up to 30–40 deals. *Hint* asks the worker for a solution from the current position and
-shows its first move; following hints walks along that solution. Without a solution the best
+shows its first move – every card the move picks up is marked (`movedOf`), not only the top
+one; following hints walks along that solution. Without a solution the best
 heuristic move is shown with "This may not lead to a win".
 
 Measured (Node, 25–30 deals, budget 60 000–100 000 nodes):
@@ -111,3 +117,14 @@ Measured (Node, 25–30 deals, budget 60 000–100 000 nodes):
 
 Spider with 4 suits accepts a deal after 4 attempts even without a proof, and Solitaire *draw 1
 · one pass* is not checked at all – it is almost never winnable (the rules say so in both games).
+
+## Tutorials
+
+The four card games share one tutorial view, `components/cards/CardTutorialView.vue`: the
+real `CardTable` on a **stacked deal** (the cards written down in `logic/tutorial.ts`, checked
+by the game's rules and solved by the solver in its test), the coach under it and every move
+through the tutorial engine. Tapping a card plays the move the step asks for when that card
+can make it (a plain tap would often prefer the foundation), otherwise the usual tap move;
+dragging works as in a real game. Marks are amber rings a little off the cards and cover every
+card a move picks up. Nothing is saved. The scripts are listed on each game's page; the shared
+parts are in [tutorials](../tutorials.md).

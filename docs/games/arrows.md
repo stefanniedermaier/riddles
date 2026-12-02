@@ -37,14 +37,16 @@ puzzle easier.
 
 ## Difficulties
 
-| Difficulty | Board  | Arrows | Dependency depth | Coverage |
-| ---------- | ------ | ------ | ---------------- | -------- |
-| Easy       | 6×6    | 8–13   | 3–4              | ≥ 80 %   |
-| Medium     | 8×8    | 14–22  | 5–6              | ≥ 82 %   |
-| Hard       | 10×10  | 22–32  | 7–9              | ≥ 82 %   |
-| Expert     | 12×12  | 32–52  | ≥ 8              | ≥ 80 %   |
+| Difficulty | Board  | Arrows | Dependency depth | Coverage | Free at the start |
+| ---------- | ------ | ------ | ---------------- | -------- | ----------------- |
+| Easy       | 6×6    | 8–13   | 3–4              | ≥ 80 %   | ≤ 3               |
+| Medium     | 8×8    | 14–22  | 5–6              | ≥ 82 %   | ≤ 4               |
+| Hard       | 10×10  | 22–32  | 7–9              | ≥ 82 %   | ≤ 5               |
+| Expert     | 12×12  | 32–52  | ≥ 8              | ≥ 80 %   | ≤ 6               |
 
 *Dependency depth* is the length of the longest chain "A can only leave after B left".
+*Free at the start* counts the arrows that can leave right away – many of them (mostly arrows
+on the edge pointing straight out) make the puzzle a chore of tapping rather than a puzzle.
 In tests every one of 40 seeds per difficulty hit all windows.
 
 ## Generator (`logic/generator.ts`)
@@ -55,25 +57,30 @@ reverse placement order is therefore always possible – every puzzle is solvabl
 construction. Later arrows usually sit on the rays of earlier ones, which creates the
 dependency chains.
 
-1. Pick a random free cell as head and a direction whose ray is free.
+1. Pick a free cell as head – in 75 % of the cases one on the way of an arrow placed before,
+   so the new arrow blocks it – and a direction whose ray is free. A head on the edge pointing
+   straight out (an empty ray: free from the start) is allowed only in 4 % of the cases.
 2. Grow the body backwards: the cell behind the head fixes the last segment's direction,
    further cells follow a random walk (preferring tight spots to avoid isolated holes) and
    never enter the arrow's own ray. Lengths are weighted towards 2–4 cells.
 3. Repeat until the arrow limit is reached or no arrow fits any more.
-4. Shuffle the arrow ids, grade the board (arrow count, depth, coverage) and accept it when
-   it lies inside the difficulty windows; otherwise try the next candidate (up to 300, then
-   the closest one is used).
+4. Fill holes: arrows grow their tails into neighbouring empty cells (up to 2 cells beyond
+   the usual length), each step kept only while the board stays solvable.
+5. Shuffle the arrow ids, grade the board (arrow count, depth, coverage, arrows free at the
+   start) and accept it when it lies inside the difficulty windows; otherwise try the next
+   candidate (up to 300, then the closest one is used).
 
 Generation is deterministic per seed and runs in a Web Worker with a prefetch pool.
 
-Generation time (Node, 40 seeds per difficulty):
+Generation time (Node via Vitest, 40 seeds per difficulty, generator version 2; Easy includes
+the warm-up):
 
 | Difficulty | Ø       | max     |
 | ---------- | ------- | ------- |
-| Easy       | 0.4 ms  | 3.5 ms  |
-| Medium     | 1.6 ms  | 4.6 ms  |
-| Hard       | 13 ms   | 68 ms   |
-| Expert     | 100 ms  | 283 ms  |
+| Easy       | 5 ms    | 24 ms   |
+| Medium     | 5 ms    | 21 ms   |
+| Hard       | 9 ms    | 40 ms   |
+| Expert     | 13 ms   | 59 ms   |
 
 ## Analysis and hints (`logic/analysis.ts`, `logic/rules.ts`)
 
@@ -88,7 +95,8 @@ Generation time (Node, 40 seeds per difficulty):
 
 ## Shared puzzles & daily puzzle
 
-Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 1), so after a
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 2 – version 2 brought
+the blocking heads and the limit of free arrows; links of version 1 offer a new puzzle), so after a
 win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
 puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
 same for everyone on the same date; the first finished attempt of the day counts towards the
@@ -96,6 +104,28 @@ daily streak. It sits in the game's menu and – unless switched off with **Dail
 home screen** (*Settings → Game settings → Arrows*, or the settings button in the game's menu;
 `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 5 ×
+5 board with nine arrows.
+
+1. E – an arrow slides out in its direction when nothing is in its way to the edge.
+2. A – tap the marked free arrow.
+3. A – tap a blocked arrow **on purpose**: it bumps into the one in its way.
+4. E – that cost a heart (the hearts are marked); three gone end the attempt.
+5. A – remove the arrow in the way.
+6. A – now the blocked arrow leaves.
+7. A – clear the rest; a blocked arrow is refused with a nudge here, no heart lost.
+8. E – *Hint* shows an arrow that can leave now.
+
+The marks are outlines around shaft and head; the hearts are a `control` target.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `ArrowsTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
 
 ## Storage keys
 

@@ -84,6 +84,24 @@ home screen** (*Settings → Game settings → Nonogram*, or the settings button
 menu; `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen.
 Details: [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 5 ×
+5 picture.
+
+1. E – the clues are the lengths of the filled blocks, in order, with a gap between blocks.
+2. A – a row with clue 5: fill all five cells (taps or a drag).
+3. A – a row with clue 4: the overlap – fill the three middle cells that are always filled.
+4. A – a column with clue 1 whose top cell is filled: choose *Cross* and cross out the rest.
+5. A – finish the picture; a mark that contradicts the picture is refused.
+6. E – *Check* (or *Show mistakes right away*), *Hint* and *Undo*.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `NonogramTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key (prefix `riddles:`)   | Content                                                                  |

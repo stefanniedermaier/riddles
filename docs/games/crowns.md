@@ -39,9 +39,10 @@ Settings (*Settings → Game settings → Stars*, or the settings button in the 
 - **Show blocked cells** (default on) – a small dot marks cells that cannot hold a star
   because of the stars already placed. The dots are computed, not stored: removing a
   star brings the cells back.
-- **Show conflicts right away** (default off) – stars that share a row, column or region
-  with another star, or touch one, are drawn in red at once; otherwise mistakes only show
-  after *Check*.
+- **Show mistakes right away** (default off) – stars and ✕ marks that contradict the
+  solution turn red at once and are counted as mistakes; the *Check* button is gone. Otherwise
+  mistakes only show (and count) after *Check*. Stored as `instantConflicts`, the setting's
+  first name.
 
 The puzzle is solved as soon as N stars are on the board without any conflict. The timer
 pauses while the app is in the background. The result dialog offers *New game*, *Stars
@@ -129,6 +130,25 @@ daily streak. It sits in the game's menu and – unless switched off with **Dail
 home screen** (*Settings → Game settings → Stars*, or the settings button in the game's menu;
 `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
+
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 5 ×
+5 board with five regions; one of them has a single cell.
+
+1. E – one star per row, column and region.
+2. A – the one-cell region: tap its cell twice (✕, then ★).
+3. A – mark the rest of the star's row and column with ✕ (taps or a drag).
+4. A – stars never touch, not even diagonally: mark the cell at the star's corner.
+5. A – a region with one free cell left gets its star.
+6. A – place the last three stars.
+7. E – *Check* (or *Show mistakes right away*) and *Hint*.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `CrownsTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
 
 ## Storage
 

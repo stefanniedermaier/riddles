@@ -1,11 +1,16 @@
 # 28 – Tutorials
 
-**Status:** decided (see *§10*), phase 1 done (engine, coach, lobby entry, pilots Arrows, Solitaire, Snake),
-phase 2 done (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker),
-phase 3 done (Spider, FreeCell, TriPeaks),
-phase 4 done (Merge, Blocks, Shapes, Bubbles, Cave Flyer, Tilt Maze) – every game has its tutorial;
-pilot feedback folded in (*§11*) – it applies to every script of phases 2–4.
-Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
+**Status:** done – released with v0.21.0. Phase 1 (engine, coach, lobby entry, pilots Arrows,
+Solitaire, Snake), phase 2 (Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code
+Breaker), phase 3 (Spider, FreeCell, TriPeaks), phase 4 (Merge, Blocks, Shapes, Bubbles, Cave
+Flyer, Tilt Maze) and phase 5 (docs: [docs/tutorials.md](../docs/tutorials.md), a *Tutorial*
+section in each `docs/games/<id>.md`; the tutorial button in every play view's rules dialog;
+release notes) are done; pilot feedback folded in (*§11*).
+Open (moved to [docs/open-items.md](../docs/open-items.md)): the "no side effects" test per
+family and the e2e tutorial runs with an axe check of the coach (*§8*).
+Differences from this plan: no shared spotlight / dimming layer (§4.2) – each board marks with
+its own highlight in `--color-mark`; each game has its own tutorial view (card games share
+`CardTutorialView`) instead of a `tutorial` mode in the play views.
 
 Every game gets an **interactive tutorial**: a short, scripted round on a real board in which
 a coach explains the basics and the rules step by step, points at what matters and waits for

@@ -38,6 +38,29 @@ A won deal can be shared as a link to the same deal; the **daily deal** is *Draw
 settings → Solitaire*, or the settings button in the game's menu). See
 [cards.md](cards.md#shared-deals-and-the-daily-deal).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A short endgame:
+ace to nine of every suit are on the foundations, the 16 cards ten to king are left, some face
+down, four in the stock.
+
+1. E – all cards onto the foundations, by suit from ace to king.
+2. A – build down in alternating colours: the 10♥ onto the J♠ (drag or tap).
+3. E – the card underneath turns face up by itself.
+4. A – the 10♠ onto its foundation.
+5. A – turn a card from the stock.
+6. A – play the waste's top card (Q♦ onto K♣).
+7. A – move a run (J♠ with the 10♥) onto the Q♦.
+8. A – a king into the empty column.
+9. A – finish alone; *Finish* collects the rest once every card is face up.
+10. E – *Undo*, *Hint*, *Finish*.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `SolitaireTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 `solitaire:current:v1` (seed, variant, moves), `solitaire:pool:v1`, `solitaire:settings`.

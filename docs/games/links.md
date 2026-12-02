@@ -105,6 +105,27 @@ home screen** (*Settings → Game settings → Links*, or the settings button in
 `components/GameSettingsPanel.vue`) – under *Today's puzzles* on the home screen. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 5 ×
+5 board with three colours and one solution (checked by the solver).
+
+1. E – connect the dots of each colour; every cell is filled at the end.
+2. A – draw the short red link along the marked cells (drag, or tap cell after cell; lifting
+   the finger half-way is fine).
+3. A – draw the blue link around a corner.
+4. E – lines never cross or branch; drawing through a line cuts it, dragging back shortens it.
+5. A – link the green dots through every empty cell – the way is the player's (free play).
+6. E – *Hint* and *Undo*.
+
+The colours are the first of the palette (red, blue, green), far from the amber of the marks.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `LinksTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key (prefix `riddles:`) | Content                                                                   |

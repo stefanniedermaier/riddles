@@ -33,6 +33,28 @@ A won deal can be shared as a link to the same deal; the **daily deal** is *Medi
 settings → TriPeaks*, or the settings button in the game's menu). See
 [cards.md](cards.md#shared-deals-and-the-daily-deal).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A stacked deal
+on the real layout (Easy, so ace and king connect), stacked so that playing any card that fits
+– and drawing only when none does – always wins.
+
+1. E – clear the 28 cards of the peaks; only open cards can be played.
+2. E – a card one higher or lower than the waste card fits, whatever the suit.
+3. A – play a card onto the waste (tap or drag).
+4. A – a chain of three more cards.
+5. E – uncovered cards turn face up.
+6. A – nothing fits: draw from the stock.
+7. A – the ace onto a king (Easy).
+8. E – the peak bonus and the end of the stock.
+9. A – clear the peaks alone; a move that would make the deal unwinnable is refused.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `TriPeaksTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 `tripeaks:current:v1`, `tripeaks:pool:v1`, `tripeaks:settings`.

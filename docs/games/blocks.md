@@ -33,6 +33,25 @@ A placement that clears nothing resets the combo.
 | Keys 1–3, arrows, Enter       | choose a piece, move the cursor (top-left corner), place (desktop)  |
 | Pause button                  | Resume · New game (confirm) · Back to menu                          |
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 8 ×
+8 board and fixed trays instead of random ones.
+
+1. E – three pieces wait below the board; drag one onto it, or tap it and then a cell.
+2. A – place the square anywhere it fits.
+3. A – drag the flat line into the gap of the bottom row: the full row clears.
+4. E – full columns clear too; a piece that fills a row and a column clears both.
+5. A – clear the left column with the upright line.
+6. A – place three more pieces freely.
+7. E – bonus for several lines and combos; the game ends when no piece fits.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `BlocksTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Code
 
 | File                    | Content                                                                  |

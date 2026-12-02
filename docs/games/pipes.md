@@ -63,6 +63,24 @@ home screen** (*Settings → Game settings → Pipes*, or the settings button in
 options of its own – its settings panel only holds this toggle. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
 
+## Tutorial
+
+Start it from *How to play* in the lobby or the rules dialog of the play view. A hand-made 5 ×
+5 network with one source in the centre and a few tiles turned.
+
+1. E – turn the tiles until every pipe is joined to the source, with no open ends.
+2. A – tap the marked tile until its pipe meets the source.
+3. E – water fills every joined pipe; the *Water* counter is marked.
+4. A – lock a tile that is right (long press or right click).
+5. A – connect the rest (Undo works, locking is up to the player).
+6. E – *Hint* turns one tile the right way and locks it.
+
+E = explanation (*Next*), A = action (waits for the move; others are refused with a nudge).
+
+Files: `logic/tutorial.ts` (position and script), `PipesTutorial.vue`,
+`logic/__tests__/tutorial.test.ts` (replay of every step). Shared parts:
+[tutorials](../tutorials.md).
+
 ## Storage
 
 | Key                | Content                                                          |
