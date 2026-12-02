@@ -72,4 +72,17 @@ export const de: Messages<typeof en> = {
     instantMistakes: 'Falsche Flaggen sofort zeigen',
     instantMistakesDesc: 'Eine Flagge auf einem Feld ohne Mine wird sofort markiert und zählt als Fehler.',
   },
+  tutorial: {
+    numbers: 'Eine Zahl sagt dir, wie viele Minen in den bis zu acht Feldern rundherum versteckt sind. Die markierte 1 hat nur ein verdecktes Feld um sich – dort muss die Mine liegen.',
+    flag: 'Markiere diese Mine mit einer Flagge: Halte das markierte Feld gedrückt, klicke es mit rechts an oder wähle unten „Flagge“ und tippe es an.',
+    flagMarked: 'Setz eine Flagge auf das markierte Feld – gedrückt halten, Rechtsklick oder mit „Flagge“ unten antippen.',
+    open: 'Die 1 links neben dem markierten Feld berührt schon die markierte Mine, also sind alle ihre anderen Nachbarn sicher. Tippe das markierte Feld an, um es aufzudecken.',
+    openMarked: 'Deck das markierte Feld auf: Wähle unten „Aufdecken“ und tippe es an.',
+    chord: 'Eine Abkürzung: Die markierte 1 berührt schon ihre markierte Mine. Tippe auf die Zahl selbst, dann öffnen sich alle ihre übrigen verdeckten Nachbarn auf einmal.',
+    chordMarked: 'Tippe auf die markierte Zahl selbst.',
+    rest: 'Jetzt räumst du den Rest des Spielfelds ab. Deck jedes Feld auf, das eine Zahl als sicher beweist – Flaggen kannst du setzen, wie du magst.',
+    wrongFlag: 'Dort liegt keine Mine. Setz Flaggen nur auf Felder, die eine Zahl als Mine beweist.',
+    mine: 'Vorsicht – unter diesem Feld liegt eine Mine! Deck nur Felder auf, die eine Zahl als sicher beweist.',
+    logic: 'Jedes Spielfeld lässt sich allein mit Logik lösen – raten musst du nie. Kommst du in einem echten Spiel nicht weiter? Der Hinweis zeigt dir den nächsten sicheren Schritt und erklärt ihn.',
+  },
 }

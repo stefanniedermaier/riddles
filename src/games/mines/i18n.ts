@@ -70,4 +70,18 @@ export const en = {
     instantMistakes: 'Show wrong flags right away',
     instantMistakesDesc: 'A flag on a cell without a mine is marked at once and counts as a mistake.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    numbers: 'A number tells how many mines hide in the up to eight cells around it. The marked 1 has only one covered cell around it – so that cell must be the mine.',
+    flag: 'Flag that mine: press and hold the marked cell, right-click it, or choose Flag below and tap it.',
+    flagMarked: 'Put a flag on the marked cell – press and hold it, right-click it, or tap it with Flag chosen below.',
+    open: 'The 1 to the left of the marked cell already touches the flagged mine, so all its other neighbours are safe. Tap the marked cell to open it.',
+    openMarked: 'Open the marked cell: choose Reveal below and tap it.',
+    chord: 'A shortcut: the marked 1 already touches its flagged mine. Tap the number itself and all its other covered neighbours open at once.',
+    chordMarked: 'Tap the marked number itself.',
+    rest: 'Now clear the rest of the board. Open every cell a number proves safe – flags are up to you.',
+    wrongFlag: 'No mine hides there. Flag only cells a number proves to be mines.',
+    mine: 'Careful – that cell hides a mine! Open only cells a number proves safe.',
+    logic: 'Every board can be solved by logic alone – you never have to guess. Stuck in a real game? Hint shows the next safe step and explains it.',
+  },
 }

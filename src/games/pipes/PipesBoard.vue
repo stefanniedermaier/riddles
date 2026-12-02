@@ -20,6 +20,8 @@ const props = defineProps<{
   /** Water per cell: source index, `DRY` (-1) or `MIXED` (-2), see `colors()`. */
   water: readonly number[]
   highlight?: number | null
+  /** Tutorial (plan 28): cells to outline as one block in the mark colour. */
+  mark?: readonly number[] | null
   disabled?: boolean
   solved?: boolean
 }>()
@@ -89,6 +91,18 @@ const tiles = computed(() =>
     }
   }),
 )
+
+/** The block the tutorial marks: the grid lines around the marked cells (1-based, end exclusive). */
+const markArea = computed(() => {
+  const cells = props.mark ?? []
+  if (cells.length === 0) return null
+  const rows = cells.map((cell) => Math.floor(cell / props.width))
+  const cols = cells.map((cell) => cell % props.width)
+  return {
+    gridRow: `${Math.min(...rows) + 1} / ${Math.max(...rows) + 2}`,
+    gridColumn: `${Math.min(...cols) + 1} / ${Math.max(...cols) + 2}`,
+  }
+})
 
 // --- Pointer input: tap rotates, long press / right click locks --------------------
 
@@ -183,6 +197,7 @@ function onKeydown(event: KeyboardEvent): void {
         </svg>
       </div>
     </div>
+    <div v-if="markArea" class="mark" :style="markArea" aria-hidden="true" />
   </div>
 </template>
 
@@ -192,6 +207,7 @@ function onKeydown(event: KeyboardEvent): void {
   --pipe-empty: color-mix(in srgb, var(--color-text) 60%, var(--color-surface));
   --pipe-casing: color-mix(in srgb, var(--color-text) 14%, var(--color-surface));
 
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--w), minmax(0, 1fr));
   grid-template-rows: repeat(var(--h), minmax(0, 1fr));
@@ -353,6 +369,22 @@ function onKeydown(event: KeyboardEvent): void {
 
 .cell--hint {
   box-shadow: inset 0 0 0 3px var(--color-accent);
+}
+
+/*
+ * The tutorial's mark: one outline around the marked block, over the gaps (never clipped – the
+ * board's padding and frame leave room). Amber between two dark lines; steady, not pulsing
+ * (plan 28 §11.1).
+ */
+.mark {
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--color-mark);
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1.5px rgb(0 0 0 / 70%),
+    inset 0 0 0 1.5px rgb(0 0 0 / 70%);
+  pointer-events: none;
 }
 
 .pipes-board:focus-visible .cell--cursor {
