@@ -95,7 +95,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   freecell: { version: 1, hash: 2140957980 },
   tripeaks: { version: 1, hash: 2810628334 },
   caveflyer: { version: 1, hash: 1505488579 },
-  tiltmaze: { version: 2, hash: 1958942206 },
+  tiltmaze: { version: 3, hash: 3869596911 },
 }
 
 describe('seeded generators', () => {

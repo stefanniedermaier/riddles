@@ -42,6 +42,9 @@ export interface Palette {
   hole: string
   holeRim: string
   goal: string
+  goalLight: string
+  goalDeep: string
+  goalStar: string
   flag: string
   flagReached: string
   pole: string
@@ -61,6 +64,9 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
     hole: '#120b06',
     holeRim: 'rgba(255, 240, 210, 0.55)',
     goal: '#ffcf3f',
+    goalLight: '#fff1b0',
+    goalDeep: '#b07a00',
+    goalStar: '#8a4b00',
     flag: '#d8433a',
     flagReached: '#2f9e44',
     pole: '#3b2412',
@@ -78,6 +84,9 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
     hole: '#050302',
     holeRim: 'rgba(255, 220, 170, 0.5)',
     goal: '#ffd75e',
+    goalLight: '#fff3c4',
+    goalDeep: '#b8860b',
+    goalStar: '#7a3f00',
     flag: '#ff6b5e',
     flagReached: '#5fd27a',
     pole: '#e8d2b0',
@@ -189,6 +198,50 @@ function drawHole(ctx: Ctx, x: number, y: number, radius: number, p: Palette): v
   ctx.stroke()
 }
 
+/** A five-pointed star around (x, y). */
+function star(ctx: Ctx, x: number, y: number, outer: number, inner: number): void {
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
+  }
+  ctx.closePath()
+}
+
+/**
+ * The goal: a golden cup with a star, unlike the black holes at a glance (colour, rim, shape
+ * inside), also for colour-blind players (bright vs. dark, star vs. plain).
+ */
+function drawGoal(ctx: Ctx, x: number, y: number, u: number, p: Palette): void {
+  const r = u * 0.4
+  // Raised golden rim.
+  const rim = ctx.createLinearGradient(x - r, y - r, x + r, y + r)
+  rim.addColorStop(0, p.goalLight)
+  rim.addColorStop(1, p.goalDeep)
+  ctx.fillStyle = rim
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(60, 30, 0, 0.55)'
+  ctx.lineWidth = Math.max(1, u * 0.03)
+  ctx.stroke()
+  // The bowl: shaded on the upper side, lit below (a dip, like the holes, but golden).
+  const inner = r * 0.74
+  const bowl = ctx.createRadialGradient(x, y + inner * 0.35, inner * 0.1, x, y, inner)
+  bowl.addColorStop(0, p.goalLight)
+  bowl.addColorStop(0.7, p.goal)
+  bowl.addColorStop(1, p.goalDeep)
+  ctx.fillStyle = bowl
+  ctx.beginPath()
+  ctx.arc(x, y, inner, 0, Math.PI * 2)
+  ctx.fill()
+  // Star.
+  ctx.fillStyle = p.goalStar
+  star(ctx, x, y + inner * 0.04, inner * 0.62, inner * 0.26)
+  ctx.fill()
+}
+
 /** Draws the unchanging box: frame, floor with grain, start mark, holes, goal hole, walls. */
 export function drawBox(ctx: Ctx, view: Pick<BoardView, 'maze' | 'seed' | 'width' | 'height' | 'theme'>): void {
   const { maze, width, height } = view
@@ -241,7 +294,7 @@ export function drawBox(ctx: Ctx, view: Pick<BoardView, 'maze' | 'seed' | 'width
     drawHole(ctx, ox + h.x * u, oy + h.y * u, holeR, p)
   }
   const goal = centreOf(maze, maze.goal)
-  drawHole(ctx, ox + goal.x * u, oy + goal.y * u, holeR, p)
+  drawGoal(ctx, ox + goal.x * u, oy + goal.y * u, u, p)
 
   // Walls: shadow, body, lit top edge.
   const walls = segments(maze)
@@ -337,12 +390,12 @@ export function drawFrame(ctx: Ctx, box: CanvasImageSource | null, view: BoardVi
   ctx.globalAlpha = 0.55 + pulse * 0.45
   ctx.lineWidth = Math.max(2, u * 0.08)
   ctx.beginPath()
-  ctx.arc(gx, gy, u * (0.38 + pulse * 0.04), 0, Math.PI * 2)
+  ctx.arc(gx, gy, u * (0.44 + pulse * 0.04), 0, Math.PI * 2)
   ctx.stroke()
   ctx.globalAlpha = 0.25 * pulse
   ctx.lineWidth = Math.max(3, u * 0.16)
   ctx.beginPath()
-  ctx.arc(gx, gy, u * 0.44, 0, Math.PI * 2)
+  ctx.arc(gx, gy, u * 0.5, 0, Math.PI * 2)
   ctx.stroke()
   ctx.globalAlpha = 1
 

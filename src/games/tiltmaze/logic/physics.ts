@@ -10,7 +10,7 @@
  */
 import { centreOf } from './maze'
 import type { MazeRun } from './run'
-import { EAST, NORTH, SOUTH, WEST, type Maze, type Tilt } from './types'
+import { EAST, NORTH, SOUTH, SPECS, WEST, type Maze, type Tilt } from './types'
 
 export type { MazeRun } from './run'
 
@@ -125,12 +125,12 @@ function holeSet(maze: Maze): Set<number> {
 }
 
 /** Adds the pull of a hole at (hx, hy) to the acceleration. */
-function pull(x: number, y: number, hx: number, hy: number, acc: { x: number; y: number }): void {
+function pull(x: number, y: number, hx: number, hy: number, acc: { x: number; y: number }, factor = 1): void {
   const dx = hx - x
   const dy = hy - y
   const d = Math.hypot(dx, dy)
   if (d >= PULL_R || d < 1e-6) return
-  const strength = PULL * (1 - d / PULL_R)
+  const strength = PULL * factor * (1 - d / PULL_R)
   acc.x += (dx / d) * strength
   acc.y += (dy / d) * strength
 }
@@ -165,6 +165,7 @@ export function step(run: MazeRun, maze: Maze, tilt: Tilt): { run: MazeRun; even
   const damp = Math.pow(FRICTION, dt)
   const reach = maze.ball + WALL
   const holes = holeSet(maze)
+  const holePull = SPECS[maze.difficulty].pull ?? 1
   const goal = centreOf(maze, maze.goal)
   const segments: Segment[] = []
   let hardest = 0
@@ -175,7 +176,7 @@ export function step(run: MazeRun, maze: Maze, tilt: Tilt): { run: MazeRun; even
     for (const cell of near) {
       if (holes.has(cell)) {
         const h = centreOf(maze, cell)
-        pull(next.x, next.y, h.x, h.y, acc)
+        pull(next.x, next.y, h.x, h.y, acc, holePull)
       }
     }
     pull(next.x, next.y, goal.x, goal.y, acc)

@@ -28,13 +28,16 @@ export interface DifficultySpec {
   checkpoints: number
   /** Radius of the ball (cell = 1). */
   ball: number
+  /** Strength of the slope into a hole, relative to the normal one (Expert: holes pull harder). */
+  pull?: number
 }
 
 export const SPECS: Record<Difficulty, DifficultySpec> = {
   easy: { cols: 5, rows: 8, holes: 0, onPath: 0, traps: 0, loops: 0, checkpoints: 0, ball: 0.3 },
   medium: { cols: 7, rows: 11, holes: 5, onPath: 0, traps: 0, loops: 0.04, checkpoints: 1, ball: 0.3 },
   hard: { cols: 9, rows: 14, holes: 10, onPath: 2, traps: 8, loops: 0.08, checkpoints: 2, ball: 0.28 },
-  expert: { cols: 11, rows: 17, holes: 16, onPath: 4, traps: 14, loops: 0.1, checkpoints: 3, ball: 0.27 },
+  // Expert (v3): a larger board, about twice the holes of Hard, and holes that pull harder.
+  expert: { cols: 12, rows: 19, holes: 28, onPath: 7, traps: 19, loops: 0.12, checkpoints: 3, ball: 0.29, pull: 1.6 },
 }
 
 /** A maze: cells in rows, cell `i` at column `i % cols`, row `floor(i / cols)`. */
