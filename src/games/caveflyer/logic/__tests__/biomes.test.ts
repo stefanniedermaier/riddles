@@ -439,14 +439,17 @@ describe('engine with biomes', () => {
   })
 })
 
+// One case per speed and seed: each flight takes seconds, under coverage on a busy runner tens of
+// seconds – all of them in one case came close to its time limit.
 describe('fairness with biomes', () => {
-  it('the bot flies 5 km at every speed – through every biome and border – without crashing', () => {
-    for (const speed of SPEEDS) {
-      for (const seed of [1, 2]) {
-        const flight = flyTo(newRun(seed, speed), 5000)
-        expect(flight.run.over, `${speed}, seed ${seed}, crashed at ${Math.round(flight.run.x)} m`).toBe(false)
-        expect(new Set(biomesUpTo(seed, flight.run.x, speed))).toEqual(new Set(BIOMES))
-      }
-    }
-  }, 120_000)
+  const flights = SPEEDS.flatMap((speed) => [1, 2].map((seed) => ({ speed, seed })))
+  it.each(flights)(
+    'the bot flies 5 km at $speed speed (seed $seed) – through every biome and border – without crashing',
+    ({ speed, seed }) => {
+      const flight = flyTo(newRun(seed, speed), 5000)
+      expect(flight.run.over, `${speed}, seed ${seed}, crashed at ${Math.round(flight.run.x)} m`).toBe(false)
+      expect(new Set(biomesUpTo(seed, flight.run.x, speed))).toEqual(new Set(BIOMES))
+    },
+    60_000,
+  )
 })
