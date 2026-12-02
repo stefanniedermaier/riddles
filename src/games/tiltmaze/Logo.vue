@@ -20,9 +20,12 @@ const WALLS = 'M20.5 9V20.5M43.5 20.5H32V32M9 32H32M43.5 32V43.5M20.5 43.5H55'
     <g stroke="#c89a5e" stroke-width="0.8" fill="none" opacity=".7">
       <path d="M9 15c12-3 24 3 46-1M9 27c14 2 28-3 46 1M9 39c10-2 30 3 46-1M9 51c12 1 26-2 46 0" />
     </g>
-    <!-- Goal (bottom right) and the hole in the dead end above it. -->
-    <circle cx="49.25" cy="49.25" r="3.6" fill="#120b06" />
-    <circle cx="49.25" cy="49.25" r="4.7" fill="none" stroke="#ffcf3f" stroke-width="1.6" />
+    <!-- Goal (bottom right, the golden cup with a star as on the board) and the hole above it. -->
+    <circle cx="49.25" cy="49.25" r="4.6" fill="#b07a00" stroke="rgb(60 30 0 / 55%)" stroke-width=".4" />
+    <path d="M45.2 47.6a4.6 4.6 0 0 1 7.4-2.3" fill="none" stroke="#fff1b0" stroke-width="1" stroke-linecap="round" />
+    <circle cx="49.25" cy="49.25" r="3.4" fill="#ffcf3f" />
+    <circle cx="49.25" cy="50.2" r="2" fill="#fff1b0" opacity=".6" />
+    <path d="M49.25 47.28L49.77 48.67L51.25 48.73L50.09 49.66L50.49 51.09L49.25 50.27L48.01 51.09L48.41 49.66L47.25 48.73L48.73 48.67Z" fill="#8a4b00" />
     <circle cx="49.25" cy="37.75" r="3" fill="#120b06" />
     <g stroke="rgb(60 30 5 / 30%)" stroke-width="3.6" stroke-linecap="round" fill="none" transform="translate(0.7 1)">
       <path :d="WALLS" />
