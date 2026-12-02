@@ -237,15 +237,22 @@ function pileAt(clientX: number, clientY: number): string | null {
   const rect = el.getBoundingClientRect()
   const x = clientX - rect.left
   const y = clientY - rect.top
+  // Every pile catches a drop a little around it (half a card below its last card). Where two
+  // catch zones overlap – a foundation right above a column – the pile whose cards are closest
+  // wins: first vertically (the column the pointer is on, not the foundation above it), then
+  // horizontally.
   let best: string | null = null
-  let bestDistance = Infinity
+  let bestDy = Infinity
+  let bestDx = Infinity
   for (const box of layout.value.boxes) {
     const inX = x >= box.x - gap.value && x <= box.x + cardW.value + gap.value
     const inY = y >= box.y - gap.value && y <= box.bottom + cardH.value * 0.5
     if (!inX || !inY) continue
-    const distance = Math.abs(x - (box.x + cardW.value / 2))
-    if (distance < bestDistance) {
-      bestDistance = distance
+    const dy = y < box.y ? box.y - y : y > box.bottom ? y - box.bottom : 0
+    const dx = Math.abs(x - (box.x + cardW.value / 2))
+    if (dy < bestDy || (dy === bestDy && dx < bestDx)) {
+      bestDy = dy
+      bestDx = dx
       best = box.pile.id
     }
   }
