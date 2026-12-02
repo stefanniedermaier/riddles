@@ -329,6 +329,8 @@ const de: Messages<typeof en> = {
       restartConfirm: 'Dieses Spiel noch einmal von vorn spielen?',
       newDeal: 'Neues Spiel',
       newDealConfirm: 'Dieses Spiel aufgeben und ein neues austeilen?',
+      giveUp: 'Spiel beenden',
+      giveUpConfirm: 'Dieses Spiel aufgeben und beenden?',
       menu: 'Menü',
       rules: 'Regeln',
       thinking: 'Suche eine Lösung …',
@@ -351,6 +353,8 @@ const de: Messages<typeof en> = {
       lostTitle: 'Keine Züge mehr',
       lostText: 'Der Stapel ist leer und keine Karte passt. Nimm Züge zurück oder versuch es noch einmal.',
       tryAgain: 'Nochmal versuchen',
+      gaveUpTitle: 'Spiel beendet',
+      gaveUpText: 'Du hast dieses Spiel aufgegeben. Nimm Züge zurück oder versuch es noch einmal.',
     },
     settings: {
       scoring: 'Wertung',

@@ -326,6 +326,8 @@ const en = {
       restartConfirm: 'Play this deal again from the start?',
       newDeal: 'New deal',
       newDealConfirm: 'Give up this deal and start a new one?',
+      giveUp: 'End game',
+      giveUpConfirm: 'Give up and end this deal?',
       menu: 'Menu',
       rules: 'Rules',
       thinking: 'Looking for a solution …',
@@ -348,6 +350,8 @@ const en = {
       lostTitle: 'No moves left',
       lostText: 'The stock is empty and no card fits. Undo some moves or try again.',
       tryAgain: 'Try again',
+      gaveUpTitle: 'Game over',
+      gaveUpText: 'You gave up this deal. Undo some moves or try again.',
     },
     settings: {
       scoring: 'Scoring',

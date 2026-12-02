@@ -74,6 +74,8 @@ export const icons = {
   ],
   addSquare: [{ d: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 8.5v7M8.5 12h7' }],
   mail: [{ d: 'M4 6h16v12H4zM4 7l8 6 8-6' }],
+  /** A flag on a pole: give up / end the game. */
+  flag: [{ d: 'M6 21V4M6 4h11l-2.5 4.5L17 13H6' }],
   lock: [{ d: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3' }],
 } satisfies Record<string, IconPath[]>
 
