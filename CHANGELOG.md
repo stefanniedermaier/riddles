@@ -78,6 +78,8 @@ away* in Sudoku and Stars, and *End game* in the card games.
   (Arrows' generator, Tilt Maze Expert, Cave Flyer, Sudoku, Stars, card games). Plan 28 is done;
   its open test items are in `docs/open-items.md`.
 - Tests skip local agent worktrees under `.claude/`; Sudoku's settings have an explicit type.
+- e2e: the tutorial offer and the Arrows tutorial (`e2e/tutorial.spec.ts`, with axe checks); the
+  gameplay tests answer the offer beforehand.
 - Size budgets: all JavaScript and CSS 560 kB gzip (was 458; the tutorial views, their texts
   and the boards shared by play and tutorial views), the initial load 106 kB (was 100).
 - CI: SonarQube Cloud analyses every pull request and `main` (code quality, security hotspots,

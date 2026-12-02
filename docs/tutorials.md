@@ -143,6 +143,9 @@ rejects German texts whose keys differ from the English ones.
   check; `defineGame` checks that German has the same keys.
 - `ArrowsLobby.test.ts` checks the *Play the tutorial* button and the one-time first-start
   question; other lobby tests mark the tutorial as done to start a game directly.
+- `e2e/tutorial.spec.ts` – the offer before a first game, the Arrows tutorial with *Next* by
+  keyboard, axe checks of the offer and the coach, *Skip* back to the lobby. The gameplay e2e
+  tests mark their games' tutorials as done.
 
 ## Adding a tutorial to a new game
 

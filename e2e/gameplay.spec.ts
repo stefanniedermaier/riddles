@@ -11,6 +11,18 @@ function savedGame(page: Page, game: string, version = 1): Promise<unknown> {
   }, `riddles:${game}:current:v${version}`)
 }
 
+// These tests play real games: the one-time tutorial offer before a first game is answered
+// (tutorial.spec.ts covers it).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('riddles:tutorial:done') === null) {
+      localStorage.setItem('riddles:tutorial:done', JSON.stringify(['links', 'crowns', 'snake', 'bubbles', 'tiltmaze']))
+      // Stored data without a seen version would look like an update and open *What's new*.
+      localStorage.setItem('riddles:app:seenVersion', JSON.stringify('999.0.0'))
+    }
+  })
+})
+
 test('Links: a move is saved, survives a reload, continues from the lobby and the puzzle can be finished', async ({ page }) => {
   await page.goto('./links/')
   await page.getByRole('button', { name: /Easy/ }).click()

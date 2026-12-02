@@ -7,7 +7,8 @@ Flyer, Tilt Maze) and phase 5 (docs: [docs/tutorials.md](../docs/tutorials.md), 
 section in each `docs/games/<id>.md`; the tutorial button in every play view's rules dialog;
 release notes) are done; pilot feedback folded in (*§11*).
 Open (moved to [docs/open-items.md](../docs/open-items.md)): the "no side effects" test per
-family and the e2e tutorial runs with an axe check of the coach (*§8*).
+family and e2e tutorial runs for the card and arcade families (*§8*; the puzzle family's
+run is `e2e/tutorial.spec.ts`).
 Differences from this plan: no shared spotlight / dimming layer (§4.2) – each board marks with
 its own highlight in `--color-mark`; each game has its own tutorial view (card games share
 `CardTutorialView`) instead of a `tutorial` mode in the play views.
