@@ -111,6 +111,6 @@ export const de: Messages<typeof en> = {
     notesOff: 'Zum Eintragen müssen die Notizen aus sein. Tippe dann auf das leere Feld der markierten Spalte und auf die Zahl, die ihr fehlt.',
     finish: 'Fülle jetzt die letzten leeren Felder. In jedes gehört die einzige Zahl, die seiner Zeile, seiner Spalte oder seinem Block noch fehlt.',
     wrong: 'Diese Zahl passt dort nicht. Schau, was der Zeile, der Spalte und dem Block dieses Feldes noch fehlt.',
-    help: 'Im echten Spiel zeigt „Prüfen“ falsche Einträge, und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
+    help: 'Im echten Spiel zeigt „Prüfen“ falsche Einträge (oder du lässt sie in den Einstellungen sofort anzeigen), und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
   },
 }

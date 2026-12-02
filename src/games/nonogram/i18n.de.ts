@@ -70,6 +70,6 @@ export const de: Messages<typeof en> = {
     crossNudge: 'Wähle unter dem Spielfeld „Kreuz“ und setze dann ein Kreuz in die markierten Felder.',
     finish: 'Jetzt vervollständige das Bild. Wähle wieder „Füllen“ und folge den Zahlen; ist eine Linie fertig, wird ihre Zahl blass.',
     finishNudge: 'Das passt nicht zu den Zahlen – schau dir Zeile und Spalte dieses Feldes noch einmal an.',
-    tools: 'Im echten Spiel zeigt „Kontrollieren“ falsche Markierungen, „Hinweis“ erklärt den nächsten Schritt und „Rückgängig“ nimmt einen Zug zurück.',
+    tools: 'Im echten Spiel zeigt „Kontrollieren“ falsche Markierungen (oder du lässt sie in den Einstellungen sofort anzeigen), „Hinweis“ erklärt den nächsten Schritt und „Rückgängig“ nimmt einen Zug zurück.',
   },
 }

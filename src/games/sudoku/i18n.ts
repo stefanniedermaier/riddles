@@ -109,6 +109,6 @@ export const en = {
     notesOff: 'Notes must be off to fill in a number. Then tap the empty cell of the highlighted column and its missing number.',
     finish: 'Now fill in the last empty cells. Each one holds the only number its row, column or box is still missing.',
     wrong: 'That number does not fit there. Look at what its row, column and box are still missing.',
-    help: 'In a real game, Check shows wrong entries, and Hint explains the next logical step whenever you are stuck.',
+    help: 'In a real game, Check shows wrong entries (or the settings show them right away), and Hint explains the next logical step whenever you are stuck.',
   },
 }

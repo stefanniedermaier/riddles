@@ -76,6 +76,6 @@ export const de: Messages<typeof en> = {
     lastCellNudge: 'Tippe zweimal auf das freie Feld der hervorgehobenen Region, um den Stern zu setzen.',
     finish: 'Setze die letzten drei Sterne. Such nach einer Zeile, Spalte oder Region mit nur noch einem freien Feld.',
     wrongStar: 'Auf dieses Feld passt kein Stern. Such nach einer Zeile, Spalte oder Region mit nur noch einem freien Feld.',
-    help: 'Im echten Spiel zeigt „Kontrollieren“ falsche Sterne und Markierungen, und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
+    help: 'Im echten Spiel zeigt „Kontrollieren“ falsche Sterne und Markierungen (oder du lässt sie in den Einstellungen sofort anzeigen), und „Hinweis“ erklärt dir den nächsten logischen Schritt, wenn du nicht weiterkommst.',
   },
 }

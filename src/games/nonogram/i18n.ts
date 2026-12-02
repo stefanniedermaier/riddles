@@ -69,6 +69,6 @@ export const en = {
     crossNudge: 'Choose Cross below the board, then cross out the marked cells.',
     finish: 'Now finish the picture. Choose Fill again and use the clues; a clue fades once its line is complete.',
     finishNudge: 'That does not fit the clues – look at the row and the column of that cell again.',
-    tools: 'In a real game, Check shows wrong marks, Hint explains the next step, and Undo takes back a move.',
+    tools: 'In a real game, Check shows wrong marks (or the settings show them right away), Hint explains the next step, and Undo takes back a move.',
   },
 }

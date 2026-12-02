@@ -74,6 +74,6 @@ export const en = {
     lastCellNudge: 'Tap the free cell of the highlighted region twice for a star.',
     finish: 'Place the last three stars. Look for a row, column or region with only one free cell left.',
     wrongStar: 'That cell can’t hold a star. Look for a row, column or region with only one free cell left.',
-    help: 'In a real game, Check shows wrong stars and marks, and Hint explains the next logical step whenever you are stuck.',
+    help: 'In a real game, Check shows wrong stars and marks (or the settings show them right away), and Hint explains the next logical step whenever you are stuck.',
   },
 }
