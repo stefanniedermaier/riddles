@@ -38,6 +38,12 @@ interface HudItem {
  * Everything the shared play view needs from one card game. `S` is the state, `M` a move,
  * `V` the variant.
  */
+/** The last `n` cards of `pile`. */
+export interface MovedCards {
+  pile: string
+  n: number
+}
+
 export interface CardGameDef<S, M, V extends string> {
   /** Game id (route names `<id>` and `<id>-play`, storage prefix, i18n namespace). */
   id: GameId
@@ -68,6 +74,8 @@ export interface CardGameDef<S, M, V extends string> {
   describe(state: S, move: M): string
   /** Piles a move touches (highlighted by a hint). */
   pilesOf(move: M): string[]
+  /** The cards a move picks up (the whole run for a hint), when it moves cards. */
+  movedOf?(move: M): MovedCards | null
   /** A deal (seed) for a variant, checked by the solver when `solvable` is set. */
   deal(variant: V, solvable: boolean): Promise<number>
   /**

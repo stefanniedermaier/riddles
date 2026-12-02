@@ -422,6 +422,7 @@ function applyHint(): void {
 }
 
 const hintPiles = computed(() => (hint.value ? props.game.pilesOf(hint.value.move) : null))
+const hintMoved = computed(() => (hint.value ? (props.game.movedOf?.(hint.value.move) ?? null) : null))
 
 // --- Restart / new deal -----------------------------------------------------------
 
@@ -603,6 +604,7 @@ if (props.newGame === undefined && !resume()) {
           :can-pick="(pile: string, index: number) => game.canPick(state!, pile, index)"
           :selected="selected"
           :hint="hintPiles"
+          :hint-moved="hintMoved"
           :four-color="settings.fourColor"
           :disabled="status !== 'playing'"
           @tap="onTap"

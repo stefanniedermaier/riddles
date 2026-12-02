@@ -53,6 +53,17 @@ describe('CardTable', () => {
     wrapper.unmount()
   })
 
+  it('marks every card a hinted move picks up, and the top card of the target', async () => {
+    const wrapper = mountTable()
+    await wrapper.setProps({ hint: ['t0', 't1'], hintMoved: { pile: 't0', n: 2 } })
+    const hinted = (pile: string, index: number) =>
+      wrapper.find(`[data-pile="${pile}"][data-index="${index}"]`).classes().includes('card--hint')
+    expect([hinted('t0', 0), hinted('t0', 1), hinted('t1', 0)]).toEqual([true, true, true])
+    await wrapper.setProps({ hintMoved: { pile: 't0', n: 1 } })
+    expect([hinted('t0', 0), hinted('t0', 1)]).toEqual([false, true])
+    wrapper.unmount()
+  })
+
   it('does not drag cards that cannot be picked up', async () => {
     const wrapper = mountTable()
     const table = wrapper.find('.card-table')

@@ -127,6 +127,7 @@ export const solitaire: CardGameDef<State, Move, Variant> = {
         ? t('cards.play.hintRecycle')
         : t('cards.play.hintMove', { card: cardName(DECK, topOf(state, move)), pile: pileName(move.to) }),
   pilesOf: (move) => (move.k === 'move' ? [move.from, move.to] : ['s']),
+  movedOf: (move) => (move.k === 'move' ? { pile: move.from, n: move.n } : null),
   deal: async (variant, solvable) =>
     solvable && variant !== 'draw1-1pass' ? (await pool.take(variant)).seed : randomSeed(),
   version: descriptor.seeded?.version ?? 1,

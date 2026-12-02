@@ -6,7 +6,7 @@ import { t } from '@/core/i18n'
 import { createTouchGuard } from '@/core/touchGuard'
 import PlayingCard from './PlayingCard.vue'
 import { CARD_RATIO, cardWidth, gapFor } from './sizing'
-import type { PileView } from './types'
+import type { MovedCards, PileView } from './types'
 
 /**
  * A card table: piles at grid positions (in card units), fanned columns, drag & drop,
@@ -24,6 +24,8 @@ const props = defineProps<{
   selected?: { pile: string; index: number } | null
   /** Piles highlighted by a hint. */
   hint?: readonly string[] | null
+  /** Cards a hinted move picks up: all of them are marked, not just the top card. */
+  hintMoved?: MovedCards | null
   fourColor?: boolean
   disabled?: boolean
 }>()
@@ -148,6 +150,11 @@ const cardInfo = computed(() => {
   const hinted = new Set(
     props.piles.filter((pile) => props.hint?.includes(pile.id)).map((pile) => `${pile.id}:${pile.slots.length - 1}`),
   )
+  const moved = props.hintMoved
+  const source = moved && props.piles.find((pile) => pile.id === moved.pile)
+  if (moved && source) {
+    for (let i = Math.max(0, source.slots.length - moved.n); i < source.slots.length; i++) hinted.add(`${source.id}:${i}`)
+  }
   const faceDown = t('cards.faceDown')
   return new Map(
     layout.value.cards.map((card) => [
