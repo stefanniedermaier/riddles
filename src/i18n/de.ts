@@ -65,6 +65,24 @@ const de: Messages<typeof en> = {
     checkMany: '{count} Fehler gefunden – sie sind markiert.',
     mistakes: 'Fehler',
     gameSettings: 'Einstellungen: {game}',
+    /** Interaktive Tutorials (Plan 28). */
+    tutorial: {
+      title: 'Tutorial',
+      pageTitle: '{game} · Tutorial',
+      start: 'Tutorial spielen',
+      step: 'Schritt {n} von {total}',
+      next: 'Weiter',
+      skip: 'Tutorial überspringen',
+      praise: 'Genau!',
+      doneTitle: 'Tutorial geschafft',
+      doneText: 'Du kennst die Grundlagen – jetzt ein echtes Spiel.',
+      play: '{variant} spielen',
+      menu: 'Zurück zum Menü',
+      offerTitle: 'Neu bei {game}?',
+      offerText: 'Ein kurzes Tutorial zeigt die Regeln an einem echten Spielfeld – etwa eine Minute.',
+      offerStart: 'Tutorial',
+      offerSkip: 'Überspringen',
+    },
     /** Die Arcade-Spiele (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
     arcade: {
       title: '{game} · {variant}',

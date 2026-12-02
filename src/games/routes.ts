@@ -65,6 +65,14 @@ export function standardRoutes(
 }
 
 /**
+ * The tutorial of a game (plan 28): `/<slug>/tutorial`, named `<id>-tutorial`. It saves nothing,
+ * so it needs no guard and no props.
+ */
+export function tutorialRoute(id: string, view: Lazy): RouteRecordRaw {
+  return { path: `/${gameSlug(id)}/tutorial`, name: `${id}-tutorial`, component: view }
+}
+
+/**
  * Router guard: `?new=` (and `?seed=` / `?daily=` with it) starts a new game and so replaces
  * the saved one – it only counts when the app navigated there itself (lobby buttons, the
  * daily, a challenge accepted in the lobby). Opened from outside – the first navigation of a

@@ -64,6 +64,25 @@ const en = {
     checkMany: '{count} mistakes found – they are highlighted.',
     mistakes: 'Mistakes',
     gameSettings: '{game} settings',
+    /** Interactive tutorials (plan 28). */
+    tutorial: {
+      title: 'Tutorial',
+      /** Page title of a tutorial. */
+      pageTitle: '{game} · Tutorial',
+      start: 'Play the tutorial',
+      step: 'Step {n} of {total}',
+      next: 'Next',
+      skip: 'Skip tutorial',
+      praise: 'Exactly!',
+      doneTitle: 'Tutorial done',
+      doneText: 'You know the basics – now try a real game.',
+      play: 'Play {variant}',
+      menu: 'Back to the menu',
+      offerTitle: 'New to {game}?',
+      offerText: 'A short tutorial shows the rules on a real board – about a minute.',
+      offerStart: 'Tutorial',
+      offerSkip: 'Skip',
+    },
     /** The arcade games (Snake, Merge, Cave Flyer, Bubbles, Blocks, Shapes). */
     arcade: {
       /** Page title of a play view: game and mode. */

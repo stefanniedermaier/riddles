@@ -17,10 +17,11 @@ async function mountLobby() {
       { path: '/', component: Empty },
       { path: '/arrows', name: 'arrows', component: ArrowsLobby },
       { path: '/arrows/play', name: 'arrows-play', component: Empty },
+      { path: '/arrows/tutorial', name: 'arrows-tutorial', component: Empty },
     ],
   })
   await router.push('/arrows')
-  const wrapper = mount(ArrowsLobby, { global: { plugins: [router] } })
+  const wrapper = mount(ArrowsLobby, { global: { plugins: [router] }, attachTo: document.body })
   return { wrapper, router }
 }
 
@@ -47,5 +48,31 @@ describe('ArrowsLobby', () => {
     await wrapper.findAll('.choice')[2]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.new).toBe('hard')
+  })
+
+  it('offers the tutorial once before a new player\'s first game, and always in How to play', async () => {
+    const first = await mountLobby()
+    expect(first.wrapper.find('.rules-card__tutorial').text()).toBe('Play the tutorial')
+    await first.wrapper.findAll('.choice')[0]!.trigger('click')
+    await flushPromises()
+    // The offer instead of the game; Skip starts the game and counts as done.
+    expect(first.router.currentRoute.value.name).toBe('arrows')
+    const skip = [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Skip')!
+    skip.click()
+    await flushPromises()
+    expect(first.router.currentRoute.value.query.new).toBe('easy')
+    first.wrapper.unmount()
+
+    // No second offer; the tutorial stays in How to play.
+    const second = await mountLobby()
+    await second.wrapper.find('.rules-card__tutorial').trigger('click')
+    await flushPromises()
+    expect(second.router.currentRoute.value.name).toBe('arrows-tutorial')
+    second.wrapper.unmount()
+    const third = await mountLobby()
+    await third.wrapper.findAll('.choice')[1]!.trigger('click')
+    await flushPromises()
+    expect(third.router.currentRoute.value.query.new).toBe('medium')
+    third.wrapper.unmount()
   })
 })

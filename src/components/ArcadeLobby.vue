@@ -9,6 +9,8 @@ import ContinueButton from '@/components/ContinueButton.vue'
 import GameSettingsButton from '@/components/GameSettingsButton.vue'
 import LobbyHero from '@/components/LobbyHero.vue'
 import RulesCard from '@/components/RulesCard.vue'
+import TutorialOffer from '@/components/TutorialOffer.vue'
+import { useLobbyTutorial } from '@/components/useLobbyTutorial'
 import ShareRecordsButton from '@/components/ShareRecordsButton.vue'
 import { gameName, t } from '@/core/i18n'
 import { useChallengeVariant } from '@/core/share'
@@ -71,6 +73,7 @@ const hasPlayed =
   props.played || props.variants.some((variant) => getVariantStats(props.game, variant).started > 0 || saved[variant] !== null)
 
 const accent = `var(--game-${props.game})`
+const { route: tutorial, pendingStart, beforeFirstGame, acceptOffer, declineOffer } = useLobbyTutorial(props.game, hasPlayed)
 const items = computed(() => props.variants.map((variant) => ({ id: variant, ...props.item(variant, saved[variant]) })))
 const resumable = computed(() => props.continueWith?.(saved) ?? null)
 
@@ -86,7 +89,7 @@ const pending = ref<V | null>(null)
 
 function select(id: string): void {
   const variant = id as V
-  if (!saved[variant]) open(variant, true)
+  if (!saved[variant]) beforeFirstGame(() => open(variant, true))
   else if (props.replaceSaved) pending.value = variant
   else open(variant, false)
 }
@@ -108,7 +111,7 @@ function confirmReplace(): void {
   </AppBar>
   <main class="page lobby" :style="{ '--lobby-accent': accent }" :class="{ 'lobby--played': hasPlayed }">
     <LobbyHero :game="game" :tint="tint" />
-    <RulesCard class="intro" :title="t('common.arcade.howToPlay')" :accent="accent">
+    <RulesCard class="intro" :title="t('common.arcade.howToPlay')" :accent="accent" :tutorial="tutorial">
       <slot name="rules" />
     </RulesCard>
     <div class="choices">
@@ -130,6 +133,7 @@ function confirmReplace(): void {
     @confirm="confirmReplace"
     @cancel="pending = null"
   />
+  <TutorialOffer :open="pendingStart !== null" :game="game" @start="acceptOffer" @skip="declineOffer" />
 </template>
 
 <style scoped>

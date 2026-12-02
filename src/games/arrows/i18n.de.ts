@@ -53,4 +53,16 @@ export const de: Messages<typeof en> = {
     colorByDirection: 'Farbe je Richtung',
     colorByDirectionDesc: 'Jede Richtung bekommt eine eigene Farbe. Macht das Rätsel leichter.',
   },
+  tutorial: {
+    slide: 'Jeder Pfeil gleitet in seine Richtung aus dem Spielfeld – aber nur, wenn bis zum Rand nichts im Weg ist.',
+    tapFree: 'Tippe den markierten Pfeil an: Vor ihm ist alles frei, also gleitet er hinaus.',
+    tapHighlighted: 'Tippe den markierten Pfeil an.',
+    tapBlocked: 'Vor diesem Pfeil liegt ein anderer. Tippe ihn trotzdem an und sieh, was passiert.',
+    heart: 'Er ist an den Pfeil in seinem Weg gestoßen – das kostet ein Herz. Sind alle drei Herzen weg, ist der Versuch vorbei.',
+    clearWay: 'Zuerst muss der Pfeil in seinem Weg hinaus. Tippe ihn an – sein Weg ist jetzt frei.',
+    nowFree: 'Jetzt ist der Weg frei: Tippe den Pfeil an, der blockiert war.',
+    rest: 'Räume den Rest des Spielfelds ab. Suche Pfeile, deren Weg zum Rand frei ist.',
+    stillBlocked: 'Der ist noch blockiert. Schau entlang seiner Richtung.',
+    hint: 'Kommst du in einem echten Spiel nicht weiter? Der Hinweis-Knopf zeigt einen Pfeil, der jetzt hinaus kann.',
+  },
 }

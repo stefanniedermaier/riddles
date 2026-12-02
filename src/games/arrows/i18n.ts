@@ -51,4 +51,17 @@ export const en = {
     colorByDirection: 'Colour by direction',
     colorByDirectionDesc: 'Every direction gets its own colour. Makes the puzzle easier.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    slide: 'Every arrow slides out of the board in the direction it points – but only when nothing is in its way up to the edge.',
+    tapFree: 'Tap the highlighted arrow: nothing is in its way, so it slides out.',
+    tapHighlighted: 'Tap the highlighted arrow.',
+    tapBlocked: 'This arrow has another one in its way. Tap it anyway and see what happens.',
+    heart: 'It bumped into the arrow in its way – that costs a heart. With three hearts gone, the attempt is over.',
+    clearWay: 'First the arrow in its way has to go. Tap it – its way is free now.',
+    nowFree: 'Now the way is clear: tap the arrow that was blocked.',
+    rest: 'Clear the rest of the board. Look for arrows whose way to the edge is free.',
+    stillBlocked: 'That one is still blocked. Look along the way it points.',
+    hint: 'Stuck in a real game? The Hint button shows an arrow that can leave now.',
+  },
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 import AppBar from '@/components/AppBar.vue'
+import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { formatDuration } from '@/core/format'
@@ -17,7 +18,11 @@ defineProps<{
   elapsedMs: number | null
   rulesLabel: string
   rulesTitle: string
+  /** The game's tutorial (plan 28), offered in the rules dialog. */
+  tutorial?: RouteLocationRaw
 }>()
+
+const router = useRouter()
 
 const rulesOpen = defineModel<boolean>('rulesOpen', { default: false })
 </script>
@@ -38,6 +43,9 @@ const rulesOpen = defineModel<boolean>('rulesOpen', { default: false })
 
   <AppDialog :open="rulesOpen" :title="rulesTitle" @close="rulesOpen = false">
     <slot />
+    <template v-if="tutorial" #actions>
+      <AppButton icon="play" block @click="router.push(tutorial)">{{ t('common.tutorial.start') }}</AppButton>
+    </template>
   </AppDialog>
 </template>
 

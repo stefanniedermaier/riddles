@@ -280,7 +280,7 @@ export type Obstacle =
   | { kind: 'owl'; slot: number; x: number; y: number; r: number }
 
 /** An owl flies left at this share of the firefly's speed. */
-export const OWL_SPEED = 0.6
+const OWL_SPEED = 0.6
 
 /** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after. */
 export function owlAt(owl: Extract<Obstacle, { kind: 'owl' }>, flyerX: number): Point {
