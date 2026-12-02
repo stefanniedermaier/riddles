@@ -44,7 +44,7 @@ implemented.
 | 25 | [Shapes: shaped boards](25-shapes-boards.md)  | done                                | Variable board sizes with void cells, Frost bed, Flower pot, Weeds, Beehive, Conveyor belt |
 | 26 | [Cave Flyer: biomes](26-cave-flyer-biomes.md) | done                                | Themed stretches in one flight: cavern, waterfalls, ice cave, lava, night forest with cave mouths |
 | 27 | [Tilt Maze](27-tilt-maze.md)                  | done                                | Roll a ball through a seeded maze by tilting the phone: shared tilt sensor module, holes, touch/keyboard fallback |
-| 28 | [Tutorials](28-tutorials.md)                  | proposed                            | Interactive step-by-step tutorial on a real board for every game: shared engine, coach card, scripts per game |
+| 28 | [Tutorials](28-tutorials.md)                  | decided, phase 1 in progress        | Interactive step-by-step tutorial on a real board for every game: shared engine, coach card, scripts per game |
 
 ## Decisions (from the kick-off wizard)
 

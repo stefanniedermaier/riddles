@@ -110,7 +110,9 @@ onMounted(() => props.warm?.())
       <slot name="rules" />
     </RulesCard>
 
-    <slot name="header" />
+    <div v-if="$slots.header" class="lobby__header">
+      <slot name="header" />
+    </div>
 
     <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
 
@@ -133,6 +135,11 @@ onMounted(() => props.warm?.())
 </template>
 
 <style scoped>
+/* Room between the rules card above and a game's own controls (Sudoku's grid switch). */
+.lobby__header {
+  margin-top: var(--space-4);
+}
+
 .rules--bottom {
   margin-top: var(--space-5);
 }

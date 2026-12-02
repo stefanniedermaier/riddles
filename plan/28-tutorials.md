@@ -1,6 +1,6 @@
 # 28 – Tutorials
 
-**Status:** proposed – open decisions in *§10*.
+**Status:** decided (see *§10*), phase 1 in progress.
 Docs to add: `docs/tutorials.md`, a *Tutorial* section in each `docs/games/<id>.md`.
 
 Every game gets an **interactive tutorial**: a short, scripted round on a real board in which
@@ -58,12 +58,13 @@ exist:
 
 ### 2.1 Entry points
 
-- **Lobby:** a *Tutorial* entry next to *How to play* (`RulesCard`). For a first-time player
-  (`hasPlayed` false, as today for the rules card) it is shown prominently above the
-  difficulty list: *"New to <game>? Play the tutorial (1 min)"*.
-- **Play view:** the rules button (ⓘ) dialog gets a *Start tutorial* button.
-- **First start of a game (optional, see §10.1):** the first tap on any difficulty asks once
-  *"Play a short tutorial first?"* – *Tutorial* / *Skip*.
+- **Lobby – always:** the *How to play* card (`RulesCard`) gets a *Play the tutorial* button
+  at the top of its body, in every lobby (puzzle, arcade, card games, Tilt Maze). That is the
+  one place where the tutorial can be started again at any time – there is no settings switch.
+- **Play view:** the rules button (ⓘ) dialog gets the same button.
+- **First start of a game (§10.1):** the first tap on a difficulty of a game whose tutorial is
+  not done asks once *"Play a short tutorial first?"* – *Tutorial* / *Skip*. Both answers
+  mark it as done (§10.3); the prompt never comes again for that game.
 - Route: `/<id>/tutorial` (named `<id>-tutorial`), a play view in tutorial mode. Opened from
   outside (a link), it works like any page – it never discards a saved game.
 
@@ -215,8 +216,8 @@ Many boards already take a hint highlight (`hint` on `CardTable`, Arrows, Sudoku
 
 ## 6. Storage, statistics, i18n
 
-- `riddles:tutorial:done` – the ids of games whose tutorial was finished (or skipped, see
-  §10.3). Included in export/import (`storage.ts`), cleared with *Delete all data*.
+- `riddles:tutorial:done` – the ids of games whose tutorial was finished or skipped (§10.3);
+  it only decides whether the first-start prompt appears. Included in export/import (`storage.ts`), cleared with *Delete all data*.
 - No statistics, no "days played", no records, no stopwatch.
 - Texts: `<id>.tutorial.title`, `<id>.tutorial.steps.<key>`, `<id>.tutorial.nudge.<key>`
   in `i18n.ts` / `i18n.de.ts`; shared ones (*Next*, *Skip tutorial*, *Tutorial done*, *Play
@@ -271,21 +272,22 @@ Scripts are written in the order of §9; each lands with its test (§8).
 
 | Phase | Content | Done when |
 | --- | --- | --- |
-| 1 – Engine & pilots | `core/tutorial.ts`, `TutorialCoach.vue`, spotlight (DOM + canvas), storage, routes, lobby entry; pilots **Arrows** (puzzle), **Solitaire** (cards), **Snake** (arcade) | pilots playable, tests green, review of feel and length |
+| 1 – Engine & pilots | `core/tutorial.ts`, `TutorialCoach.vue`, spotlight (DOM + canvas), storage, routes, entry in *How to play*, first-start prompt; pilots **Arrows** (puzzle), **Solitaire** (cards), **Snake** (arcade) | pilots playable, tests green, review of feel and length |
 | 2 – Puzzle games | Sudoku, Stars, Links, Nonogram, Mines, Pipes, Water Sort, Code Breaker | all scripts with replay tests |
 | 3 – Card games | Spider, FreeCell, TriPeaks | stacked deals solver-checked |
 | 4 – Arcade & Tilt Maze | Merge, Blocks, Shapes, Bubbles, Cave Flyer, Tilt Maze | pace / freeze in the loops, practice courses |
-| 5 – Polish & docs | first-start prompt (if decided), `docs/tutorials.md`, game docs, release notes, CHANGELOG | release |
+| 5 – Polish & docs | `docs/tutorials.md`, game docs, release notes, CHANGELOG | release |
 
 Each phase is one or more PRs; the pilots decide the final API before the other 17 scripts
 are written.
 
-## 10. Open decisions
+## 10. Decisions
 
-1. **First start:** offer the tutorial automatically before the first game of a game
-   (*recommended: yes, once, with Skip*), or only via the lobby entry?
-2. **Wrong moves:** refuse them (*recommended*, with a nudge), or let them happen and
-   explain afterwards? (Arrows' heart and Cave Flyer's crash are taught on purpose either way.)
-3. **Skip = done?** Does *Skip* mark the tutorial as done (no more prompts)? *Recommended: yes.*
-4. **Reset:** a *Show tutorials again* switch in the settings? *Recommended: yes.*
-5. **Order of the pilots:** Arrows / Solitaire / Snake – or other games first?
+1. **First start:** the tutorial is offered once before the first game of a game, with
+   *Skip*.
+2. **Wrong moves** are refused with a nudge (Arrows' heart and Cave Flyer's crash are taught on
+   purpose).
+3. **Skip = done:** skipping marks the tutorial as done – no more prompts.
+4. **No settings switch:** the tutorial stays reachable at any time from the *How to play*
+   card in the lobby (and the rules dialog of the play view) instead.
+5. **Pilots:** Arrows (puzzle), Solitaire (cards), Snake (arcade).
