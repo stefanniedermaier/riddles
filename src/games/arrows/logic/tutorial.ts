@@ -3,11 +3,13 @@
  *
  * ```
  *   G P A A A      A → free from the start (taught first)
- *   G P P C Q      C ↑ blocked by A, then free
+ *   G P P C Q      C ↑ blocked by A, then free; Q ↓ waits for C and S
  *   B B B C C      B → blocked by C (tapped on purpose: a heart is lost)
- *   R R R S S      S ↓ free from the start; R →, T → wait for S
- *   T T T T S      G ↓ waits for B, R and T; P → waits for C and Q
+ *   R R R S S      S ↓, P ↑ and R ← free from the start; T → waits for S
+ *   T T T T S      G ↓ waits for B, R and T
  * ```
+ *
+ * As in generated puzzles, no two heads side by side point the same way.
  */
 import type { TutorialScript } from '@/core/tutorial'
 import { blockerOf, occupancy } from './analysis'
@@ -17,6 +19,7 @@ import { LIVES, type ArrowsPuzzle, type Direction } from './types'
 const UP: Direction = 0
 const RIGHT: Direction = 1
 const DOWN: Direction = 2
+const LEFT: Direction = 3
 
 /** Arrow ids of the board, by their role in the steps. */
 export const TUTORIAL_ARROWS = { A: 0, B: 1, C: 2, P: 3, Q: 4, R: 5, S: 6, T: 7, G: 8 } as const
@@ -31,9 +34,9 @@ export const TUTORIAL_PUZZLE: ArrowsPuzzle = {
     { id: A, cells: [2, 3, 4], dir: RIGHT },
     { id: B, cells: [10, 11, 12], dir: RIGHT },
     { id: C, cells: [14, 13, 8], dir: UP },
-    { id: 3, cells: [1, 6, 7], dir: RIGHT },
-    { id: 4, cells: [9], dir: UP },
-    { id: 5, cells: [15, 16, 17], dir: RIGHT },
+    { id: 3, cells: [7, 6, 1], dir: UP },
+    { id: 4, cells: [9], dir: DOWN },
+    { id: 5, cells: [17, 16, 15], dir: LEFT },
     { id: 6, cells: [18, 19, 24], dir: DOWN },
     { id: 7, cells: [20, 21, 22, 23], dir: RIGHT },
     { id: 8, cells: [0, 5], dir: DOWN },

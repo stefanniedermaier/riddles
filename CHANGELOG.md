@@ -36,8 +36,10 @@ away* in Sudoku and Stars, and *End game* in the card games.
 - **Arrows is a real puzzle now:** Expert used to start with about 19 free arrows, most of them
   on the edge pointing straight out. New heads now block arrows placed before, arrows rarely
   point straight out of the edge, at most 3 / 4 / 5 / 6 arrows are free at the start, and holes
-  are filled by longer tails. Expert starts with about 5 free arrows and longer chains, and is
-  faster to generate. Generator version 2: shared links from before offer a new puzzle.
+  are filled by longer tails, and two heads side by side never point the same way – no more
+  blocks of parallel arrows that all leave alike. Expert starts with about 5 free arrows and
+  longer chains, and is faster to generate. Generator version 3: shared links from before offer
+  a new puzzle.
 - **Arrows:** every arrow end keeps the same margin to its cell's edge, the heads are a little
   slimmer, and the board has a margin so a hint's outline is never cut off. A tap on that margin
   hits no cell (in every grid board).

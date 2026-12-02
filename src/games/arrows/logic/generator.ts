@@ -6,10 +6,13 @@
  * reverse placement order is therefore always possible – every puzzle is solvable by
  * construction. Later arrows may (and usually do) sit on the rays of earlier ones, which
  * creates the dependency chains that make the puzzle interesting.
+ *
+ * Two heads side by side never point the same way: a row of parallel arrows that all leave
+ * alike is a block of taps, not a puzzle.
  */
 import { createRng, hashSeed, type Rng } from '@/core/rng'
 
-import { dependencyDepth, freeArrows, headOf, rayCells, solveOrder } from './analysis'
+import { dependencyDepth, freeArrows, headOf, rayCells, sideCells, solveOrder } from './analysis'
 import { DELTAS, SIZES, type Arrow, type ArrowsPuzzle, type Difficulty, type Direction } from './types'
 
 export interface DifficultyParams {
@@ -82,6 +85,8 @@ function buildBoard(size: number, params: DifficultyParams, rng: Rng): Arrow[] {
 
   // How many earlier arrows have each cell on their way: an arrow placed there blocks them.
   const onRays = new Int32Array(size * size)
+  // The direction of the head on each cell (-1 = no head there).
+  const headDir = new Int8Array(size * size).fill(-1)
   let failures = 0
   while (arrows.length < params.arrows[1] && failures < size * size * 2) {
     const freeCells = [...occ.keys()].filter(free)
@@ -94,6 +99,7 @@ function buildBoard(size: number, params: DifficultyParams, rng: Rng): Arrow[] {
     for (const dir of dirs) {
       const ray = rayCells(size, head, dir)
       if (!ray.every(free)) continue
+      if (sideCells(size, head, dir).some((cell) => headDir[cell] === dir)) continue
       if (ray.length === 0 && !rng.chance(EDGE_OUT_CHANCE)) continue
       const rayCellsSet = new Set(ray)
       const length = pickLength(rng, params.maxLength)
@@ -134,6 +140,7 @@ function buildBoard(size: number, params: DifficultyParams, rng: Rng): Arrow[] {
       continue
     }
     for (const cell of placed.cells) occ[cell] = placed.id
+    headDir[head] = placed.dir
     for (const cell of rayCells(size, headOf(placed), placed.dir)) onRays[cell]!++
     arrows.push(placed)
   }

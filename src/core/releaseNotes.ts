@@ -24,13 +24,13 @@ export const releaseNotes: readonly ReleaseNote[] = [
     date: '2026-12-02',
     en: [
       'Every game now has a tutorial: a short round on a real board that shows the rules step by step. Start it from “How to play” in the game’s menu or from the rules in a game – new players are offered it before their first game.',
-      'Arrows is a real puzzle now: far fewer arrows can leave right at the start, and the chains are longer.',
+      'Arrows is a real puzzle now: far fewer arrows can leave right at the start, the chains are longer, and arrows side by side point different ways.',
       'Sudoku and Stars can show mistakes right away (in the game settings), and Sudoku’s daily puzzle can be played on 9×9 or 6×6.',
       'Card games: end a deal without starting a new one (the flag button). Tilt Maze Expert is bigger and harder, and Cave Flyer’s night forest got bushes, mushrooms and flying owls.',
     ],
     de: [
       'Jedes Spiel hat jetzt ein Tutorial: eine kurze Runde auf einem echten Spielfeld, die die Regeln Schritt für Schritt zeigt. Du startest es unter „So wird gespielt“ im Menü des Spiels oder in den Regeln im Spiel – neuen Spielern wird es vor dem ersten Spiel angeboten.',
-      'Arrows ist jetzt ein echtes Rätsel: Viel weniger Pfeile können gleich zu Beginn hinaus, und die Ketten sind länger.',
+      'Arrows ist jetzt ein echtes Rätsel: Viel weniger Pfeile können gleich zu Beginn hinaus, die Ketten sind länger, und nebeneinanderliegende Pfeile zeigen in verschiedene Richtungen.',
       'Sudoku und Stars können Fehler sofort anzeigen (in den Spieleinstellungen), und das Tagesrätsel von Sudoku gibt es als 9×9 oder 6×6.',
       'Kartenspiele: Beende eine Partie, ohne eine neue zu beginnen (die Flagge). Tilt Maze Experte ist größer und schwerer, und im Nachtwald von Cave Flyer gibt es Büsche, Pilze und fliegende Eulen.',
     ],

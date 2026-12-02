@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dependencyDepth, freeArrows, headOf, rayCells, solveOrder } from '../analysis'
+import { dependencyDepth, freeArrows, headOf, parallelNeighbours, rayCells, solveOrder } from '../analysis'
 import { generatePuzzle, GROWN_EXTRA, PARAMS } from '../generator'
 import { DIFFICULTIES, SIZES, isArrowsPuzzle } from '../types'
 
@@ -34,6 +34,14 @@ describe('arrows generator', () => {
         expect(freeArrows(puzzle).length).toBeLessThanOrEqual(PARAMS[difficulty].free)
         const edgeOut = puzzle.arrows.filter((arrow) => rayCells(puzzle.size, headOf(arrow), arrow.dir).length === 0)
         expect(edgeOut.length).toBeLessThanOrEqual(PARAMS[difficulty].free)
+      }
+    }
+  })
+
+  it('never puts two heads side by side that point the same way', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (let seed = 1; seed <= 20; seed++) {
+        expect(parallelNeighbours(generatePuzzle(difficulty, seed))).toEqual([])
       }
     }
   })

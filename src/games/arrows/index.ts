@@ -22,7 +22,7 @@ export const descriptor: GameDescriptor = {
   variants: DIFFICULTIES,
   statKind: 'time',
   // Version 2: few arrows free at the start (rarely pointing straight out of the edge), holes filled.
-  seeded: { version: 2, daily: 'medium', play: seededPlay('arrows') },
+  seeded: { version: 3, daily: 'medium', play: seededPlay('arrows') },
   variantLabel: (variant) =>
     t('common.variantLabel', {
       difficulty: t(`difficulty.${variant as Difficulty}`),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { afterMove, currentStep, nextStep, offerMove, startTutorial } from '@/core/tutorial'
-import { dependencyDepth, freeArrows, solveOrder } from '../analysis'
+import { dependencyDepth, freeArrows, parallelNeighbours, solveOrder } from '../analysis'
 import { tapArrow } from '../rules'
 import { ARROWS_TUTORIAL, TUTORIAL_ARROWS, TUTORIAL_PUZZLE, tutorialStart } from '../tutorial'
 import { isArrowsPuzzle, LIVES } from '../types'
@@ -16,6 +16,8 @@ describe('Arrows tutorial', () => {
     // A is free from the start, B is blocked by C.
     expect(freeArrows(TUTORIAL_PUZZLE)).toContain(TUTORIAL_ARROWS.A)
     expect(freeArrows(TUTORIAL_PUZZLE)).not.toContain(TUTORIAL_ARROWS.B)
+    // Like a generated puzzle: no two heads side by side point the same way.
+    expect(parallelNeighbours(TUTORIAL_PUZZLE)).toEqual([])
   })
 
   it('can be played through, losing exactly the one heart it teaches', () => {

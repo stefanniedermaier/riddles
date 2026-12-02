@@ -60,6 +60,9 @@ dependency chains.
 1. Pick a free cell as head – in 75 % of the cases one on the way of an arrow placed before,
    so the new arrow blocks it – and a direction whose ray is free. A head on the edge pointing
    straight out (an empty ray: free from the start) is allowed only in 4 % of the cases.
+   **Two heads side by side never point the same way** (`sideCells`; the cells beside a head,
+   across its direction): a row of parallel arrows that all leave alike is a block of taps,
+   not a puzzle. One head behind another in the same direction is fine – that is a chain.
 2. Grow the body backwards: the cell behind the head fixes the last segment's direction,
    further cells follow a random walk (preferring tight spots to avoid isolated holes) and
    never enter the arrow's own ray. Lengths are weighted towards 2–4 cells.
@@ -72,21 +75,23 @@ dependency chains.
 
 Generation is deterministic per seed and runs in a Web Worker with a prefetch pool.
 
-Generation time (Node via Vitest, 40 seeds per difficulty, generator version 2; Easy includes
+Generation time (Node via Vitest, 40 seeds per difficulty, generator version 3; Easy includes
 the warm-up):
 
 | Difficulty | Ø       | max     |
 | ---------- | ------- | ------- |
-| Easy       | 5 ms    | 24 ms   |
-| Medium     | 5 ms    | 21 ms   |
-| Hard       | 9 ms    | 40 ms   |
-| Expert     | 13 ms   | 59 ms   |
+| Easy       | 6 ms    | 21 ms   |
+| Medium     | 6 ms    | 25 ms   |
+| Hard       | 8 ms    | 29 ms   |
+| Expert     | 20 ms   | 74 ms   |
 
 ## Analysis and hints (`logic/analysis.ts`, `logic/rules.ts`)
 
 - `rayCells`, `blockerOf` – the cells in front of a head and the first arrow on them.
 - `dependencies` / `dependencyDepth` – which arrows have to leave first; the longest chain
   (cycles = unsolvable, reported as `Infinity`).
+- `parallelNeighbours` – pairs of heads side by side pointing the same way (always empty for
+  generated puzzles and the tutorial board; checked by the tests).
 - `solveOrder` – removes free arrows greedily. Removing an arrow only ever frees cells, so
   the greedy order succeeds exactly when the board is solvable.
 - `tapArrow` – exit or bump (with the blocker), lives, failure, completion.
@@ -95,8 +100,9 @@ the warm-up):
 
 ## Shared puzzles & daily puzzle
 
-Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 2 – version 2 brought
-the blocking heads and the limit of free arrows; links of version 1 offer a new puzzle), so after a
+Every puzzle follows from its seed (`seeded` in `index.ts`, generator version 3 – version 2 brought
+the blocking heads and the limit of free arrows, version 3 no parallel heads side by side;
+links of older versions offer a new puzzle), so after a
 win the share button sends a link to **the same puzzle**: the friend's lobby offers *Play this
 puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
 same for everyone on the same date; the first finished attempt of the day counts towards the
