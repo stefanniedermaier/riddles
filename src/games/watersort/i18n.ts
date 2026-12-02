@@ -53,4 +53,16 @@ export const en = {
     showSymbols: 'Show symbols',
     showSymbolsDesc: 'A letter on every layer helps when colours are hard to tell apart.',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    goal: 'Sort the water: in the end every tube holds just one colour – or nothing at all.',
+    sameColor: 'Tap tube 1 to pick it up, then tap tube 4. Blue goes onto blue – both blue layers pour over together.',
+    intoEmpty: 'An empty tube takes any colour. Pour the green from tube 1 into the empty tube 5.',
+    marked: 'Pour from the first marked tube into the other marked one.',
+    onlySame: 'Water only goes onto the same colour or into an empty tube, and only as much as fits. Red can never go onto green.',
+    finish: 'Now sort the rest yourself. Poured the wrong way? Undo takes it back. Stuck? Hint marks a good pour.',
+    notAllowed: 'That tube cannot take this water – only the same colour or an empty tube.',
+    deadEnd: 'No way out from here – undo a few pours.',
+    done: 'Sorted! Real games have 4 to 12 colours and two empty tubes – and Undo and Hint are always there.',
+  },
 }

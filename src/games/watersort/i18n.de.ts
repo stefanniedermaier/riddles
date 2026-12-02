@@ -54,4 +54,15 @@ export const de: Messages<typeof en> = {
     showSymbols: 'Symbole zeigen',
     showSymbolsDesc: 'Ein Buchstabe auf jeder Schicht hilft, wenn Farben schwer zu unterscheiden sind.',
   },
+  tutorial: {
+    goal: 'Sortiere das Wasser: Am Ende enthält jedes Glas nur eine Farbe – oder gar nichts.',
+    sameColor: 'Tippe Glas 1 an, um es aufzunehmen, und dann Glas 4. Blau kommt auf Blau – beide blauen Schichten fließen zusammen hinüber.',
+    intoEmpty: 'In ein leeres Glas passt jede Farbe. Gieße das Grün aus Glas 1 in das leere Glas 5.',
+    marked: 'Gieße aus dem ersten markierten Glas in das andere markierte.',
+    onlySame: 'Wasser kommt nur auf dieselbe Farbe oder in ein leeres Glas – und nur so viel, wie hineinpasst. Rot darf also nie auf Grün.',
+    finish: 'Jetzt sortierst du den Rest selbst. Falsch gegossen? „Rückgängig“ nimmt es zurück. Festgefahren? „Hinweis“ markiert einen guten Zug.',
+    notAllowed: 'Dieses Glas nimmt das Wasser nicht – nur dieselbe Farbe oder ein leeres Glas.',
+    deadEnd: 'Von hier gibt es keinen Ausweg – nimm ein paar Züge zurück.',
+    done: 'Sortiert! Echte Spiele haben 4 bis 12 Farben und zwei leere Gläser – „Rückgängig“ und „Hinweis“ sind immer dabei.',
+  },
 }
