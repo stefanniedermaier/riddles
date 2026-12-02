@@ -70,4 +70,15 @@ export const en = {
   settings: {
     speed: 'Speed of new flights',
   },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    hold: 'Your firefly flies on by itself. Hold to rise – your finger on the cave, the mouse button, Space or ↑ – and let go to sink.',
+    practice: 'Try it: rise and sink three times. The flight starts with your first press.',
+    drops: 'Collect three glow drops – each one is worth ten points.',
+    gaps: 'A rock and a root are in the way. Fly through the gap beside each of them.',
+    crashed: 'Bump! Walls, roots and rocks end a flight. Here you just try again – from your last success.',
+    missed: 'Flown past – once more from your last success. Press to fly.',
+    danger: 'In a real flight, touching a wall or an obstacle ends it. The further you fly, the narrower and faster the grotto gets.',
+    biomes: 'Every 40 seconds the way leads into a new world – waterfalls, ice cave, ember depths, night forest – each with dangers of its own. In the dark flight only your own light shows the way; glow drops make it shine wider.',
+  },
 }
