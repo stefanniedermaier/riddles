@@ -50,7 +50,8 @@ const props = withDefaults(
   { bestMeta: true, statsVariant: undefined, playQuery: undefined, highlight: undefined, warm: undefined },
 )
 
-defineSlots<{ rules(): unknown; header?(): unknown }>()
+/** `continue` replaces the continue button (Sudoku: one per grid, above the grid switch). */
+defineSlots<{ rules(): unknown; header?(): unknown; continue?(): unknown }>()
 
 const router = useRouter()
 const challenge = useChallengeVariant()
@@ -114,11 +115,14 @@ onMounted(() => props.warm?.())
       <slot name="rules" />
     </RulesCard>
 
+    <!-- The running game comes first, above a game's own controls (Sudoku's grid switch). -->
+    <slot name="continue">
+      <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
+    </slot>
+
     <div v-if="$slots.header" class="lobby__header">
       <slot name="header" />
     </div>
-
-    <ContinueButton v-if="saved" :detail="continueLabel" @click="resume" />
 
     <h2 class="section-title">{{ t('common.newGame') }}</h2>
     <ChoiceList :items="items" :highlight="highlighted" @select="onSelect" />

@@ -20,7 +20,7 @@ export const en = {
     notes: 'Notes mode lets you jot down candidates. A hint explains the next logical step.',
   },
   lobby: {
-    continueDetail: '{difficulty} · {time}',
+    continueDetail: '{grid} · {difficulty} · {time}',
     best: 'Best {time}',
     noBest: 'Not solved yet',
   },

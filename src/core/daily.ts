@@ -69,6 +69,8 @@ export interface DailyResult {
   seed?: number
   /** Cave Flyer: metres flown (the friend's crash marker). */
   distance?: number
+  /** The variant played, where a game offers several (`dailyChoices`); else its `daily`. */
+  variant?: string
 }
 
 type DailyBook = Partial<Record<GameId, Record<string, DailyResult>>>
@@ -86,7 +88,8 @@ function isResult(raw: unknown): raw is DailyResult {
     (r.kind === 'time' || r.kind === 'score') &&
     Number.isInteger(r.version) &&
     (r.seed === undefined || (Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff)) &&
-    (r.distance === undefined || (Number.isFinite(r.distance) && r.distance >= 0))
+    (r.distance === undefined || (Number.isFinite(r.distance) && r.distance >= 0)) &&
+    (r.variant === undefined || typeof r.variant === 'string')
   )
 }
 

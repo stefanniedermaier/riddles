@@ -22,7 +22,7 @@ export const de: Messages<typeof en> = {
     notes: 'Im Notizmodus notierst du Kandidaten. Ein Hinweis erklärt den nächsten logischen Schritt.',
   },
   lobby: {
-    continueDetail: '{difficulty} · {time}',
+    continueDetail: '{grid} · {difficulty} · {time}',
     best: 'Bestzeit {time}',
     noBest: 'Noch nicht gelöst',
   },

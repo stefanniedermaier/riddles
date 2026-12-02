@@ -43,8 +43,12 @@ const daily = computed(() => {
   if (!game) return null
   const done = dailyResult(props.game.id, day)
   const summary = dailySummary(props.game.id, day)
+  const played = done?.variant ?? game.daily
   return {
-    variant: props.game.variantLabel(game.daily),
+    variant: props.game.variantLabel(played),
+    played,
+    /** Several variants to choose from (Sudoku: 9×9 or 6×6) – until one is solved. */
+    choices: !done && game.dailyChoices && game.dailyChoices.length > 1 ? game.dailyChoices : null,
     result: done ? fmt(done.value, done.kind) : null,
     streak: summary.current,
   }
@@ -60,18 +64,22 @@ const sharing = useResultShare({
 })
 const shareIcon = isApplePlatform() ? 'share' : 'shareNodes'
 
-function dailyOrigin(game: SeededGame): PuzzleOrigin {
-  const origin: PuzzleOrigin = { seed: dailySeed(props.game.id, game.daily, day), variant: game.daily, daily: day }
+/** Is `variant` one of today's puzzles of the game? */
+const isDailyVariant = (game: SeededGame, variant: string) =>
+  variant === game.daily || (game.dailyChoices ?? []).some((choice) => choice.variant === variant)
+
+function dailyOrigin(game: SeededGame, variant: string = game.daily): PuzzleOrigin {
+  const origin: PuzzleOrigin = { seed: dailySeed(props.game.id, variant, day), variant, daily: day }
   // The daily grotto is flown at the normal speed.
   if (props.game.id === 'caveflyer') origin.speed = 'normal'
   return origin
 }
 
-function playDaily(): void {
+function playDaily(variant?: string): void {
   const game = seeded.value
   if (!game) return
   // `daily` in the query: card games grow the seed into their solvable deal.
-  play(dailyOrigin(game), { daily: day })
+  play(dailyOrigin(game, variant ?? daily.value?.played ?? game.daily), { daily: day })
 }
 
 // --- Challenge -----------------------------------------------------------------------------
@@ -101,7 +109,7 @@ const challenge = computed(() => {
     if (parsed.speed) origin.speed = parsed.speed
   } else if (older && todays && game) {
     // Made before an update: today's daily of this version (the friend's result still stands).
-    origin = dailyOrigin(game)
+    origin = dailyOrigin(game, isDailyVariant(game, parsed.variant) ? parsed.variant : game.daily)
     if (parsed.result) origin.friend = { result: parsed.result, kind: parsed.kind }
   }
   return { text, origin, older: older && !todays, variant: parsed.variant, todays }
@@ -112,13 +120,12 @@ function playChallenge(): void {
   if (!origin) return
   // The daily's own seed: card games grow it into their solvable deal (a friend's card game
   // link carries that final deal already).
-  play(origin, origin.daily && origin.seed === dailyOriginSeed() ? { daily: day } : {})
+  play(origin, origin.daily && origin.seed === dailyOriginSeed(origin.variant) ? { daily: day } : {})
 }
 
-/** Today's daily seed (a friend's card game link carries the final deal instead). */
-function dailyOriginSeed(): number | undefined {
-  const game = seeded.value
-  return game ? dailySeed(props.game.id, game.daily, day) : undefined
+/** Today's daily seed of a variant (a friend's card game link carries the final deal instead). */
+function dailyOriginSeed(variant: string): number | undefined {
+  return seeded.value ? dailySeed(props.game.id, variant, day) : undefined
 }
 
 /** An older link: a new puzzle of the same difficulty (like the plain challenge). */
@@ -184,12 +191,24 @@ function confirm(): void {
         {{ t('daily.done', { result: daily.result }) }}
         <span v-if="daily.streak > 1"> · {{ t('daily.streak', { n: daily.streak }) }}</span>
       </p>
-      <div class="note__actions">
+      <div v-if="daily.choices" class="note__actions">
+        <AppButton
+          v-for="choice in daily.choices"
+          :key="choice.variant"
+          variant="primary"
+          icon="play"
+          class="note__action"
+          @click="playDaily(choice.variant)"
+        >
+          {{ t('daily.playVariant', { variant: choice.label() }) }}
+        </AppButton>
+      </div>
+      <div v-else class="note__actions">
         <AppButton
           :variant="daily.result ? 'ghost' : 'primary'"
           icon="play"
           class="note__action"
-          @click="playDaily"
+          @click="playDaily()"
         >
           {{ daily.result ? t('daily.again') : t('daily.play') }}
         </AppButton>

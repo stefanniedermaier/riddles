@@ -45,6 +45,10 @@ export const descriptor: GameDescriptor = {
   seeded: {
     version: 1,
     daily: 'medium',
+    dailyChoices: [
+      { variant: 'medium', label: () => '9×9' },
+      { variant: statVariant('mini', 'medium'), label: () => '6×6' },
+    ],
     play: (variant, query) =>
       variant.startsWith('mini-')
         ? { name: 'sudoku-play', query: { mode: 'mini', new: variant.slice(5), ...query } }

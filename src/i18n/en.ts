@@ -238,6 +238,8 @@ const en = {
   daily: {
     title: 'Daily puzzle',
     play: 'Play today’s puzzle',
+    /** One of several daily variants (Sudoku: the grid). */
+    playVariant: 'Play {variant}',
     again: 'Play again',
     done: 'Solved today: {result}',
     streak: '{n} days in a row',

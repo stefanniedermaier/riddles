@@ -239,6 +239,7 @@ const de: Messages<typeof en> = {
   daily: {
     title: 'Tagesrätsel',
     play: 'Heutiges Rätsel spielen',
+    playVariant: '{variant} spielen',
     again: 'Nochmal spielen',
     done: 'Heute gelöst: {result}',
     streak: '{n} Tage in Folge',
