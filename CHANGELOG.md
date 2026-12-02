@@ -80,6 +80,8 @@ away* in Sudoku and Stars, and *End game* in the card games.
   (Arrows' generator, Tilt Maze Expert, Cave Flyer, Sudoku, Stars, card games). Plan 28 is done;
   its open test items are in `docs/open-items.md`.
 - Tests skip local agent worktrees under `.claude/`; Sudoku's settings have an explicit type.
+- Dependencies: terser 5.51.4 (dev; fixes GHSA-6jpm-p5cq-9q44, source maps leaking their
+  input – the build ships no source maps).
 - e2e: the tutorial offer and the Arrows tutorial (`e2e/tutorial.spec.ts`, with axe checks); the
   gameplay tests answer the offer beforehand.
 - Size budgets: all JavaScript and CSS 560 kB gzip (was 458; the tutorial views, their texts
