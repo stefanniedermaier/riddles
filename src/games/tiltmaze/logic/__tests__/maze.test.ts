@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { distances, generateMaze, openNeighbours, shortestPath, transpose } from '../maze'
+import { MIN_COVERAGE, coverage, distances, generateMaze, openNeighbours, shortestPath, transpose } from '../maze'
 import { DIFFICULTIES, EAST, NORTH, SOUTH, SPECS, WEST, type Maze } from '../types'
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i * 7919)
@@ -166,6 +166,26 @@ describe('generateMaze', () => {
         expect(maze.holes.length).toBeLessThanOrEqual(SPECS[difficulty].holes)
       }
     }
+  })
+
+  it('leads the way past most of the board', () => {
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of SEEDS) {
+        const maze = generateMaze(seed, difficulty)
+        expect(coverage(maze.cols, maze.rows, maze.solution)).toBeGreaterThanOrEqual(MIN_COVERAGE)
+      }
+    }
+  })
+
+  it('measures how much of the board a way passes by', () => {
+    // 3 × 3: the centre touches every cell, a corner only four.
+    expect(coverage(3, 3, [4])).toBe(1)
+    expect(coverage(3, 3, [0])).toBeCloseTo(4 / 9)
+    expect(coverage(5, 5, [0, 1, 2, 3, 4])).toBeCloseTo(10 / 25)
+  })
+
+  it('has no flags on Expert: a fall goes back to the start', () => {
+    for (const seed of SEEDS) expect(generateMaze(seed, 'expert').checkpoints).toEqual([])
   })
 
   it('places the checkpoints of its difficulty in order along the way', () => {

@@ -218,7 +218,7 @@ test('Tilt Maze: the arrow keys roll the ball; the game is saved and resumes fro
   await page.keyboard.up('ArrowDown')
   await page.keyboard.press('p')
   await expect(page.getByText(/^Paused/)).toBeVisible()
-  const saved = (await savedGame(page, 'tiltmaze', 2)) as { run: { started: boolean; ticks: number } } | null
+  const saved = (await savedGame(page, 'tiltmaze', 3)) as { run: { started: boolean; ticks: number } } | null
   expect(saved?.run.started).toBe(true)
   expect(saved?.run.ticks).toBeGreaterThan(20)
   await page.goto('./tiltmaze/')
@@ -256,6 +256,6 @@ test('Tilt Maze: tilting the phone rolls the ball (synthetic sensor events)', as
     }
   }
   await page.keyboard.press('p')
-  const saved = (await savedGame(page, 'tiltmaze', 2)) as { run: { started: boolean } } | null
+  const saved = (await savedGame(page, 'tiltmaze', 3)) as { run: { started: boolean } } | null
   expect(saved?.run.started).toBe(true)
 })

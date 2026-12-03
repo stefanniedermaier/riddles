@@ -12,7 +12,7 @@ export const en = {
     title: 'How to play',
     goal: 'Roll the ball from the start into the goal – the hole with the glowing ring – as fast as you can.',
     tilt: 'Hold your phone upright and tilt it: the ball rolls downhill. The way you hold it when you start counts as level.',
-    holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed, and the clock runs on. On Hard and Expert some holes lie right beside the way, with no wall in between – take the corners with care.',
+    holes: 'From Medium on there are holes. If the ball falls in, it comes back at the last flag it passed – Expert has no flags, so it goes back to the start. The clock runs on. On Hard and Expert some holes lie right beside the way, with no wall in between – take the corners with care.',
     controls: 'Without tilting: drag on the board – the ball rolls the way you drag – or use the arrow keys. The control can be chosen in the settings.',
   },
   play: {
@@ -71,6 +71,6 @@ export const en = {
     holes: 'Careful – a hole waits straight ahead where the way turns down. If the ball falls in, it comes back at the last flag it reached (now green). In a real game the clock runs on.',
     goal: 'Now roll on to the goal – the golden cup with the star. Take the turn gently.',
     fell: 'Into the hole – back at the flag. Try again, a little slower.',
-    sizes: 'Easy mazes have no holes. From Medium on there are holes and flags, on Hard and Expert some holes lie right beside the way. Your time counts – the controls can be chosen in the settings.',
+    sizes: 'Easy mazes have no holes. From Medium on there are holes, on Medium and Hard also flags; on Hard and Expert some holes lie right beside the way. Your time counts – the controls can be chosen in the settings.',
   },
 }

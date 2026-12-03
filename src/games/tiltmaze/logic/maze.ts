@@ -8,13 +8,15 @@
  * 3. Start in a corner, the goal in the cell farthest from it (along the maze).
  * 4. Holes: first in dead ends off the way (a ball rolling too far falls in), then (Hard,
  *    Expert) on the way itself – only where a way around remains.
- * 5. Checkpoints along the final way.
+ * 5. Checkpoints along the final way (Medium, Hard).
  * 6. Traps (Hard, Expert): more holes right beside the way, with the wall between removed –
  *    first straight ahead where the way turns (a ball that overshoots the turn falls in), then
  *    beside it. They come last, so Easy and Medium are the mazes they always were.
  * 7. The maze is built lying (landscape, as up to v0.19) and stood up by mirroring it at its
- *    diagonal: the same seed still gives the same maze – shared links and best times made
- *    before stay comparable – only on a portrait board.
+ *    diagonal.
+ * 8. Steps 1–6 are repeated (with the next random numbers of the same seed) until the way
+ *    passes by most of the board (`coverage` ≥ `MIN_COVERAGE`) – no maze whose way leaves whole
+ *    regions aside. After a number of tries the best one is taken.
  */
 import { createRng, type Rng } from '@/core/rng'
 
@@ -161,16 +163,55 @@ export function transpose(maze: Maze): Maze {
   }
 }
 
-export function generateMaze(seed: number, difficulty: Difficulty): Maze {
-  return transpose(generateLying(seed, difficulty))
+/** A maze whose way passes this close to this share of the cells is accepted (step 8). */
+export const MIN_COVERAGE = 0.8
+/** Mazes tried per seed before the one with the best coverage is taken. */
+const MAX_TRIES = 60
+
+/**
+ * Share of the board the way passes by: cells on it or touching it (also diagonally). A way
+ * that leaves whole regions of the board aside scores low.
+ */
+export function coverage(cols: number, rows: number, path: readonly number[]): number {
+  const onWay = new Set(path)
+  let covered = 0
+  for (let cell = 0; cell < cols * rows; cell++) {
+    const c = cell % cols
+    const r = Math.floor(cell / cols)
+    let near = false
+    for (let dr = -1; dr <= 1 && !near; dr++) {
+      for (let dc = -1; dc <= 1 && !near; dc++) {
+        const nc = c + dc
+        const nr = r + dr
+        near = nc >= 0 && nr >= 0 && nc < cols && nr < rows && onWay.has(nr * cols + nc)
+      }
+    }
+    if (near) covered++
+  }
+  return covered / (cols * rows)
 }
 
-/** The maze as generated, lying (columns and rows of the spec swapped). */
-function generateLying(seed: number, difficulty: Difficulty): Maze {
+export function generateMaze(seed: number, difficulty: Difficulty): Maze {
+  // Step 8: mazes from the same random numbers until the way covers most of the board.
+  const rng = createRng(seed)
+  let best: Maze | null = null
+  let bestCoverage = -1
+  for (let attempt = 0; attempt < MAX_TRIES && bestCoverage < MIN_COVERAGE; attempt++) {
+    const maze = generateLying(difficulty, rng)
+    const share = coverage(maze.cols, maze.rows, maze.solution)
+    if (share > bestCoverage) {
+      best = maze
+      bestCoverage = share
+    }
+  }
+  return transpose(best!)
+}
+
+/** One maze from the random numbers, lying (columns and rows of the spec swapped). */
+function generateLying(difficulty: Difficulty, rng: Rng): Maze {
   const spec = SPECS[difficulty]
   const cols = spec.rows
   const rows = spec.cols
-  const rng = createRng(seed)
   const walls = carve(cols, rows, rng)
   addLoops(cols, rows, walls, spec.loops, rng)
 

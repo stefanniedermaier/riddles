@@ -14,7 +14,7 @@ export const de: Messages<typeof en> = {
     title: 'So wird gespielt',
     goal: 'Rolle die Kugel vom Start ins Ziel – das Loch mit dem leuchtenden Ring – so schnell du kannst.',
     tilt: 'Halte dein Handy aufrecht und kippe es: Die Kugel rollt bergab. Die Haltung beim Start gilt als waagerecht.',
-    holes: 'Ab Mittel gibt es Löcher. Fällt die Kugel hinein, kommt sie an der letzten Fahne wieder heraus, die sie passiert hat – die Uhr läuft weiter. Bei Schwer und Experte liegen manche Löcher direkt neben dem Weg, ohne Wand dazwischen – nimm die Kurven mit Gefühl.',
+    holes: 'Ab Mittel gibt es Löcher. Fällt die Kugel hinein, kommt sie an der letzten Fahne wieder heraus, die sie passiert hat – bei Experte gibt es keine Fahnen, dann geht es zurück zum Start. Die Uhr läuft weiter. Bei Schwer und Experte liegen manche Löcher direkt neben dem Weg, ohne Wand dazwischen – nimm die Kurven mit Gefühl.',
     controls: 'Ohne Kippen: Ziehe auf dem Spielfeld – die Kugel rollt in die Richtung, in die du ziehst – oder nutze die Pfeiltasten. Die Steuerung lässt sich in den Einstellungen wählen.',
   },
   play: {
@@ -72,6 +72,6 @@ export const de: Messages<typeof en> = {
     holes: 'Vorsicht – wo der Weg nach unten abbiegt, wartet geradeaus ein Loch. Fällt die Kugel hinein, kommt sie an der zuletzt erreichten Fahne wieder heraus (jetzt grün). Im echten Spiel läuft die Uhr dabei weiter.',
     goal: 'Jetzt roll weiter ins Ziel – den goldenen Becher mit dem Stern. Nimm die Kurve mit Gefühl.',
     fell: 'Ins Loch gefallen – zurück an der Fahne. Versuch es noch einmal, etwas langsamer.',
-    sizes: 'Leichte Labyrinthe haben keine Löcher. Ab Mittel gibt es Löcher und Fahnen, bei Schwer und Experte liegen manche Löcher direkt neben dem Weg. Deine Zeit zählt – die Steuerung wählst du in den Einstellungen.',
+    sizes: 'Leichte Labyrinthe haben keine Löcher. Ab Mittel gibt es Löcher, bei Mittel und Schwer auch Fahnen; bei Schwer und Experte liegen manche Löcher direkt neben dem Weg. Deine Zeit zählt – die Steuerung wählst du in den Einstellungen.',
   },
 }

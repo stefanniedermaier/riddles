@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Tilt Maze:** the way to the goal now leads past most of the board – the generator only
+  accepts mazes whose way passes by at least 80 % of the cells, so no maze leaves whole regions
+  aside. **Expert** is played on the board of Hard (9 × 14) with the same density of holes as
+  before (about 25) and **without flags** – a fall goes back to the start. Every size builds new
+  mazes from its seeds (generator version 4: older shared links offer a new maze); a game
+  running from before is dropped.
+
 ## [0.21.0] – 2026-12-02
 
 Every game now teaches itself: an interactive tutorial on a real board. Also a real puzzle in

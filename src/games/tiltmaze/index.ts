@@ -1,6 +1,6 @@
 import { t } from '@/core/i18n'
 import { defineSaveSlot } from '@/core/saveSlot'
-import { has, load, remove } from '@/core/storage'
+import { has, remove } from '@/core/storage'
 import { seededPlay } from '../routes'
 import type { GameDescriptor } from '../types'
 import { parseRun, type MazeRun } from './logic/run'
@@ -26,24 +26,17 @@ function isTiltMazeSave(raw: unknown): raw is TiltMazeSave {
   )
 }
 
-/** Storage key of the running game (v2: portrait board – a v1 ball sits in landscape coordinates). */
-const SAVE_KEY = 'tiltmaze:current:v2'
+/**
+ * Storage key of the running game. v3: generator version 4 – every seed gives another maze, so
+ * a game saved before (v1 landscape, v2 portrait) would continue in a maze it was not in.
+ */
+const SAVE_KEY = 'tiltmaze:current:v3'
 
 /** The running game (validated, shared by Home, lobby and play view). */
 export const saveSlot = defineSaveSlot(SAVE_KEY, isTiltMazeSave)
 
-/** Up to v0.19 the board was landscape; that game is stood up like its maze (x ↔ y). */
-const LYING_KEY = 'tiltmaze:current:v1'
-
-function standUpLyingGame(): void {
-  if (!has(LYING_KEY)) return
-  const lying = load<TiltMazeSave | null>(LYING_KEY, null, (raw) => (isTiltMazeSave(raw) ? raw : undefined))
-  remove(LYING_KEY)
-  if (!lying || saveSlot.exists()) return
-  const r = lying.run
-  saveSlot.save({ ...lying, run: { ...r, x: r.y, y: r.x, vx: r.vy, vy: r.vx, holeX: r.holeY, holeY: r.holeX } })
-}
-standUpLyingGame()
+/** Games of older generators: their mazes no longer exist, they are dropped once. */
+for (const key of ['tiltmaze:current:v1', 'tiltmaze:current:v2']) if (has(key)) remove(key)
 
 /** "11 × 7 · holes" etc. */
 export function sizeLabel(difficulty: Difficulty): string {
@@ -59,7 +52,8 @@ export const descriptor: GameDescriptor = {
   // The maze generator is the "puzzle"; the physics only decide how fast it is played.
   // Version 2: traps beside the way on Hard and Expert (Easy and Medium unchanged).
   // Version 3: a larger, much denser Expert (Easy, Medium and Hard unchanged).
-  seeded: { version: 3, daily: 'medium', play: seededPlay('tiltmaze') },
+  // Version 4: the way covers most of the board; Expert on the board of Hard, without flags.
+  seeded: { version: 4, daily: 'medium', play: seededPlay('tiltmaze') },
   variantLabel: (variant) => t(`difficulty.${variant as Difficulty}`),
   hasSavedGame: () => saveSlot.exists(),
   settingsComponent: () => import('./MazeSettings.vue'),
