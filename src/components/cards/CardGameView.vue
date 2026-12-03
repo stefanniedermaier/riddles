@@ -568,7 +568,7 @@ if (props.newGame === undefined && !resume()) {
     </template>
   </AppBar>
 
-  <main class="play" :style="{ '--card-back': `var(--game-${game.id})`, '--game-text': `var(--game-${game.id})` }">
+  <main class="play" :style="{ '--card-back': `var(--game-${game.id})`, '--game-text': `var(--game-${game.id})`, '--card-mark': `var(--mark-${game.id}, var(--color-mark))` }">
     <GameBackdrop :game="game.id" />
     <LoadingOverlay v-if="status === 'loading' || !run || !state" :label="t('common.generating')" />
 

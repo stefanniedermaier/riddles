@@ -62,6 +62,8 @@
   --game-spider: #4338ca;
   --game-freecell: #3d5a80;
   --game-tripeaks: #9e5a07;
+  /* Marks on TriPeaks' table: its card backs are amber like --color-mark, so cyan instead. */
+  --mark-tripeaks: #0e7490;
   --game-snake: #a21caf;
   --game-bubbles: #0369a1;
   --game-caveflyer: #647200;
@@ -173,6 +175,7 @@
   --game-spider: #a5b4fc;
   --game-freecell: #9db4d0;
   --game-tripeaks: #fbbf24;
+  --mark-tripeaks: #22d3ee;
   --game-snake: #e48af0;
   --game-bubbles: #6cc5f5;
   --game-caveflyer: #d4e157;

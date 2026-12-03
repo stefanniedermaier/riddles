@@ -114,7 +114,7 @@ function skip(): void {
 <template>
   <AppBar :title="t('common.tutorial.pageTitle', { game: gameName(game.id) })" :back-to="{ name: game.id }" />
 
-  <main class="play" :style="{ '--card-back': `var(--game-${game.id})`, '--game-text': `var(--game-${game.id})` }">
+  <main class="play" :style="{ '--card-back': `var(--game-${game.id})`, '--game-text': `var(--game-${game.id})`, '--card-mark': `var(--mark-${game.id}, var(--color-mark))` }">
     <GameBackdrop :game="game.id" />
     <div class="table-area">
       <CardTable

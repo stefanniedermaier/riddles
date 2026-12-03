@@ -531,23 +531,24 @@ function onFocus(pile: string, index: number): void {
   stroke-width: 3;
 }
 
-/* Hints and tutorial marks: amber with a glow – apart from the card backs (the game colour). */
+/*
+ * Hints and tutorial marks: `--card-mark` (the view sets it: `--color-mark`, or a game's own
+ * `--mark-*` where its card backs share the amber – TriPeaks), with a glow.
+ */
 .card--hint :deep(.playing-card__face),
 .slot--hint {
-  stroke: var(--color-mark);
-  stroke-width: 4;
-  border-color: var(--color-mark);
+  stroke: var(--card-mark, var(--color-mark));
+  stroke-width: 5;
+  border-color: var(--card-mark, var(--color-mark));
 }
 
-/*
- * Plus a ring a little off the card: the table shows between ring and card, so the mark also
- * stands apart from a card back of a similar colour (TriPeaks' yellow in dark mode).
- */
+/* Plus a ring a little off the card: the table shows between ring and card. */
 .card--hint,
 .slot--hint {
-  outline: 3px solid var(--color-mark);
+  outline: 4px solid var(--card-mark, var(--color-mark));
   outline-offset: 3px;
   border-radius: 6px;
+  box-shadow: 0 0 0 10px rgb(0 0 0 / 40%), 0 0 20px 8px var(--card-mark, var(--color-mark));
 }
 
 /* Covered by cards: the frame would peek out at their rounded corners. */

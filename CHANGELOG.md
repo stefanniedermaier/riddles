@@ -14,6 +14,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   before (about 25) and **without flags** – a fall goes back to the start. Every size builds new
   mazes from its seeds (generator version 4: older shared links offer a new maze); a game
   running from before is dropped.
+- **Card games:** hints and tutorial marks stand out more – a thicker ring with a dark edge and
+  a glow. In **TriPeaks** they are cyan instead of amber, which looked the same as its card backs.
 
 ## [0.21.0] – 2026-12-02
 
