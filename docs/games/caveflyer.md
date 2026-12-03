@@ -56,7 +56,7 @@ A second finger never counts as input: it pauses the flight.
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
 | Ember depths (`lava`) | 6 % narrower, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
-| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) from the ground, **branches** and **owls** (flying in from the right) at the top | gusts | moonlit, stars, tree layers, canopy |
+| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) from the ground, **branches** and **owls** (flying in from the right, drawn level: dark silhouettes with an ear tuft, beating feathered wings and a fanned tail; their crescent eyes look ahead and glow, also in the dark flight) at the top | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
   speed), then straight into a random biome; after it a seeded shuffle bag – every biome once

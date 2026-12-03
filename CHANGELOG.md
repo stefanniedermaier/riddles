@@ -16,6 +16,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   running from before is dropped.
 - **Card games:** hints and tutorial marks stand out more – a thicker ring with a dark edge and
   a glow. In **TriPeaks** they are cyan instead of amber, which looked the same as its card backs.
+- **Cave Flyer:** the owls of the night forest are level silhouettes now – head ahead with an ear
+  tuft, feathered wings traced by a pale line, a fanned tail – instead of a round body with
+  wings. Their eyes look the way they fly and glow as yellow crescents, also in the dark flight.
 
 ## [0.21.0] – 2026-12-02
 

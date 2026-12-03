@@ -3,11 +3,12 @@
  * three layers of tree silhouettes in moonlit blue-green (parallax 0.15, 0.35, 0.6) and other
  * fireflies far away; grass, ferns and small flowers on the ground, the dark canopy along the
  * top edge. Hazards: bushes and mushrooms from the ground, leafy branches reaching in from the
- * canopy at a flat angle, and owls flying through from the right – they blink now and then.
+ * canopy at a flat angle, and owls flying through from the right – silhouettes whose eyes glow
+ * (also in the dark flight) and blink now and then.
  */
 import { capBottom, caveAt, HEIGHT, isOpen, owlAt, unit, type Obstacle } from '../logic/cave'
 import type { Point } from '../logic/types'
-import { alpha, drawHazardBody, drawHazardCircle, drawHazardEdge, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { alpha, drawHazardBody, drawHazardEdge, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
 export const FOREST: Palette = {
   wall: '#06100b',
@@ -387,99 +388,157 @@ function drawMushroom(f: Frame, tree: Tree): void {
   glow(ctx, x - r * 0.3, y - r * 0.55, r * 0.7, 'rgba(255, 220, 200, 0.1)')
 }
 
+/** The owl's eyes: glowing yellow, the dark pupil high in each – two crescents. */
+const OWL_EYE = '#ffd84a'
+
 /**
- * An owl flying left through the whole view: beating wings (no deadlier than they look: only
- * the round body counts, the wings are drawn soft and without a rim), big eyes ahead, ear tufts.
+ * One eye of an owl at (`x`, `y`), radius `r`: a yellow disc with the pupil set high and
+ * ahead (left, where the owl flies), so a crescent glows below it – also in the dark flight, where it is drawn
+ * again on top of the darkness. Closed (a blink): a short glowing arc.
+ */
+function drawOwlEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, closed: boolean): void {
+  if (closed) {
+    ctx.strokeStyle = OWL_EYE
+    ctx.lineWidth = Math.max(1, r * 0.3)
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.arc(x, y - r * 0.4, r * 0.9, Math.PI * 0.25, Math.PI * 0.75)
+    ctx.stroke()
+    return
+  }
+  ctx.fillStyle = OWL_EYE
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, TAU)
+  ctx.fill()
+  ctx.fillStyle = '#050403'
+  ctx.beginPath()
+  ctx.arc(x - r * 0.28, y - r * 0.36, r * 0.6, 0, TAU)
+  ctx.fill()
+}
+
+/**
+ * An owl flying left through the whole view, drawn level – a silhouette like a woodcut: head
+ * ahead with an ear tuft and two glowing eyes looking the way it flies, the body behind it, a
+ * fanned tail and two beating wings with feathered tips, traced by a pale line. Only head and
+ * body (inside the hitbox circle `owl.r`) carry the hazard rim; wings and tail are drawn without.
  */
 function drawOwl(f: Frame, owl: Owl): void {
   const { ctx, u, toX, toY, view } = f
   const at = owlAt(owl, view.x)
+  const r = owl.r * u
   const x = toX(at.x)
   const y = toY(at.y)
-  const r = owl.r * u
   if (x < -3 * r || x > view.width + 3 * r) return
-  const beat = view.motion ? Math.sin(view.time * 9 + owl.x) : 0.4
-  // Wings: both beat together, swept back (to the right); the far one behind the body, the near
-  // one in front of it. They reach out of the body's circle, so they have no hazard rim.
-  const wing = (dx: number, color: string) => {
-    const tipX = x + r * (1.05 + dx)
-    const tipY = y - beat * r * 1.55
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.moveTo(x - r * 0.2 + dx * r, y - r * 0.05)
-    ctx.quadraticCurveTo(x + r * (0.1 + dx), tipY - (beat > 0 ? 0.25 : -0.25) * r, tipX, tipY)
-    ctx.quadraticCurveTo(x + r * (0.7 + dx), y + r * 0.05, x + r * (0.45 + dx), y + r * 0.25)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
-  ctx.strokeStyle = 'rgba(220, 200, 160, 0.6)'
-  ctx.lineWidth = Math.max(1, 0.03 * u)
-  wing(0.25, 'rgba(34, 28, 20, 0.95)')
-  // Tail.
-  ctx.fillStyle = 'rgba(40, 34, 26, 0.9)'
-  ctx.beginPath()
-  ctx.moveTo(x + r * 0.7, y + r * 0.1)
-  ctx.lineTo(x + r * 1.35, y + r * 0.05)
-  ctx.lineTo(x + r * 1.3, y + r * 0.4)
-  ctx.closePath()
-  ctx.fill()
-  // Ear tufts, then the body (the hitbox).
-  ctx.fillStyle = f.pal.hazard
-  ctx.strokeStyle = f.pal.hazardRim
-  ctx.lineWidth = Math.max(1, 0.035 * u)
-  for (const ex of [-0.55, 0.05]) {
-    ctx.beginPath()
-    ctx.moveTo(x + (ex - 0.12) * r, y - r * 0.8)
-    ctx.lineTo(x + (ex - 0.05) * r, y - r * 1.15)
-    ctx.lineTo(x + (ex + 0.2) * r, y - r * 0.85)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
-  drawHazardCircle(f, x, y, r, '#1a1712')
-  ctx.strokeStyle = 'rgba(220, 200, 160, 0.6)'
-  ctx.lineWidth = Math.max(1, 0.03 * u)
-  wing(0, 'rgba(70, 58, 42, 0.97)')
-  // Facial disc and belly, turned to the front (left).
-  ctx.fillStyle = 'rgba(200, 180, 140, 0.25)'
-  ctx.beginPath()
-  ctx.ellipse(x - r * 0.25, y - r * 0.15, r * 0.55, r * 0.42, 0, 0, TAU)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.ellipse(x - r * 0.05, y + r * 0.45, r * 0.4, r * 0.35, 0, 0, TAU)
-  ctx.fill()
-  const blink = view.motion && (view.time + owl.x) % 4.3 < 0.15
-  for (const ex of [-0.55, -0.05]) {
-    const cx = x + ex * r
-    const cy = y - r * 0.18
-    if (blink) {
-      ctx.strokeStyle = '#ffd27a'
-      ctx.lineWidth = Math.max(1, 0.04 * u)
-      ctx.beginPath()
-      ctx.moveTo(cx - r * 0.18, cy)
-      ctx.lineTo(cx + r * 0.18, cy)
-      ctx.stroke()
-      continue
+  const P = (px: number, py: number): [number, number] => [x + px * r, y + py * r]
+  const beat = view.motion ? Math.sin(view.time * 7 + owl.x) : 0.4
+  const line = 'rgba(235, 220, 185, 0.85)'
+
+  /** A wing from its root (front `a`, back `b`) to a tip that rises and falls with the beat. */
+  const wing = (dx: number, dy: number, fill: string) => {
+    const a: [number, number] = [-0.32 + dx, -0.3 + dy]
+    const b: [number, number] = [0.4 + dx, -0.2 + dy]
+    const tip: [number, number] = [0.95 + dx, -0.25 - 1.4 * beat + dy]
+    const path = new Path2D()
+    path.moveTo(...P(...a))
+    path.bezierCurveTo(...P(-0.3 + dx, -0.3 - 1.2 * beat + dy), ...P(0.3 + dx, tip[1] - 0.25 * beat), ...P(...tip))
+    // The trailing edge: feather tips between the wing's tip and the back of its root.
+    const feathers = 5
+    for (let k = 1; k <= feathers; k++) {
+      const t = k / (feathers + 0.5)
+      const fx = tip[0] + (b[0] - tip[0]) * t
+      const fy = tip[1] + (b[1] - tip[1]) * t
+      path.lineTo(...P(fx - 0.04, fy - 0.02 * beat))
+      path.lineTo(...P(fx + 0.12, fy + 0.02))
     }
-    ctx.fillStyle = '#ffd27a'
-    ctx.beginPath()
-    ctx.arc(cx, cy, r * 0.22, 0, TAU)
-    ctx.fill()
-    ctx.fillStyle = '#0a0806'
-    ctx.beginPath()
-    ctx.arc(cx - r * 0.07, cy, r * 0.11, 0, TAU)
-    ctx.fill()
-    f.lights.push({ x: cx, y: cy, r: r * 0.5, color: 'rgba(255, 210, 122, 0.45)', core: r * 0.1, coreColor: '#ffd27a' })
+    path.lineTo(...P(...b))
+    path.closePath()
+    ctx.fillStyle = fill
+    ctx.fill(path)
+    ctx.strokeStyle = line
+    ctx.lineWidth = Math.max(1, 0.05 * r)
+    ctx.lineJoin = 'round'
+    ctx.stroke(path)
   }
-  // Beak, pointing ahead.
+
+  // The far wing, behind everything.
+  wing(0.15, -0.04, '#221c14')
+
+  // Tail: a short fan behind the body.
+  const tail = new Path2D()
+  tail.moveTo(...P(0.75, -0.18))
+  tail.lineTo(...P(1.5, -0.26))
+  tail.lineTo(...P(1.38, -0.06))
+  tail.lineTo(...P(1.52, 0.12))
+  tail.lineTo(...P(0.75, 0.16))
+  tail.closePath()
+  ctx.fillStyle = '#16120d'
+  ctx.fill(tail)
+  ctx.strokeStyle = line
+  ctx.lineWidth = Math.max(1, 0.05 * r)
+  ctx.stroke(tail)
+
+  // Head and body (the hazard): round face ahead, an ear tuft, the back sloping to the tail.
+  const body = new Path2D()
+  body.moveTo(...P(-0.95, -0.1))
+  body.bezierCurveTo(...P(-0.96, -0.45), ...P(-0.78, -0.6), ...P(-0.56, -0.6))
+  body.lineTo(...P(-0.44, -0.84))
+  body.lineTo(...P(-0.32, -0.56))
+  body.bezierCurveTo(...P(0, -0.5), ...P(0.5, -0.4), ...P(0.9, -0.18))
+  body.lineTo(...P(0.88, 0.16))
+  body.bezierCurveTo(...P(0.4, 0.55), ...P(-0.3, 0.62), ...P(-0.68, 0.38))
+  body.bezierCurveTo(...P(-0.88, 0.26), ...P(-0.96, 0.1), ...P(-0.95, -0.1))
+  body.closePath()
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = f.pal.hazardHalo
+  ctx.lineWidth = 0.32 * u
+  ctx.stroke(body)
+  ctx.fillStyle = '#16120d'
+  ctx.fill(body)
+  drawHazardEdge(f, body)
+
+  // Talons tucked under the belly, pointing back.
+  ctx.strokeStyle = line
+  ctx.lineWidth = Math.max(1, 0.05 * r)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  for (const tx of [-0.05, 0.15]) {
+    ctx.moveTo(...P(tx, 0.5))
+    ctx.lineTo(...P(tx + 0.18, 0.6))
+    ctx.moveTo(...P(tx + 0.1, 0.56))
+    ctx.lineTo(...P(tx + 0.12, 0.68))
+  }
+  ctx.stroke()
+
+  // The near wing, over the body.
+  wing(0, 0, '#0f0c08')
+
+  // Face: a hooked beak ahead and two eyes looking that way.
   ctx.fillStyle = '#d9a64a'
   ctx.beginPath()
-  ctx.moveTo(x - r * 0.25, y - r * 0.02)
-  ctx.lineTo(x - r * 0.48, y + r * 0.1)
-  ctx.lineTo(x - r * 0.25, y + r * 0.2)
+  ctx.moveTo(...P(-0.94, -0.2))
+  ctx.quadraticCurveTo(...P(-1.08, -0.15), ...P(-1.02, 0.02))
+  ctx.lineTo(...P(-0.92, -0.04))
   ctx.closePath()
   ctx.fill()
+  const blink = view.motion && (view.time + owl.x) % 4.3 < 0.15
+  const eyeR = 0.16 * r
+  const eyes = [P(-0.76, -0.3), P(-0.48, -0.32)]
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  for (const [ex, ey] of eyes) glow(ctx, ex, ey, eyeR * 2.4, 'rgba(255, 216, 74, 0.35)')
+  ctx.restore()
+  for (const [ex, ey] of eyes) drawOwlEye(ctx, ex, ey, eyeR, blink)
+  // In the dark flight the eyes shine through: a glow and the crescents again on top.
+  for (const [ex, ey] of eyes) {
+    f.lights.push({
+      x: ex,
+      y: ey,
+      r: eyeR * 2.6,
+      color: 'rgba(255, 216, 74, 0.5)',
+      core: 0,
+      shape: (c) => drawOwlEye(c, ex, ey, eyeR, blink),
+    })
+  }
 }
 
 export function forestObstacle(f: Frame, obstacle: Obstacle): void {

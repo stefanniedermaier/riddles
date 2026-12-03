@@ -129,6 +129,8 @@ interface Light {
   /** A small solid core (px), or 0. */
   core: number
   coreColor?: string
+  /** Drawn instead of the round core: a light with its own shape (an owl's eyes). */
+  shape?: (ctx: CanvasRenderingContext2D) => void
 }
 
 export const TAU = Math.PI * 2
@@ -451,7 +453,7 @@ export function drawSpike(f: Frame, points: readonly [Corner, Corner, Corner], l
   return body
 }
 
-/** A round hazard (a spider's body, a lava blob, an owl): halo, dark body, ink and bright contour. */
+/** A round hazard (a spider's body, a lava blob): halo, dark body, ink and bright contour. */
 export function drawHazardCircle(f: Frame, x: number, y: number, r: number, fill?: string): void {
   const { ctx, u } = f
   ctx.strokeStyle = f.pal.hazardHalo
@@ -534,6 +536,10 @@ export function drawDarkness(f: Frame, fx: number, fy: number, xs: number[], top
   for (const light of f.lights) glow(ctx, light.x, light.y, light.r, light.color)
   ctx.restore()
   for (const light of f.lights) {
+    if (light.shape) {
+      light.shape(ctx)
+      continue
+    }
     if (!light.core) continue
     ctx.fillStyle = light.coreColor ?? '#fff'
     ctx.beginPath()
