@@ -77,8 +77,8 @@ A second finger never counts as input: it pauses the flight.
   the wobble, and a late one simply stays.
 - **Lava blobs** jump on a parabola from their pool, once every 1.5–2.1 s of flight; at the top
   of their jump they leave the passage below the ceiling. Their spawn is marked on the floor
-  (drawn over the wall): a glowing pool ringed with stones, bubbling harder before a jump, and
-  a column of heat up to the top of the jump. Pools lie nowhere else.
+  (drawn over the wall): a glowing pool ringed with stones, bubbling harder before a jump, its
+  smoke rising about as high as the blob jumps. Pools lie nowhere else.
 - **Owls** fly in from the right at 0.6 of the firefly's speed, on a wave (1.6–2.3 units
   high, one wave every 2.6–3.8 units of their way): at the top they nearly touch the sky, so
   nothing passes above them; at the bottom they reach down to the middle lane.
@@ -130,9 +130,13 @@ regenerates the same grotto, and any stretch can be drawn directly:
     are at least 0.95 s of flight apart (grows with the scrolling speed).
 - **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
   9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
-  the firefly always still sinks and still rises. Drawn as a tinted band across the corridor
-  (densest in the middle) with rows of chevrons pointing the way it blows – drifting that way,
-  still with reduced motion – plus each biome's streaks, droplets, snowflakes or shimmer.
+  the firefly always still sinks and still rises. Drawn as part of the cave: a current that
+  blows up comes out of an opening in the floor, one that blows down out of the ceiling – a
+  dark fissure breathing cool air (grotto, cavern), a frosted crack (ice), a glowing vent
+  (ember depths), a little pool (spray), a hollow in the ground (forest; down gusts fall from
+  the open canopy); water curtains pour from a cleft in the ceiling. What it carries – streaks,
+  snowflakes, droplets, shimmer, leaves – fans out from the opening. No overlay marks: with
+  reduced motion the opening still shows where the current comes from.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
   (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles
   (spiders).

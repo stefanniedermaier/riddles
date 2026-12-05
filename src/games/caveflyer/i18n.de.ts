@@ -34,9 +34,9 @@ export const de: Messages<typeof en> = {
     howTo:
       'Halte den Finger auf das Feld (oder die Maustaste, Leertaste oder ↑), dann steigt das Glühwürmchen; lass los, dann sinkt es. Berühre weder die Wände noch Dornenranken, Felsen, Spinnennetze oder die Spinnen, die an ihren Fäden schwingen.',
     howToElements:
-      'Spinnennetze hängen an ein bis drei Fäden: Das Netz selbst fängt dich, die dünnen Fäden nicht. Windströme – du siehst sie als hellen Streifen mit Pfeilen – drücken dich in Pfeilrichtung nach oben oder unten.',
+      'Spinnennetze hängen an ein bis drei Fäden: Das Netz selbst fängt dich, die dünnen Fäden nicht. Windströme kommen aus Öffnungen in Boden oder Decke und drücken dich nach oben oder unten – von der Öffnung weg.',
     howToBiomes:
-      'Unterwegs wechselt die Umgebung alle 40 Sekunden: Die Große Halle ist weit, mit Säulen zum Durchfliegen. An den Wasserfällen drücken dich Wasservorhänge nach unten. In der Eishöhle fällt ein Eiszapfen, der vorne wackelt, bevor du ankommst – flieg drüber; einer, der still hängt, fällt hinter dir – flieg drunter. In der Glutkammer springen Lavablasen aus ihren glühenden Becken am Boden – die Hitzesäule darüber zeigt, wie hoch –, und Hitze hebt dich an. Im Nachtwald ist der Himmel offen – dort stürzt du nicht ab, aber oben warten Äste und Eulen, die in Wellen fliegen, und unten schnappen Venusfliegenfallen nach oben, wenn du kommst.',
+      'Unterwegs wechselt die Umgebung alle 40 Sekunden: Die Große Halle ist weit, mit Säulen zum Durchfliegen. An den Wasserfällen drücken dich Wasservorhänge nach unten. In der Eishöhle fällt ein Eiszapfen, der vorne wackelt, bevor du ankommst – flieg drüber; einer, der still hängt, fällt hinter dir – flieg drunter. In der Glutkammer springen Lavablasen aus ihren glühenden Becken am Boden – ihr Rauch steigt etwa so hoch, wie sie springen –, und Hitze hebt dich an. Im Nachtwald ist der Himmel offen – dort stürzt du nicht ab, aber oben warten Äste und Eulen, die in Wellen fliegen, und unten schnappen Venusfliegenfallen nach oben, wenn du kommst.',
     howToDark:
       'Im Dunkelflug zeigt nur das Licht des Glühwürmchens die Grotte. Jeder Leuchttropfen lässt es kurz weiter leuchten – je heller der Hinterleib des Glühwürmchens strahlt, desto länger hält das Licht.',
     howToScore:

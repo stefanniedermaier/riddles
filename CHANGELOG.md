@@ -13,11 +13,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
   up when the firefly comes near (they twitch first, in view). The middle lane stays free.
 - **Cave Flyer, ember depths:** as wide as the grotto (it was 6 % narrower). Where a lava
   blob jumps is clearly marked on the floor: a glowing pool ringed with stones, bubbling harder
-  before a jump, and a column of heat up to the top of the jump; the other pools are gone.
+  before a jump, its smoke rising about as high as the blob jumps; the other pools are gone.
 - **Cave Flyer, ice cave:** icicles fall in view – early ones start falling at most 5 units
   ahead (a portrait field shows 6.4), late ones fall right behind the firefly.
-- **Cave Flyer, wind:** every current is a tinted band with rows of arrows pointing the way it
-  blows, in every biome (the still arrows of reduced motion pointed the wrong way).
+- **Cave Flyer, wind:** easier to see where a current comes from, in every biome – it blows out
+  of an opening in the floor or the ceiling, in the biome's own look (a fissure, a frosted
+  crack, a glowing vent, a pool, a hollow in the ground), and what it carries fans out from
+  there. The still arrows of reduced motion (which pointed the wrong way) are gone.
 - **Cave Flyer on phones:** flown upright only – the game and the tutorial ask for portrait,
   and where the browser does not allow it, a note asks to turn the phone and the flight
   pauses. Shared grotto links of the old version offer a new grotto (generator version 3).

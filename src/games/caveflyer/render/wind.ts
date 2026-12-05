@@ -1,13 +1,16 @@
 /**
- * Wind currents of every biome. Every current is a tinted band across the corridor (densest in
- * the middle, where it pushes hardest) with rows of chevrons pointing the way it blows – they
- * drift that way, and stand still with reduced motion. On top: air (grotto, cavern) and gusts
- * (forest): streaks drifting up or down; water curtains (waterfalls): falling water with
- * streaks and foam; spray: droplets rising from the pools; heat (ember depths): wavy shimmer
- * rising; cold draughts (ice cave): snowflakes drifting.
+ * Wind currents of every biome come out of the cave itself: a current that blows up rises from
+ * an opening in the floor, one that blows down falls from an opening in the ceiling, in the
+ * middle of the current – a cleft in the rock that breaks the wall's rim, in each biome's own
+ * look: a dark fissure breathing cool air (grotto, cavern), a frosted crack (ice cave), a
+ * glowing vent (ember depths), a little pool (spray at the waterfalls), a hollow between the
+ * roots (forest; its down gusts come out of the canopy). What it blows fans out from there:
+ * streaks of air, snowflakes, droplets, heat shimmer, leaves. Water curtains pour from a cleft
+ * in the ceiling down to the floor. With reduced motion everything stands still – the opening
+ * still shows where the current comes from.
  */
-import { corridorAt, unit, windCellsAround, windIn, type Wind } from '../logic/cave'
-import { TAU, type Frame } from './common'
+import { caveAt, corridorAt, isOpen, unit, windCellsAround, windIn, type Wind } from '../logic/cave'
+import { alpha, glow, TAU, type Frame } from './common'
 
 export function drawWind(f: Frame): void {
   const { view } = f
@@ -18,149 +21,232 @@ export function drawWind(f: Frame): void {
     if (wind.kind === 'water') {
       drawCurtain(f, wind, cell)
     } else {
-      const style = STYLE[wind.kind]
-      const color = wind.strength < 0 ? style.up : style.down
-      drawBand(f, wind, color, style.band)
-      drawStreaks(f, wind, cell)
-      drawChevrons(f, wind, color)
+      const from = sourceOf(f, wind)
+      if (from.vent) drawVent(f, wind, from.up)
+      drawBlown(f, wind, cell, from.up)
     }
     f.ctx.restore()
   }
 }
 
-/** Colours (r, g, b) up and down, the number of streaks and the band's strongest opacity. */
-const STYLE: Record<Exclude<Wind['kind'], 'water'>, { up: string; down: string; count: number; band: number }> = {
-  air: { up: '190, 235, 255', down: '200, 210, 255', count: 34, band: 0.14 },
-  gust: { up: '200, 255, 215', down: '190, 230, 205', count: 30, band: 0.14 },
-  spray: { up: '220, 255, 250', down: '220, 255, 250', count: 38, band: 0.13 },
-  heat: { up: '255, 170, 90', down: '255, 170, 90', count: 28, band: 0.16 },
-  draught: { up: '235, 248, 255', down: '235, 248, 255', count: 34, band: 0.13 },
+/** Colours (r, g, b) of what a current carries, and how many bits of it there are. */
+const STYLE: Record<Exclude<Wind['kind'], 'water'>, { color: string; count: number }> = {
+  air: { color: '190, 230, 255', count: 26 },
+  gust: { color: '175, 225, 150', count: 24 },
+  spray: { color: '220, 255, 250', count: 30 },
+  heat: { color: '255, 170, 90', count: 22 },
+  draught: { color: '235, 248, 255', count: 26 },
 }
 
-/** The corridor's outline over the current (top edge left to right, bottom edge back). */
-function bandPath(f: Frame, wind: Wind): Path2D {
-  const { view } = f
-  const path = new Path2D()
-  const bottom: { x: number; y: number }[] = []
-  for (let wx = wind.x; wx <= wind.x + wind.length + 1e-6; wx += 0.25) {
-    const c = corridorAt(view.seed, wx, view.speed, view.world)
-    if (bottom.length === 0) path.moveTo(f.toX(wx), f.toY(c.top))
-    else path.lineTo(f.toX(wx), f.toY(c.top))
-    bottom.push({ x: f.toX(wx), y: f.toY(c.bottom) })
-  }
-  for (let i = bottom.length - 1; i >= 0; i--) path.lineTo(bottom[i]!.x, bottom[i]!.y)
-  path.closePath()
-  return path
-}
+/** Width of a current's opening (units). */
+const ventWidth = (wind: Wind): number => Math.min(2.2, Math.max(0.9, wind.length * 0.18))
 
-/** The current's band: tinted across the corridor, densest in the middle. */
-function drawBand(f: Frame, wind: Wind, color: string, peak: number): void {
-  const { ctx } = f
-  const x0 = f.toX(wind.x)
-  const x1 = f.toX(wind.x + wind.length)
-  const g = ctx.createLinearGradient(x0, 0, x1, 0)
-  g.addColorStop(0, `rgba(${color}, 0)`)
-  g.addColorStop(0.3, `rgba(${color}, ${peak * 0.7})`)
-  g.addColorStop(0.5, `rgba(${color}, ${peak})`)
-  g.addColorStop(0.7, `rgba(${color}, ${peak * 0.7})`)
-  g.addColorStop(1, `rgba(${color}, 0)`)
-  ctx.fillStyle = g
-  ctx.fill(bandPath(f, wind))
+/** Where a current comes from: the floor (blowing up) or the ceiling – or the forest's open canopy (no opening). */
+function sourceOf(f: Frame, wind: Wind): { up: boolean; vent: boolean } {
+  const up = wind.strength < 0
+  if (up) return { up, vent: true }
+  const { top } = caveAt(f.view.seed, wind.x + wind.length / 2, f.view.speed, f.view.world)
+  return { up, vent: !isOpen(top) }
 }
 
 /**
- * Rows of chevrons pointing the way the current blows, in its middle part; they drift that way
- * (faster in a stronger current) and stand still with reduced motion.
+ * The opening a current comes out of: a cleft into the wall (floor or ceiling) with ragged
+ * lips, dark inside, lit in its biome's way.
  */
-function drawChevrons(f: Frame, wind: Wind, color: string): void {
+function drawVent(f: Frame, wind: Wind, up: boolean): void {
   const { ctx, u, view } = f
-  const dir = Math.sign(wind.strength)
-  const strength = Math.min(1, Math.abs(wind.strength) / 6)
-  const spacing = 1.3
-  const s = 0.2 * u
+  const mid = wind.x + wind.length / 2
+  const w = ventWidth(wind)
+  // Into the wall: down into the floor, up into the ceiling.
+  const into = up ? 1 : -1
+  const depth = 0.32 + Math.min(0.25, w * 0.08)
+  const surface = (wx: number) => {
+    const c = caveAt(view.seed, wx, view.speed, view.world)
+    return up ? c.bottom : c.top
+  }
+  const n = 10
+  const lip: { x: number; y: number }[] = []
+  const inner: { x: number; y: number }[] = []
+  for (let k = 0; k <= n; k++) {
+    const t = k / n
+    const wx = mid - w / 2 + w * t
+    const y0 = surface(wx)
+    lip.push({ x: f.toX(wx), y: f.toY(y0) })
+    // A rounded cleft, a little ragged.
+    const ragged = (unit(view.seed, 470 + k, Math.round(mid * 10)) - 0.5) * 0.08
+    inner.push({ x: f.toX(wx), y: f.toY(y0 + into * (depth * Math.sin(Math.PI * t) ** 0.7 + ragged * Math.sin(Math.PI * t))) })
+  }
+  const cleft = new Path2D()
+  cleft.moveTo(lip[0]!.x, lip[0]!.y)
+  for (const p of inner) cleft.lineTo(p.x, p.y)
+  for (let k = n; k >= 0; k--) cleft.lineTo(lip[k]!.x, lip[k]!.y)
+  cleft.closePath()
+  const x = f.toX(mid)
+  const mouth = f.toY(surface(mid))
+  const bottom = f.toY(surface(mid) + into * depth)
+  // Dark inside, lit towards the mouth (or glowing from deep down, a lava vent).
+  const g = ctx.createLinearGradient(0, bottom, 0, mouth)
+  const kind = wind.kind as keyof typeof STYLE
+  const light =
+    kind === 'heat'
+      ? ['rgba(255, 150, 60, 0.95)', 'rgba(120, 30, 10, 0.95)']
+      : kind === 'spray'
+        ? ['rgba(10, 40, 45, 0.95)', 'rgba(20, 70, 75, 0.9)']
+        : kind === 'draught'
+          ? ['rgba(8, 20, 34, 0.97)', 'rgba(90, 140, 175, 0.75)']
+          : ['rgba(3, 6, 10, 0.97)', 'rgba(40, 60, 80, 0.8)']
+  g.addColorStop(0, light[0]!)
+  g.addColorStop(1, light[1]!)
+  ctx.fillStyle = f.pal.ink
+  ctx.fill(cleft)
+  ctx.fillStyle = g
+  ctx.fill(cleft)
+  // The lips: the wall's rim bends into the cleft.
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.lineWidth = Math.max(1.5, 0.06 * u)
-  ctx.strokeStyle = `rgb(${color})`
-  const rows = Math.max(2, Math.round(wind.length / 3.2))
-  for (let k = 0; k < rows; k++) {
-    const t = (k + 0.5) / rows
-    const wx = wind.x + wind.length * (0.15 + 0.7 * t)
-    const envelope = Math.sin(Math.PI * (0.15 + 0.7 * t))
-    const { top, bottom } = corridorAt(view.seed, wx, view.speed, view.world)
-    const travel = view.motion ? (view.time * (0.8 + strength * 1.2)) % spacing : 0
-    const x = f.toX(wx)
-    for (let wy = top + ((((k * 0.45 + dir * travel) % spacing) + spacing) % spacing); wy < bottom; wy += spacing) {
-      // Faded near the walls.
-      const edge = Math.min(1, (wy - top) / 0.6, (bottom - wy) / 0.6)
-      if (edge <= 0) continue
-      ctx.globalAlpha = 0.5 * envelope * edge
-      const y = f.toY(wy)
+  ctx.strokeStyle = kind === 'heat' ? 'rgba(255, 170, 90, 0.9)' : kind === 'draught' ? 'rgba(235, 250, 255, 0.9)' : f.pal.rim
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  ctx.beginPath()
+  ctx.moveTo(lip[0]!.x - 0.08 * u, lip[0]!.y)
+  for (const p of inner) ctx.lineTo(p.x, p.y)
+  ctx.lineTo(lip[n]!.x + 0.08 * u, lip[n]!.y)
+  ctx.stroke()
+  const breath = view.motion ? 0.8 + 0.2 * Math.sin(view.time * 2 + mid) : 0.9
+  if (kind === 'heat') {
+    // A glowing vent: it lights itself (also in the dark flight).
+    glow(ctx, x, mouth, w * 0.7 * u, `rgba(255, 120, 40, ${alpha(0.45 * breath)})`)
+    f.lights.push({ x, y: mouth, r: w * 0.8 * u, color: 'rgba(255, 120, 40, 0.5)', core: 0 })
+  } else if (kind === 'spray' && up) {
+    // A little pool in the floor, its surface stirred.
+    const sy = mouth + into * depth * 0.35
+    ctx.strokeStyle = 'rgba(200, 255, 245, 0.8)'
+    ctx.lineWidth = Math.max(1, 0.03 * u)
+    ctx.beginPath()
+    for (let k = 0; k <= 12; k++) {
+      const px = x - w * 0.4 * u + (w * 0.8 * u * k) / 12
+      const py = sy + (view.motion ? Math.sin(view.time * 5 + k) * 0.02 * u : 0)
+      if (k) ctx.lineTo(px, py)
+      else ctx.moveTo(px, py)
+    }
+    ctx.stroke()
+  } else if (kind === 'draught') {
+    // Frost round the crack, and small icicles on a crack in the ceiling.
+    glow(ctx, x, mouth, w * 0.6 * u, `rgba(220, 240, 255, ${alpha(0.25 * breath)})`)
+    if (!up) {
+      ctx.fillStyle = 'rgba(225, 245, 255, 0.85)'
+      for (const t of [0.12, 0.3, 0.72, 0.9]) {
+        const p = lip[Math.round(t * n)]!
+        ctx.beginPath()
+        ctx.moveTo(p.x - 0.04 * u, p.y)
+        ctx.lineTo(p.x, p.y + 0.18 * u)
+        ctx.lineTo(p.x + 0.04 * u, p.y)
+        ctx.fill()
+      }
+    }
+  } else if (kind === 'gust') {
+    // A hollow between roots: two roots arch over it.
+    ctx.strokeStyle = '#1a2a1c'
+    ctx.lineWidth = Math.max(2, 0.09 * u)
+    for (const side of [-1, 1]) {
+      const p = lip[side < 0 ? 1 : n - 1]!
       ctx.beginPath()
-      // The tip points the way it blows (dir < 0: up).
-      ctx.moveTo(x - s, y - dir * s * 0.6)
-      ctx.lineTo(x, y + dir * s * 0.6)
-      ctx.lineTo(x + s, y - dir * s * 0.6)
+      ctx.moveTo(p.x + side * 0.3 * u, p.y + 0.05 * u)
+      ctx.quadraticCurveTo(p.x - side * 0.05 * u, p.y - 0.12 * u, p.x - side * 0.2 * u, p.y + 0.1 * u)
       ctx.stroke()
+    }
+  } else {
+    // Cool air breathing out of the fissure.
+    glow(ctx, x, mouth, w * 0.6 * u, `rgba(170, 220, 255, ${alpha(0.18 * breath)})`)
+  }
+}
+
+/** A small leaf (px), turned by `angle`. */
+function leaf(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, size: number): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.beginPath()
+  ctx.moveTo(-size, 0)
+  ctx.quadraticCurveTo(0, -size * 0.6, size, 0)
+  ctx.quadraticCurveTo(0, size * 0.6, -size, 0)
+  ctx.fill()
+  ctx.restore()
+}
+
+/**
+ * What the current carries, coming out of its opening and fanning out over the current's length
+ * as it goes: streaks of air, snowflakes, droplets, heat shimmer or leaves. Strongest near the
+ * opening and in the middle of the current, fading towards the far wall.
+ */
+function drawBlown(f: Frame, wind: Wind, cell: number, up: boolean): void {
+  const { ctx, u, view } = f
+  const dir = up ? -1 : 1
+  const strength = Math.min(1, Math.abs(wind.strength) / 6)
+  const style = STYLE[wind.kind as keyof typeof STYLE]
+  const mid = wind.x + wind.length / 2
+  const vent = ventWidth(wind)
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = `rgb(${style.color})`
+  ctx.fillStyle = ctx.strokeStyle
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  for (let i = 0; i < style.count; i++) {
+    if (!view.motion && i % 2 !== 0) continue
+    const t = unit(view.seed, 300 + cell, i)
+    // How far it has come from the opening (0 … 1 of the corridor's height).
+    const speed = 0.25 + strength * 0.25
+    const progress = (((unit(view.seed, 340 + cell, i) + (view.motion ? view.time * speed : 0)) % 1) + 1) % 1
+    // From the opening it spreads out over the current's length.
+    const spread = vent / wind.length + (1 - vent / wind.length) * Math.sqrt(progress)
+    const wx = mid + (t - 0.5) * wind.length * spread
+    const { top, bottom } = corridorAt(view.seed, wx, view.speed, view.world)
+    const wy = up ? bottom - progress * (bottom - top) : top + progress * (bottom - top)
+    const envelope = Math.sin(Math.PI * Math.min(1, Math.max(0, (wx - wind.x) / wind.length)))
+    const fade = (1 - progress) ** 1.3 * Math.min(1, progress * 8)
+    ctx.globalAlpha = (0.15 + 0.5 * envelope) * fade
+    const x = f.toX(wx)
+    const y = f.toY(wy)
+    const len = 0.35 + strength * 0.4
+    switch (wind.kind) {
+      case 'spray':
+      case 'draught': {
+        // Droplets rising from the pool; snowflakes drifting out of the crack.
+        const drift = view.motion ? Math.sin(view.time * 1.7 + i) * 0.12 * u : 0
+        const r = (wind.kind === 'spray' ? 0.03 : 0.045) * u * (0.7 + envelope * 0.5)
+        ctx.beginPath()
+        ctx.arc(x + drift, y, Math.max(0.8, r), 0, TAU)
+        ctx.fill()
+        break
+      }
+      case 'heat': {
+        // Wavy shimmer rising.
+        const phase = view.motion ? view.time * 4 + i : i
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        for (let k = 1; k <= 4; k++) ctx.lineTo(x + Math.sin(phase + k * 1.4) * 0.06 * u, y + (dir * len * u * k) / 4)
+        ctx.stroke()
+        break
+      }
+      case 'gust': {
+        // Leaves whirled along.
+        const spin = view.motion ? view.time * (2 + (i % 3)) + i : i
+        leaf(ctx, x + Math.sin(spin) * 0.1 * u, y, spin, 0.1 * u)
+        break
+      }
+      default: {
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.quadraticCurveTo(x + 0.08 * u, y + dir * len * 0.5 * u, x, y + dir * len * u)
+        ctx.stroke()
+      }
     }
   }
   ctx.globalAlpha = 1
 }
 
-function drawStreaks(f: Frame, wind: Wind, cell: number): void {
-  const { ctx, u, view } = f
-  const dir = Math.sign(wind.strength)
-  const strength = Math.min(1, Math.abs(wind.strength) / 6)
-  const style = STYLE[wind.kind as keyof typeof STYLE]
-  ctx.lineCap = 'round'
-  ctx.strokeStyle = `rgb(${dir < 0 ? style.up : style.down})`
-  ctx.fillStyle = ctx.strokeStyle
-  ctx.lineWidth = Math.max(1.2, 0.045 * u)
-  for (let i = 0; i < style.count; i++) {
-    const t = unit(view.seed, 300 + cell, i)
-    const wx = wind.x + t * wind.length
-    const envelope = Math.sin(Math.PI * t)
-    const { top, bottom } = corridorAt(view.seed, wx, view.speed, view.world)
-    const span = bottom - top
-    const base = unit(view.seed, 340 + cell, i) * span
-    const travel = view.motion ? view.time * (1.4 + strength * 2.2) : 0
-    const wy = top + ((((base + dir * travel) % span) + span) % span)
-    const len = (0.5 + strength * 0.55) * envelope
-    const x = f.toX(wx)
-    const y = f.toY(wy)
-    ctx.globalAlpha = 0.25 + 0.45 * envelope
-    if (wind.kind === 'spray' || wind.kind === 'draught') {
-      // Droplets rising from the pools; snowflakes drifting with the draught.
-      const drift = view.motion ? Math.sin(view.time * 1.7 + i) * 0.12 * u : 0
-      const r = (wind.kind === 'spray' ? 0.03 : 0.045) * u * (0.6 + envelope * 0.6)
-      if (!view.motion && i % 3 !== 0) continue
-      ctx.beginPath()
-      ctx.arc(x + drift, y, Math.max(0.8, r), 0, TAU)
-      ctx.fill()
-      continue
-    }
-    if (wind.kind === 'heat') {
-      // Wavy shimmer rising.
-      const phase = view.motion ? view.time * 4 + i : i
-      ctx.beginPath()
-      ctx.moveTo(x, y)
-      for (let k = 1; k <= 4; k++) {
-        ctx.lineTo(x + Math.sin(phase + k * 1.4) * 0.06 * u, y - (len * u * k) / 4)
-      }
-      ctx.stroke()
-      continue
-    }
-    if (!view.motion && i % 2 !== 0) continue
-    ctx.beginPath()
-    ctx.moveTo(x, y)
-    ctx.quadraticCurveTo(x + 0.08 * u, y - dir * len * 0.5 * u, x, y - dir * len * u)
-    ctx.stroke()
-  }
-}
-
-/** A water curtain: a translucent band from the ceiling to the floor, falling streaks and foam. */
+/** A water curtain: water pouring from a cleft in the ceiling down to the floor, falling streaks and foam. */
 function drawCurtain(f: Frame, wind: Wind, cell: number): void {
   const { ctx, u, view } = f
+  drawVent(f, { ...wind, kind: 'spray', length: wind.length * 5 }, false)
   const step = 0.2
   const left: { x: number; y: number }[] = []
   const right: { x: number; y: number }[] = []
@@ -174,7 +260,7 @@ function drawCurtain(f: Frame, wind: Wind, cell: number): void {
   const x1 = f.toX(wind.x + wind.length)
   const g = ctx.createLinearGradient(x0, 0, x1, 0)
   g.addColorStop(0, 'rgba(190, 250, 245, 0)')
-  g.addColorStop(0.5, 'rgba(190, 250, 245, 0.4)')
+  g.addColorStop(0.5, 'rgba(190, 250, 245, 0.3)')
   g.addColorStop(1, 'rgba(190, 250, 245, 0)')
   ctx.fillStyle = g
   ctx.beginPath()
@@ -186,7 +272,7 @@ function drawCurtain(f: Frame, wind: Wind, cell: number): void {
   ctx.lineCap = 'round'
   ctx.strokeStyle = 'rgb(235, 255, 252)'
   ctx.lineWidth = Math.max(1, 0.04 * u)
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     const t = unit(view.seed, 360 + cell, i)
     const wx = wind.x + t * wind.length
     const { top, bottom } = corridorAt(view.seed, wx, view.speed, view.world)
@@ -194,13 +280,12 @@ function drawCurtain(f: Frame, wind: Wind, cell: number): void {
     const fall = view.motion ? view.time * (6 + unit(view.seed, 380 + cell, i) * 3) : 0
     const wy = top + ((unit(view.seed, 400 + cell, i) * span + fall) % span)
     const len = 0.6 + unit(view.seed, 420 + cell, i) * 0.8
-    ctx.globalAlpha = 0.35 + 0.5 * Math.sin(Math.PI * t)
+    ctx.globalAlpha = 0.25 + 0.45 * Math.sin(Math.PI * t)
     ctx.beginPath()
     ctx.moveTo(f.toX(wx), f.toY(wy))
     ctx.lineTo(f.toX(wx), f.toY(Math.min(bottom, wy + len)))
     ctx.stroke()
   }
-  drawChevrons(f, wind, '235, 255, 252')
   // Foam where it hits the floor.
   ctx.globalAlpha = 0.7
   ctx.fillStyle = 'rgb(235, 255, 252)'

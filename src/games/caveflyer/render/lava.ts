@@ -4,8 +4,8 @@
  * walls have glowing cracks along their rim. Hazards: basalt spikes with glowing cracks and
  * lava blobs jumping out of their pools – round, with a dark crust and a glowing rim, they
  * never flash. A pool is always a blob's: only where a blob jumps is there a pool, ringed with
- * glowing stones, bubbling ever harder before a jump, a column of heat marking how high it
- * goes. The only biome that lights itself: pools, cracks and blobs shine through the dark
+ * glowing stones, bubbling ever harder before a jump, its smoke rising about as high as the
+ * blob jumps. The only biome that lights itself: pools, cracks and blobs shine through the dark
  * flight.
  */
 import { blobCharge, blobY, caveAt, HEIGHT, isOpen, obstacleIn, slotsAround, unit, type Obstacle } from '../logic/cave'
@@ -187,39 +187,26 @@ function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1, hea
   f.lights.push({ x, y, r: width * 2.6, color: 'rgba(255, 120, 50, 0.6)', core: 0 })
 }
 
-/** Where a blob jumps: a column of heat from its pool up to the top of its jump (stronger as the jump comes near). */
+/**
+ * Where a blob jumps: smoke rising from its pool, thinning out at about the top of the jump –
+ * denser and lit from below as the jump comes near.
+ */
 function drawSpawn(f: Frame, blob: Extract<Obstacle, { kind: 'blob' }>, charge: number): void {
-  const { ctx, u, toX, toY } = f
-  const x = toX(blob.x)
-  const floor = toY(blob.floor)
-  const top = toY(blob.peak - blob.r)
-  const half = 0.42 * u
-  // The column: a soft band up to the top of the jump, ending in a faint line.
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  const strength = 0.1 + 0.22 * charge
-  const g = ctx.createLinearGradient(0, floor, 0, top)
-  g.addColorStop(0, `rgba(255, 120, 40, ${alpha(strength)})`)
-  g.addColorStop(0.85, `rgba(255, 120, 40, ${alpha(strength * 0.45)})`)
-  g.addColorStop(1, 'rgba(255, 120, 40, 0)')
-  ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.moveTo(x - half, floor)
-  ctx.lineTo(x - half * 0.55, top)
-  ctx.lineTo(x + half * 0.55, top)
-  ctx.lineTo(x + half, floor)
-  ctx.closePath()
-  ctx.fill()
-  ctx.strokeStyle = `rgba(255, 170, 90, ${alpha(0.25 + 0.35 * charge)})`
-  ctx.lineWidth = Math.max(1, 0.03 * u)
-  ctx.setLineDash([0.12 * u, 0.12 * u])
-  ctx.beginPath()
-  ctx.moveTo(x - half * 0.55, top)
-  ctx.lineTo(x + half * 0.55, top)
-  ctx.stroke()
-  ctx.setLineDash([])
-  ctx.restore()
-}
+  const { ctx, u, view, toX, toY } = f
+  const height = blob.floor - (blob.peak - blob.r)
+  const puffs = 7
+  for (let k = 0; k < puffs; k++) {
+    // How far up the puff is (0 at the pool, 1 at the top of the jump), rising with time.
+    const rise = view.motion ? (k / puffs + view.time * 0.22 + blob.phase) % 1 : (k + 0.5) / puffs
+    const wy = blob.floor - rise * height
+    const sway = Math.sin(rise * 5 + k * 1.7 + (view.motion ? view.time * 0.8 : 0)) * 0.12 * (0.3 + rise)
+    const r = (0.22 + rise * 0.3) * u
+    const a = (0.22 + 0.2 * charge) * Math.sin(Math.PI * Math.min(1, rise * 1.1)) ** 0.8
+    // Grey smoke, warmer and lit from below near the pool.
+    const warm = 1 - rise
+    glow(ctx, toX(blob.x + sway), toY(wy), r, `rgba(${Math.round(90 + 120 * warm * (0.5 + charge))}, ${Math.round(70 + 30 * warm)}, ${Math.round(65 - 20 * warm)}, ${alpha(a)})`)
+  }
+  }
 
 /**
  * A blob's pool on the floor, drawn over the walls (the floor would hide it): the pool, a
