@@ -136,7 +136,7 @@ const SHAPES: Record<Biome, Shape> = {
   cavern: { gap: 1.4, amp: 0.55, rough: 1.2, shift: 0, open: 0 },
   falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
   ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
-  lava: { gap: 1.12, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
+  lava: { gap: 1, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
   forest: { gap: 1.15, amp: 0.5, rough: 0.7, shift: 0.6, open: 1 },
 }
 

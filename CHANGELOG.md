@@ -11,7 +11,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Cave Flyer, night forest:** harder – owls fly on a wave, from just under the sky down to
   the middle lane, and come more often; new **Venus flytraps** lie open on the ground and snap
   up when the firefly comes near (they twitch first, in view). The middle lane stays free.
-- **Cave Flyer, ember depths:** 12 % wider (it was 6 % narrower than the grotto). Where a lava
+- **Cave Flyer, ember depths:** as wide as the grotto (it was 6 % narrower). Where a lava
   blob jumps is clearly marked on the floor: a glowing pool ringed with stones, bubbling harder
   before a jump, and a column of heat up to the top of the jump; the other pools are gone.
 - **Cave Flyer, ice cave:** icicles fall in view – early ones start falling at most 5 units

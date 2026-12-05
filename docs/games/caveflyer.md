@@ -55,7 +55,7 @@ A second finger never counts as input: it pauses the flight.
 | Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
-| Ember depths (`lava`) | 12 % wider, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |
+| Ember depths (`lava`) | as wide as the grotto, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |
 | Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) and **Venus flytraps** (snapping up) from the ground, **branches** and **owls** (flying in from the right on a wave) at the top | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
@@ -102,7 +102,7 @@ A second finger never counts as input: it pauses the flight.
   its best flight of the day counts. Generator version 2 (`seeded.version`): the night forest's
   obstacles changed – bushes and mushrooms on a stalk from the ground, owls that fly in from the
   right – so links of version 1 offer a new grotto. Version 3: owls on a wave, flytraps, a
-  12 % wider ember depths and icicles that fall in view.
+  ember depths as wide as the grotto and icicles that fall in view.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 
