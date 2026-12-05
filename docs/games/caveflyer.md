@@ -55,8 +55,8 @@ A second finger never counts as input: it pauses the flight.
 | Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
-| Ember depths (`lava`) | 6 % narrower, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks and pools – lights itself in the dark flight |
-| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) from the ground, **branches** and **owls** (flying in from the right) at the top | gusts | moonlit, stars, tree layers, canopy |
+| Ember depths (`lava`) | 12 % wider, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |
+| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) and **Venus flytraps** (snapping up) from the ground, **branches** and **owls** (flying in from the right on a wave) at the top | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
   speed), then straight into a random biome; after it a seeded shuffle bag – every biome once
@@ -68,17 +68,29 @@ A second finger never counts as input: it pauses the flight.
   first 5 s of a new biome – no obstacles and no wind there. Leaving the cave, the ceiling
   rises out of the field (a cave mouth with ivy); coming back, it comes down no steeper than
   the grotto's own rough walls.
-- **Falling icicles** fall either **early** – they wobble about 2.7 s before the firefly
-  arrives, fall and stick in the floor at least 1.3 s before it gets there (fly over them) –
-  or **late**: they still hang while the firefly passes and fall behind it (fly under them).
-  Never while it passes. With reduced motion an early one shows a still crack mark instead of
+- **Falling icicles** fall in view – a portrait field shows only 6.4 units ahead of the
+  firefly and 2.1 behind it. **Early** ones start falling 1.5 s before the firefly arrives, but
+  never more than 5 units ahead, wobble for 0.6 s (at most 1.2 units) before and stick in the
+  floor after 35 % of that way (fly over them); **late** ones still hang while the firefly
+  passes, wobble as soon as it is past, fall 0.2 units later and land 0.9 units after that,
+  right behind it (fly under them). Never while it passes. With reduced motion an early one shows a still crack mark instead of
   the wobble, and a late one simply stays.
 - **Lava blobs** jump on a parabola from their pool, once every 1.5–2.1 s of flight; at the top
-  of their jump they leave the passage below the ceiling.
+  of their jump they leave the passage below the ceiling. Their spawn is marked on the floor
+  (drawn over the wall): a glowing pool ringed with stones, bubbling harder before a jump, and
+  a column of heat up to the top of the jump. Pools lie nowhere else.
+- **Owls** fly in from the right at 0.6 of the firefly's speed, on a wave (1.6–2.3 units
+  high, one wave every 2.6–3.8 units of their way): at the top they nearly touch the sky, so
+  nothing passes above them; at the bottom they reach down to the middle lane.
+- **Venus flytraps** lie open on the floor (a lure glows in the mouth), twitch from
+  `trigger + 1.1` units ahead (at most 6.2 – in view), snap up over 0.7 units and are fully up
+  2.8–4.4 units before the firefly arrives (about a second at the start, half a second at the
+  top speed); behind it they sink back. Head and stalk are deadly; snapped up they stay below
+  the lowest owl by the passage, like the trees.
 - **The open sky** of the forest is a soft limit: the firefly is stopped there, it does not
   crash. Branches and owls reach in from the canopy at least every other slot (never more than
-  two slots – 12 m – free), and bushes and mushrooms stay low enough that a middle lane is
-  always free.
+  two slots – 12 m – free), and bushes, mushrooms and snapped-up flytraps stay low enough that
+  a middle lane is always free.
 - **Worlds:** a run stores its `world` – `2` with biomes; flights saved before biomes existed
   have none and are continued as `1`, the grotto-only cave (a test pins it to the cave of
   before). Webs and spiders come up sooner in world 2 (150 m, 210 m), since the grotto is
@@ -89,7 +101,8 @@ A second finger never counts as input: it pauses the flight.
   *Fly again* flies the same grotto again. The daily grotto is *Endless* at the normal speed;
   its best flight of the day counts. Generator version 2 (`seeded.version`): the night forest's
   obstacles changed – bushes and mushrooms on a stalk from the ground, owls that fly in from the
-  right – so links of version 1 offer a new grotto.
+  right – so links of version 1 offer a new grotto. Version 3: owls on a wave, flytraps, a
+  12 % wider ember depths and icicles that fall in view.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 
@@ -117,7 +130,9 @@ regenerates the same grotto, and any stretch can be drawn directly:
     are at least 0.95 s of flight apart (grows with the scrolling speed).
 - **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
   9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
-  the firefly always still sinks and still rises.
+  the firefly always still sinks and still rises. Drawn as a tinted band across the corridor
+  (densest in the middle) with rows of chevrons pointing the way it blows – drifting that way,
+  still with reduced motion – plus each biome's streaks, droplets, snowflakes or shimmer.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
   (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles
   (spiders).
@@ -140,7 +155,7 @@ regenerates the same grotto, and any stretch can be drawn directly:
   leaving, and waits for a touch.
 - `logic/bot.ts` (tests only) looks about 1.3 s ahead and flies 2 km in the grotto-only cave
   and 5 km with biomes at every speed and several seeds without crashing – every biome and
-  every border, spiders, webs, icicles, lava blobs, owls and wind included – the fairness
+  every border, spiders, webs, icicles, lava blobs, owls, flytraps and wind included – the fairness
   check of the generator.
 
 ## Look (`render/`, Canvas 2D)
@@ -186,6 +201,13 @@ canvas drops its pixel density once from 2 to 1.25.
 **Portrait and landscape:** the field fills the free space up to an aspect of 2:1. A wide
 field shows the full height and more of the way ahead; a narrow one keeps at least 8.5 units
 across and centres the 10-unit cave band with rock above and below.
+
+**Phones are flown upright:** on a phone on its side (`PHONE_SIDEWAYS`: landscape, a touch
+screen and at most 540 px high) the field would be a thin strip under the browser's bars. The
+play view and the tutorial ask for portrait while they are open (`usePortraitOnly` in
+`core/orientation.ts`, best effort); where the browser refuses (iOS, most tabs), a note covers
+the screen until the phone is turned (`FlyerUpright.vue`) and the flight pauses. Tablets and
+computers fly in either orientation.
 
 Crash: a burst of sparks and a short shake, no flashing. Reduced motion: no shake, no wing
 beat, no pulse, blinking, bobbing, swaying or drifting, no trail.

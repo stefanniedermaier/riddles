@@ -2,10 +2,11 @@
  * The night forest: out of the cave under the open sky. Stars (barely moving), the moon (fixed),
  * three layers of tree silhouettes in moonlit blue-green (parallax 0.15, 0.35, 0.6) and other
  * fireflies far away; grass, ferns and small flowers on the ground, the dark canopy along the
- * top edge. Hazards: bushes and mushrooms from the ground, leafy branches reaching in from the
- * canopy at a flat angle, and owls flying through from the right – they blink now and then.
+ * top edge. Hazards: bushes and mushrooms from the ground, Venus flytraps that snap up from it,
+ * leafy branches reaching in from the canopy at a flat angle, and owls flying through from the
+ * right on a wave – they blink now and then.
  */
-import { capBottom, caveAt, HEIGHT, isOpen, owlAt, unit, type Obstacle } from '../logic/cave'
+import { capBottom, caveAt, HEIGHT, isOpen, owlAt, trapAt, trapStalk, unit, type Obstacle } from '../logic/cave'
 import type { Point } from '../logic/types'
 import { alpha, drawHazardBody, drawHazardCircle, drawHazardEdge, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
@@ -232,6 +233,7 @@ export function forestSurface(f: Frame, weight: (wx: number) => number): void {
 type Branch = Extract<Obstacle, { kind: 'branch' }>
 type Tree = Extract<Obstacle, { kind: 'tree' }>
 type Owl = Extract<Obstacle, { kind: 'owl' }>
+type Trap = Extract<Obstacle, { kind: 'trap' }>
 
 /** A leaf: a pointed oval at (x, y) turned by `angle`, `size` long (px). */
 function leaf(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, size: number): void {
@@ -483,7 +485,113 @@ function drawOwl(f: Frame, owl: Owl): void {
   ctx.fill()
 }
 
+/**
+ * A Venus flytrap: a stalk (its hitbox) with two leaves at its foot and a round head (its
+ * hitbox) whose two jaws stand open, red inside with a glowing lure, and pale bristles along
+ * their edges. In view it twitches (and the lure flares), then it snaps up with its jaws
+ * shutting; behind the firefly it sinks back and opens again.
+ */
+function drawTrap(f: Frame, trap: Trap): void {
+  const { ctx, u, toX, toY, view } = f
+  const state = trapAt(trap, view.x)
+  const x0 = toX(trap.x)
+  if (x0 < -2 * u || x0 > view.width + 2 * u) return
+  const twitch = state.state === 'twitch' && view.motion ? Math.sin(view.time * 42) * 0.05 * u * (0.4 + state.twitch) : 0
+  const x = x0 + twitch
+  const y = toY(state.y)
+  const r = trap.r * u
+  const floor = toY(trap.floor)
+  // Two leaves lying at its foot (soft, no rim: not deadly).
+  ctx.fillStyle = '#163a22'
+  ctx.strokeStyle = 'rgba(160, 230, 170, 0.35)'
+  ctx.lineWidth = Math.max(1, 0.02 * u)
+  leaf(ctx, x0 - 0.05 * u, floor + 0.05 * u, Math.PI + 0.35, 0.75 * u)
+  leaf(ctx, x0 + 0.05 * u, floor + 0.05 * u, -0.35, 0.75 * u)
+  // The stalk, swaying with the twitch at its top.
+  const stalk = new Path2D()
+  trapStalk(trap, view.x).forEach((p, i) => {
+    const px = toX(p.x) + (i >= 2 ? twitch : 0)
+    if (i) stalk.lineTo(px, toY(p.y))
+    else stalk.moveTo(px, toY(p.y))
+  })
+  stalk.closePath()
+  drawHazardBody(f, stalk)
+  ctx.fillStyle = '#123a1c'
+  ctx.fill(stalk)
+  drawHazardEdge(f, stalk)
+  // The head: its circle is the hitbox.
+  drawHazardCircle(f, x, y, r, '#2c6a2c')
+  // Long pale bristles round the top of the head, out of its circle (soft, no rim: the circle
+  // is what counts). Open, they stand off the two jaws; shut, they cross over the closed mouth.
+  const open0 = 1 - state.up
+  ctx.strokeStyle = 'rgba(215, 240, 190, 0.85)'
+  ctx.lineWidth = Math.max(1.5, 0.045 * u)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  for (let k = 0; k < 11; k++) {
+    const side = k < 5.5 ? -1 : 1
+    const t = side < 0 ? k / 5 : (k - 6) / 4.5
+    // From the side of the head up to the lips of the mouth.
+    const a = -Math.PI / 2 + side * (Math.PI * (0.62 - 0.5 * Math.min(1, Math.max(0, t))) + 0.5 * open0 * 0.35)
+    const lean = side * (0.25 + 0.35 * (1 - open0))
+    const bx = x + Math.cos(a) * r * 1.02
+    const by = y + Math.sin(a) * r * 1.02
+    const len = r * (0.55 + 0.15 * Math.sin(k * 2.1))
+    ctx.moveTo(bx, by)
+    ctx.lineTo(bx + Math.cos(a - lean) * len, by + Math.sin(a - lean) * len)
+  }
+  ctx.stroke()
+  // The jaws open upwards from a hinge low in the head; snapped shut they meet in a line.
+  const open = 1 - state.up
+  const hinge = y + r * 0.45
+  const spread = r * (0.12 + 0.68 * open)
+  const lip = y - r * 0.72
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.93, 0, TAU)
+  ctx.clip()
+  ctx.fillStyle = '#7a1620'
+  ctx.beginPath()
+  ctx.moveTo(x, hinge)
+  ctx.quadraticCurveTo(x - spread * 1.1, y, x - spread, lip)
+  ctx.lineTo(x + spread, lip)
+  ctx.quadraticCurveTo(x + spread * 1.1, y, x, hinge)
+  ctx.closePath()
+  ctx.fill()
+  // Rows of short, pale bristles along both jaws, pointing inwards.
+  ctx.strokeStyle = 'rgba(240, 245, 215, 0.9)'
+  ctx.lineWidth = Math.max(1, 0.025 * u)
+  ctx.beginPath()
+  for (let k = 0; k <= 4; k++) {
+    const t = 0.25 + k * 0.17
+    const ey = hinge + (lip - hinge) * t
+    const ex = spread * Math.sin(Math.PI * (0.25 + t * 0.75)) * 1.05
+    const bristle = r * (0.12 + 0.1 * open)
+    ctx.moveTo(x - ex, ey)
+    ctx.lineTo(x - ex + bristle, ey - bristle * 0.3)
+    ctx.moveTo(x + ex, ey)
+    ctx.lineTo(x + ex - bristle, ey - bristle * 0.3)
+  }
+  ctx.stroke()
+  ctx.restore()
+  // The lure in the open mouth: it flares while the trap twitches.
+  if (open > 0.15) {
+    const flare = state.state === 'twitch' ? 0.6 + 0.4 * state.twitch : view.motion ? 0.45 + 0.15 * Math.sin(view.time * 2.5 + trap.x) : 0.5
+    const ly = y - r * 0.1
+    glow(ctx, x, ly, r * 1.4 * open, `rgba(255, 220, 120, ${alpha(0.5 * flare * open)})`)
+    ctx.fillStyle = '#ffe9a0'
+    ctx.beginPath()
+    ctx.arc(x, ly, Math.max(1, r * 0.13 * open), 0, TAU)
+    ctx.fill()
+    f.lights.push({ x, y: ly, r: r * 1.8, color: `rgba(255, 220, 120, ${alpha(0.5 * flare * open)})`, core: r * 0.12 * open, coreColor: '#ffe9a0' })
+  }
+}
+
 export function forestObstacle(f: Frame, obstacle: Obstacle): void {
+  if (obstacle.kind === 'trap') {
+    drawTrap(f, obstacle)
+    return
+  }
   if (obstacle.kind === 'tree') {
     if (obstacle.shape === 'mushroom') drawMushroom(f, obstacle)
     else drawBush(f, obstacle)

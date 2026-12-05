@@ -32,6 +32,7 @@ import {
   isOpen,
   obstacleIn,
   owlAt,
+  trapAt,
   PASSAGE,
   RADIUS,
   SKY,
@@ -224,7 +225,7 @@ describe('corridor with biomes', () => {
     expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web']))
     expect(kinds.ice).toEqual(new Set(['icicle', 'rock']))
     expect(kinds.lava).toEqual(new Set(['blob', 'rock', 'root']))
-    expect(kinds.forest).toEqual(new Set(['tree', 'branch', 'owl']))
+    expect(kinds.forest).toEqual(new Set(['tree', 'trap', 'branch', 'owl']))
     expect(winds.falls).toEqual(new Set(['water', 'spray']))
     expect(winds.lava).toEqual(new Set(['heat']))
     expect(winds.ice).toEqual(new Set(['draught']))
@@ -263,19 +264,22 @@ describe('new hazards', () => {
     }
   })
 
-  it('trees, branches and owls keep the middle lane free and leave a passage', () => {
+  it('trees, flytraps, branches and owls keep the middle lane free and leave a passage', () => {
     for (const seed of SEEDS) {
       const canopy = [...obstaclesOf('branch', seed, 'normal'), ...obstaclesOf('owl', seed, 'normal')]
       expect(canopy.length).toBeGreaterThan(30)
-      const lowestCanopy = Math.max(
-        ...canopy.map((o) => (o.kind === 'owl' ? o.y + o.r : o.points[2].y)),
-      )
+      // The lowest point of an owl's wave, or a branch's tip.
+      const lowest = (o: (typeof canopy)[number]) => (o.kind === 'owl' ? o.mid + o.amp + o.r : o.points[2].y)
+      const lowestCanopy = Math.max(...canopy.map(lowest))
       for (const tree of obstaclesOf('tree', seed, 'normal')) {
         expect(tree.crown.y - tree.crown.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE)
         expect(hitsObstacle({ x: tree.crown.x, y: tree.crown.y }, RADIUS, tree)).toBe(true)
       }
+      for (const trap of obstaclesOf('trap', seed, 'normal')) {
+        expect(trap.peak - trap.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE - 1e-9)
+      }
       for (const o of canopy) {
-        const tipY = o.kind === 'owl' ? o.y + o.r : o.points[2].y
+        const tipY = lowest(o)
         const tipX = o.kind === 'owl' ? o.x : o.points[2].x
         expect(corridorAt(seed, tipX, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
         expect(o.kind !== 'owl' || hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
@@ -310,6 +314,49 @@ describe('forest look', () => {
     // Its flight path is no wall: the same height a little earlier or later is free.
     expect(hitsObstacle({ x: owl.x - 1, y: owl.y }, RADIUS, owl)).toBe(false)
     expect(hitsObstacle({ x: owl.x + 1, y: owl.y }, RADIUS, owl)).toBe(false)
+  })
+
+  it('an owl flies on a wave between the sky and the middle lane', () => {
+    const owls = SEEDS.flatMap((seed) => obstaclesOf('owl', seed, 'normal'))
+    expect(owls.length).toBeGreaterThan(20)
+    for (const owl of owls) {
+      let high = Infinity
+      let low = -Infinity
+      for (let fx = owl.x - 20; fx <= owl.x + 20; fx += 0.05) {
+        const { y } = owlAt(owl, fx)
+        high = Math.min(high, y)
+        low = Math.max(low, y)
+      }
+      // It really goes up and down – and nothing can pass above it at its highest.
+      expect(low - high).toBeGreaterThan(1.4)
+      expect(high - owl.r - SKY).toBeLessThan(2 * RADIUS)
+      expect(high - owl.r).toBeGreaterThanOrEqual(SKY)
+    }
+  })
+
+  it('a flytrap lies open on the floor, twitches, snaps up before the firefly gets there and sinks back behind it', () => {
+    const traps = SEEDS.flatMap((seed) => obstaclesOf('trap', seed, 'normal').map((trap) => ({ seed, trap })))
+    expect(traps.length).toBeGreaterThan(20)
+    for (const { seed, trap } of traps) {
+      const { bottom } = corridorAt(seed, trap.x, 'normal')
+      const arrive = trap.x - trap.r - RADIUS
+      // Open and low while out of view (a portrait field shows 6.4 units ahead), twitching in view.
+      expect(trapAt(trap, trap.x - 6.4).state).toBe('open')
+      expect(trapAt(trap, trap.x - 6.4).y).toBeGreaterThan(bottom - 0.5)
+      expect(trapAt(trap, trap.x - trap.trigger - 0.1).state).toBe('twitch')
+      // Fully up well before the firefly arrives and while it passes; it snaps quite high.
+      for (let fx = trap.x - trap.trigger + 0.71; fx <= trap.x + trap.r + RADIUS + 0.2; fx += 0.05) {
+        expect(trapAt(trap, fx).y).toBe(trap.peak)
+      }
+      expect(arrive - (trap.x - trap.trigger + 0.7)).toBeGreaterThan(1.5)
+      expect(bottom - trap.peak).toBeGreaterThanOrEqual(1.2)
+      // The head and its stalk are deadly at the peak, above the head is free.
+      expect(hitsObstacle({ x: trap.x, y: trap.peak }, RADIUS, trap)).toBe(true)
+      expect(hitsObstacle({ x: trap.x, y: (trap.peak + bottom) / 2 }, RADIUS, trap)).toBe(true)
+      expect(hitsObstacle({ x: trap.x, y: trap.peak - trap.r - RADIUS - 0.05 }, RADIUS, trap)).toBe(false)
+      // Behind the firefly it sinks back down.
+      expect(trapAt(trap, trap.x + 6).state).toBe('open')
+    }
   })
 
   it('branches reach in at a flat angle; below a mushroom cap only the stalk is deadly', () => {
@@ -351,21 +398,26 @@ describe('falling icicles', () => {
         }
         const { top, bottom } = corridorAt(seed, (a.x + b.x) / 2, speed)
         const lowest = Math.min(...icicleShape(icicle, arrive).map((p) => p.y))
+        const middle = (a.x + b.x) / 2
         const checks = icicle.early
           ? {
-              // Stuck in the floor at least 0.9 s before the firefly gets there, room above it,
-              // and it wobbled first.
-              stuckEarly: icicleAt(icicle, arrive - v * 0.9).state === 'stuck',
+              // It hangs still until it is in view (a portrait field shows 6.4 units ahead),
+              // wobbles, falls in view and sticks in the floor while it is still well ahead,
+              // with room above it.
+              stillOutOfView: icicleAt(icicle, middle - 6.25).state === 'hang',
+              warned: icicleAt(icicle, middle - Math.min(v * 1.5, 5) - 0.01).state === 'wobble',
+              stuckEarly: icicleAt(icicle, arrive - 1.4).state === 'stuck',
+              stuckInTime: icicleAt(icicle, arrive - v * 0.25).state === 'stuck',
               room: lowest - top >= PASSAGE,
-              warned: ['wobble', 'hang'].includes(icicleAt(icicle, arrive - v * 2.2).state),
             }
           : {
-              // Room below it, and it only starts falling a while after the firefly has passed.
+              // Room below it; it only moves once the firefly is past and lands right behind
+              // it, in view (a portrait field shows 2.1 units behind the firefly).
               room: bottom - icicle.points[2].y >= PASSAGE,
-              stillHanging: icicleAt(icicle, leave + v * 0.25 - 0.01).state !== 'fall',
-              landsBehind: icicleAt(icicle, leave + v * 0.25 + v * 0.9).state === 'stuck',
+              stillHanging: icicleAt(icicle, leave - 0.01).state === 'hang',
+              landsInView: icicleAt(icicle, middle + 1.95).state === 'stuck',
             }
-        expect(Object.values(checks).every(Boolean)).toBe(true)
+        expect(checks, `${speed} ${icicle.early} v=${v.toFixed(2)}`).toEqual(Object.fromEntries(Object.keys(checks).map((k) => [k, true])))
       }
     }
   })

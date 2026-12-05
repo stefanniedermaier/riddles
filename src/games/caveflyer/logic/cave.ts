@@ -14,7 +14,7 @@
  *   of glow drops. Which obstacles come up depends on the biome – the grotto has roots, rocks,
  *   spiders and webs (only the web itself is deadly, not its threads); the great cavern
  *   pillars; the ice cave falling icicles; the ember depths jumping lava blobs; the night
- *   forest trees, branches and owls.
+ *   forest trees, snapping flytraps, branches and owls flying on a wave.
  * - Every obstacle leaves a passage of at least `PASSAGE` units – a spider at every point of
  *   its swing, an icicle in every state, a lava blob at the top of its jump.
  * - Wind currents (up or down, water curtains, spray, heat) blow over stretches of their own
@@ -136,7 +136,7 @@ const SHAPES: Record<Biome, Shape> = {
   cavern: { gap: 1.4, amp: 0.55, rough: 1.2, shift: 0, open: 0 },
   falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
   ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
-  lava: { gap: 0.94, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
+  lava: { gap: 1.12, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
   forest: { gap: 1.15, amp: 0.5, rough: 0.7, shift: 0.6, open: 1 },
 }
 
@@ -274,17 +274,67 @@ export type Obstacle =
   /** Night forest: a branch reaching in from the canopy at a flat angle (base at its side). */
   | { kind: 'branch'; slot: number; points: Triangle }
   /**
-   * Night forest: an owl flying in from the right, through the whole view to the left. It meets
-   * the firefly at `x` (height `y`); where it is follows from the firefly's x (`owlAt`). A circle.
+   * Night forest: an owl flying in from the right, through the whole view to the left, on a
+   * wave: up and down by `amp` around `mid`, one wave every `wave` units of its way, from `phase`.
+   * It meets the firefly at `x`, at the height `y`; where it is follows from the firefly's x
+   * (`owlAt`). A circle.
    */
-  | { kind: 'owl'; slot: number; x: number; y: number; r: number }
+  | { kind: 'owl'; slot: number; x: number; y: number; r: number; mid: number; amp: number; wave: number; phase: number }
+  /**
+   * Night forest: a Venus flytrap on the ground at `x`. It lies open on the floor (head at
+   * `rest`), twitches when the firefly comes near and snaps up to `peak` (y of the head's
+   * centre) `trigger` units before the firefly gets there; behind the firefly it sinks back.
+   * A round head (radius `r`) on a stalk (`STALK` wide); `trapY` gives the head's height.
+   */
+  | { kind: 'trap'; slot: number; x: number; floor: number; rest: number; peak: number; r: number; trigger: number }
 
 /** An owl flies left at this share of the firefly's speed. */
 const OWL_SPEED = 0.6
 
-/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after. */
+/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after – on its wave. */
 export function owlAt(owl: Extract<Obstacle, { kind: 'owl' }>, flyerX: number): Point {
-  return { x: owl.x + (owl.x - flyerX) * OWL_SPEED, y: owl.y }
+  const along = (owl.x - flyerX) * OWL_SPEED
+  return { x: owl.x + along, y: owl.mid + owl.amp * Math.sin(owl.phase + (2 * Math.PI * along) / owl.wave) }
+}
+
+/** A flytrap's stalk width; it twitches over `TWITCH`, snaps up over `SNAP` and sinks back over `SINK` units. */
+const STALK = 0.22
+const TWITCH = 1.1
+const SNAP = 0.7
+const SINK = 3
+
+export type TrapState = 'open' | 'twitch' | 'snap' | 'up' | 'sink'
+
+/** A flytrap when the firefly is at `flyerX`: its state, the head's height and how far it is up (0 … 1). */
+export function trapAt(trap: Extract<Obstacle, { kind: 'trap' }>, flyerX: number): { state: TrapState; y: number; up: number; twitch: number } {
+  const ahead = trap.x - flyerX
+  const at = (up: number) => trap.rest + (trap.peak - trap.rest) * up
+  if (ahead > trap.trigger + TWITCH) return { state: 'open', y: trap.rest, up: 0, twitch: 0 }
+  if (ahead > trap.trigger) return { state: 'twitch', y: trap.rest, up: 0, twitch: (trap.trigger + TWITCH - ahead) / TWITCH }
+  if (ahead > trap.trigger - SNAP) {
+    // Fast at first, slowing at the top (ease out).
+    const s = (trap.trigger - ahead) / SNAP
+    const up = 1 - (1 - s) ** 3
+    return { state: 'snap', y: at(up), up, twitch: 0 }
+  }
+  // It stays up until the firefly is past it (with its radius), then sinks back slowly.
+  const past = -ahead - trap.r - STALK - RADIUS
+  if (past <= 0) return { state: 'up', y: trap.peak, up: 1, twitch: 0 }
+  if (past >= SINK) return { state: 'open', y: trap.rest, up: 0, twitch: 0 }
+  const up = 1 - smooth(past / SINK)
+  return { state: 'sink', y: at(up), up, twitch: 0 }
+}
+
+/** The flytrap's stalk (a rectangle from below the floor up to the head) when the firefly is at `flyerX`. */
+export function trapStalk(trap: Extract<Obstacle, { kind: 'trap' }>, flyerX: number): Point[] {
+  const { y } = trapAt(trap, flyerX)
+  const h = STALK / 2
+  return [
+    { x: trap.x - h, y: trap.floor + 1 },
+    { x: trap.x + h, y: trap.floor + 1 },
+    { x: trap.x + h, y },
+    { x: trap.x - h, y },
+  ]
 }
 
 /** The lower edge of a mushroom's cap (y); a bush's crown is deadly all round. */
@@ -418,13 +468,25 @@ function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, wid
 
 // --- Ice cave: falling icicles -----------------------------------------------
 
-/** An early icicle starts falling this long (s) before the firefly arrives; the fall takes `FALL_TIME`. */
-const EARLY_FALL = 2.1
-/** The warning wobble before a fall (s). */
+/**
+ * Icicles fall where they can be seen: the view shows only about 6.4 units ahead of the
+ * firefly in a portrait field (and about 2.1 behind it). An early icicle starts falling
+ * `EARLY_FALL` seconds before the firefly arrives, but never further ahead than `FALL_AHEAD`;
+ * it wobbles for `WOBBLE_TIME` before (at most `WOBBLE_AHEAD` units) and lands after
+ * `EARLY_SHARE` of the way – so it sticks in the floor while it is still well ahead.
+ */
+const EARLY_FALL = 1.5
+const FALL_AHEAD = 5
+const EARLY_SHARE = 0.35
+/** The warning wobble before an early fall (s), and how far it may reach out (units). */
 const WOBBLE_TIME = 0.6
-const FALL_TIME = 0.8
-/** A late icicle falls this long (s) after the firefly has passed it. */
-const LATE_FALL = 0.25
+const WOBBLE_AHEAD = 1.2
+/**
+ * A late icicle wobbles as soon as the firefly is past it, falls `LATE_GAP` units later and
+ * lands after `LATE_FALL` units more – right behind the firefly, still in view.
+ */
+const LATE_GAP = 0.2
+const LATE_FALL = 0.9
 /** How deep a landed icicle sticks in the floor. */
 const BURY = 0.35
 
@@ -455,11 +517,23 @@ export function icicleAt(icicle: Extract<Obstacle, { kind: 'icicle' }>, flyerX: 
   const v = icicle.speed
   // The full fall: the tip from where it hangs into the floor.
   const full = icicle.floor + BURY - c.y
-  const fallFrom = icicle.early ? x - v * EARLY_FALL : Math.max(a.x, b.x) + 0.3 + v * LATE_FALL
-  const wobbleFrom = icicle.early ? fallFrom - v * WOBBLE_TIME : fallFrom - v * LATE_FALL
+  let wobbleFrom: number
+  let fallFrom: number
+  let fallLength: number
+  if (icicle.early) {
+    const ahead = Math.min(v * EARLY_FALL, FALL_AHEAD)
+    fallFrom = x - ahead
+    wobbleFrom = fallFrom - Math.min(v * WOBBLE_TIME, WOBBLE_AHEAD)
+    fallLength = ahead * EARLY_SHARE
+  } else {
+    // Once the firefly (with its radius) is past the icicle's widest part.
+    wobbleFrom = Math.max(a.x, b.x) + RADIUS + 0.05
+    fallFrom = wobbleFrom + LATE_GAP
+    fallLength = LATE_FALL
+  }
   if (flyerX < wobbleFrom) return { state: 'hang', drop: 0, wobble: 0 }
   if (flyerX < fallFrom) return { state: 'wobble', drop: 0, wobble: (flyerX - wobbleFrom) / (fallFrom - wobbleFrom) }
-  const t = (flyerX - fallFrom) / (v * FALL_TIME)
+  const t = (flyerX - fallFrom) / fallLength
   if (t >= 1) return { state: 'stuck', drop: full, wobble: 0 }
   return { state: 'fall', drop: full * t * t, wobble: 0 }
 }
@@ -486,6 +560,13 @@ function lavaObstacle(seed: number, slot: number, speed: Speed, x: number, width
   return { kind: 'blob', slot, x, floor, peak, r: radius, period: scrollSpeed(x, speed) * (1.5 + r(5) * 0.6), phase: r(6) }
 }
 
+/** How close a sunk lava blob is to its next jump (0 right after landing … 1 at the jump; 0 in the air). */
+export function blobCharge(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number): number {
+  const cycle = flyerX / blob.period + blob.phase
+  const c = cycle - Math.floor(cycle)
+  return c < AIR ? 0 : (c - AIR) / (1 - AIR)
+}
+
 /** Where a lava blob is when the firefly is at `flyerX` (y of its centre; below the floor in its pool). */
 export function blobY(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number): number {
   const cycle = flyerX / blob.period + blob.phase
@@ -496,18 +577,26 @@ export function blobY(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number)
   return sunk - (sunk - blob.peak) * 4 * s * (1 - s)
 }
 
-// --- Night forest: trees, branches, owls -------------------------------------
+// --- Night forest: trees, flytraps, branches, owls -----------------------------
 
-/** Branches and owls reach down to here at most; tree crowns stay below `TREE_LINE`. */
+/** Branches reach down to here at most. */
 const CANOPY_REACH = SKY + 2.6
 const OWL_RADIUS = 0.42
-const TREE_LINE = CANOPY_REACH + OWL_RADIUS + PASSAGE + 0.4
+/**
+ * Owls fly their wave between `OWL_HIGH` (so close to the sky that nothing passes above them)
+ * and `OWL_LOW` (their centres). Tree crowns and snapped-up flytraps stay below `TREE_LINE`:
+ * the middle lane below the lowest owl is always free.
+ */
+const OWL_HIGH = SKY + OWL_RADIUS + 0.1
+const OWL_LOW = CANOPY_REACH + 0.4
+const TREE_LINE = OWL_LOW + OWL_RADIUS + PASSAGE
+const TRAP_RADIUS = 0.38
 
 /**
  * The forest: every pair of slots has a branch or an owl at the top in one of them (so the
- * sky's edge is never safe for long); the other slot may hold another one or a tree. Trees
- * stay below the canopy's reach with room to spare, so the middle lane is always free – no
- * slalom rule is needed.
+ * sky's edge is never safe for long); the other slot may hold another one, a tree or a
+ * flytrap. Trees and snapped-up flytraps stay below the lowest owl with room to spare, so the
+ * middle lane is always free – no slalom rule is needed.
  */
 function forestObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const r = (n: number): number => unit(seed, CH_FOREST + n, slot)
@@ -518,9 +607,14 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
   const roll = r(0)
   const top = slot === forced || roll < 0.3
   if (top) {
-    if (r(3) < 0.3) {
-      // An owl flying through, at about the height of a branch's tip.
-      return { kind: 'owl', slot, x, y: CANOPY_REACH - r(4) * 0.5, r: OWL_RADIUS }
+    if (r(3) < 0.45) {
+      // An owl flying through on a wave between the sky and the middle lane.
+      // At its highest it nearly touches the sky (nothing passes above it), at its lowest it
+      // dips down to the middle lane – or not quite.
+      const amp = 0.8 + r(4) * ((OWL_LOW - OWL_HIGH - 0.15) / 2 - 0.8)
+      const mid = OWL_HIGH + amp + r(9) * 0.15
+      const phase = r(10) * Math.PI * 2
+      return { kind: 'owl', slot, x, y: mid + amp * Math.sin(phase), r: OWL_RADIUS, mid, amp, wave: 2.6 + r(11) * 1.2, phase }
     }
     // A branch from the canopy at a flat angle: its base far to one side, high in the leaves.
     const side = r(2) < 0.5 ? -1 : 1
@@ -530,7 +624,8 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
     const w = 0.6 + r(5) * 0.3
     return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] }
   }
-  if (roll > 0.3 + lerp(0.3, 0.45, difficulty(start))) return null
+  if (roll > 0.3 + lerp(0.35, 0.5, difficulty(start))) return null
+  if (r(12) < 0.4) return flytrap(seed, slot, speed, world, x, r)
   const width = 0.45 + r(5) * 0.25
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
   const crownR = 0.5 + r(6) * 0.3
@@ -552,6 +647,20 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
     crown: { x, y: crownY, r: crownR },
     shape,
   }
+}
+
+/**
+ * A Venus flytrap: open on the floor, it snaps up when the firefly comes near – fully up
+ * `trigger - SNAP` units ahead of it, about a second at the start, half a second at the top
+ * speed, and always inside the view (it twitches first, at most 6.2 units ahead).
+ */
+function flytrap(seed: number, slot: number, speed: Speed, world: World, x: number, r: (n: number) => number): Obstacle | null {
+  const floor = corridorAt(seed, x, speed, world).bottom
+  const radius = TRAP_RADIUS
+  const peak = Math.max(TREE_LINE + radius, floor - 1.4 - r(13) * 2.4)
+  if (floor - peak < 1.2) return null
+  const trigger = Math.min(4.4, Math.max(2.8, scrollSpeed(x, speed))) + SNAP
+  return { kind: 'trap', slot, x, floor, rest: floor - 0.2, peak, r: radius, trigger }
 }
 
 /** Convex hull (monotone chain): the web's outline stays convex, so its hitbox is exact. */
@@ -606,6 +715,7 @@ function sideOf(obstacle: Obstacle, seed: number, speed: Speed, world: World): n
     case 'rock':
     case 'blob':
     case 'tree':
+    case 'trap':
       return 1
     case 'pillar':
       return 0
@@ -635,7 +745,7 @@ export function obstacleIn(seed: number, slot: number, speed: Speed, world: Worl
 const obstacles = new Map<string, Obstacle | null>()
 const CACHE_SIZE = 1024
 
-const FOREST_KINDS = new Set<Obstacle['kind']>(['tree', 'branch', 'owl'])
+const FOREST_KINDS = new Set<Obstacle['kind']>(['tree', 'trap', 'branch', 'owl'])
 
 function withNeighbourRule(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const obstacle = rawObstacle(seed, slot, speed, world)
@@ -656,6 +766,7 @@ function outlineOf(o: Obstacle): Point[] {
   switch (o.kind) {
     case 'spider':
     case 'blob':
+    case 'trap':
       return [{ x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }]
     case 'pillar':
       return [...o.upper, ...o.lower]
@@ -766,6 +877,8 @@ export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
       const at = owlAt(obstacle, p.x)
       return hitsCircle(p, r, at.x, at.y, obstacle.r)
     }
+    case 'trap':
+      return hitsCircle(p, r, obstacle.x, trapAt(obstacle, p.x).y, obstacle.r) || hitsPolygon(p, r, trapStalk(obstacle, p.x))
     default:
       return hitsPolygon(p, r, obstacle.points)
   }

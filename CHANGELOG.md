@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Cave Flyer, night forest:** harder – owls fly on a wave, from just under the sky down to
+  the middle lane, and come more often; new **Venus flytraps** lie open on the ground and snap
+  up when the firefly comes near (they twitch first, in view). The middle lane stays free.
+- **Cave Flyer, ember depths:** 12 % wider (it was 6 % narrower than the grotto). Where a lava
+  blob jumps is clearly marked on the floor: a glowing pool ringed with stones, bubbling harder
+  before a jump, and a column of heat up to the top of the jump; the other pools are gone.
+- **Cave Flyer, ice cave:** icicles fall in view – early ones start falling at most 5 units
+  ahead (a portrait field shows 6.4), late ones fall right behind the firefly.
+- **Cave Flyer, wind:** every current is a tinted band with rows of arrows pointing the way it
+  blows, in every biome (the still arrows of reduced motion pointed the wrong way).
+- **Cave Flyer on phones:** flown upright only – the game and the tutorial ask for portrait,
+  and where the browser does not allow it, a note asks to turn the phone and the flight
+  pauses. Shared grotto links of the old version offer a new grotto (generator version 3).
+
 ### Fixed
 
 - **Cave Flyer:** the moon over the night forest no longer jumps back every so often on long
