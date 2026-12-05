@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cave Flyer:** the moon over the night forest no longer jumps back every so often on long
+  flights (Endless). It drifted with the distance flown and wrapped around; now it stays put.
+
 ## [0.21.0] – 2026-12-02
 
 Every game now teaches itself: an interactive tutorial on a real board. Also a real puzzle in

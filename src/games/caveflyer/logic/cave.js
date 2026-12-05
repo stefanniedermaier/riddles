@@ -1,0 +1,753 @@
+/**
+ * The grotto of Cave Flyer – pure, seeded and with random access.
+ *
+ * Everything is a function of the seed and a position, never of earlier parts of the cave, so
+ * the cave is never stored: a saved run regenerates exactly the same grotto, and the renderer
+ * can draw any stretch of it.
+ *
+ * - Ceiling and floor follow a centre line (two octaves of value noise) and a gap height that
+ *   narrows with the distance; each wall has a little roughness of its own.
+ * - A flight passes through biomes (`biomes.ts`): each shapes the corridor a little (wider,
+ *   calmer, lower …), the night forest has no ceiling at all (an open sky that stops the
+ *   firefly softly). Borders blend over a few seconds without obstacles or wind.
+ * - The cave is cut into slots of `SLOT` units. A slot holds one thing: an obstacle or an arc
+ *   of glow drops. Which obstacles come up depends on the biome – the grotto has roots, rocks,
+ *   spiders and webs (only the web itself is deadly, not its threads); the great cavern
+ *   pillars; the ice cave falling icicles; the ember depths jumping lava blobs; the night
+ *   forest trees, branches and owls.
+ * - Every obstacle leaves a passage of at least `PASSAGE` units – a spider at every point of
+ *   its swing, an icicle in every state, a lava blob at the top of its jump.
+ * - Wind currents (up or down, water curtains, spray, heat) blow over stretches of their own
+ *   lattice, independent of the slots.
+ *
+ * World units: the field is `HEIGHT` units high; one unit along x is one metre.
+ */
+import { biomeBlend, scrollSpeed, weightOf, WORLD } from './biomes';
+export { scrollSpeed };
+/** Height of the field. */
+export const HEIGHT = 10;
+/** Radius of the firefly's hitbox (it is drawn larger). */
+export const RADIUS = 0.3;
+/** Narrowest gap an obstacle may leave, measured without the wall roughness. */
+export const PASSAGE = 1.75;
+/** Length of a slot (one obstacle or one arc of drops). */
+export const SLOT = 6;
+/**
+ * The open sky of the forest: the firefly is stopped this far below the top of the field
+ * (a soft limit, no crash). Where the ceiling lies above it, there is no ceiling.
+ */
+export const SKY = 0.3;
+/** Where an open ceiling goes: well above the field (also in tall portrait views). */
+const OPEN_TOP = -5;
+/** The straight, wide entry tunnel, then the cave blends in over `ENTRY` units. */
+const ENTRY = 40;
+/** The gap narrows from `GAP_START` to `GAP_END` over `NARROW_OVER` metres (after the entry). */
+const GAP_START = 6.4;
+const GAP_END = 3.6;
+const GAP_ENTRY = 8;
+const NARROW_OVER = 2000;
+/** The calm speed has a wider grotto. */
+const CALM_GAP = 0.8;
+/** Walls stay at least this far inside the field. */
+const MARGIN = 0.45;
+/** Wall roughness: how far a wall reaches into the gap, at most. */
+const ROUGH = 0.3;
+/** A widened gap (the cavern) never gets wider than this. */
+const WIDEST = 8.4;
+/** Time to swing from one side of the corridor to the other (s). */
+const SLALOM_TIME = 0.95;
+/** Obstacles from this distance on, webs from `WEBS_FROM`, spiders from `SPIDERS_FROM`. */
+export const OBSTACLES_FROM = 120;
+const WEBS_FROM = 220;
+const SPIDERS_FROM = 350;
+/**
+ * With biomes the grotto only stays alone for its first stretches (about 370 m at the normal
+ * speed) – webs and spiders come up sooner there, or they would hardly be met.
+ */
+const WEBS_FROM_2 = 150;
+const SPIDERS_FROM_2 = 210;
+/** Radius of a spider's hitbox, and the extra room it leaves below at its lowest. */
+const SPIDER_RADIUS = 0.36;
+const SPIDER_SLACK = 0.5;
+// ---------------------------------------------------------------------------
+// Hashing and noise
+/** A well-mixed 32-bit hash of three integers (murmur3 finaliser). */
+function hash(a, b, c) {
+    let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35) ^ Math.imul(c + 0x165667b1, 0x27d4eb2f);
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+}
+/** A float in [0, 1) for a seed, a channel and an index. */
+export const unit = (seed, channel, index) => hash(seed, channel, index) / 4294967296;
+/** Smooth value noise in [-1, 1]: cosine interpolation between hashed lattice values. */
+function noise(seed, channel, t) {
+    const i = Math.floor(t);
+    const f = t - i;
+    const a = unit(seed, channel, i) * 2 - 1;
+    const b = unit(seed, channel, i + 1) * 2 - 1;
+    const w = (1 - Math.cos(Math.PI * f)) / 2;
+    return a + (b - a) * w;
+}
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const smooth = (v) => v * v * (3 - 2 * v);
+const lerp = (a, b, t) => a + (b - a) * t;
+// Noise channels.
+const CH_CENTRE = 1;
+const CH_CENTRE_FINE = 2;
+const CH_TOP = 3;
+const CH_BOTTOM = 4;
+const CH_SLOT = 10;
+const CH_WIND = 60;
+const CH_FOREST = 70;
+const SHAPES = {
+    grotto: { gap: 1, amp: 1, rough: 1, shift: 0, open: 0 },
+    cavern: { gap: 1.4, amp: 0.55, rough: 1.2, shift: 0, open: 0 },
+    falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
+    ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
+    lava: { gap: 0.94, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
+    forest: { gap: 1.15, amp: 0.5, rough: 0.7, shift: 0.6, open: 1 },
+};
+/** The corridor shape at `x`, blended at a border. */
+function shapeAt(seed, x, speed, world) {
+    if (world === 1)
+        return SHAPES.grotto;
+    const { a, b, t } = biomeBlend(seed, x, speed, world);
+    const sa = SHAPES[a];
+    if (a === b)
+        return sa;
+    const sb = SHAPES[b];
+    return {
+        gap: lerp(sa.gap, sb.gap, t),
+        amp: lerp(sa.amp, sb.amp, t),
+        rough: lerp(sa.rough, sb.rough, t),
+        shift: lerp(sa.shift, sb.shift, t),
+        open: lerp(sa.open, sb.open, t),
+    };
+}
+// ---------------------------------------------------------------------------
+// Walls
+/** How far into the cave the difficulty is (0 at the entry, 1 at `NARROW_OVER` metres). */
+const difficulty = (x) => clamp01((x - ENTRY) / NARROW_OVER);
+/** How much of the real cave has blended in after the entry tunnel (0 … 1). */
+const blend = (x) => smooth(clamp01(x / ENTRY));
+/** Gap height of the plain grotto at `x` (without the roughness). */
+function baseGap(x, speed) {
+    const gap = lerp(GAP_START, GAP_END, difficulty(x)) + (speed === 'calm' ? CALM_GAP : 0);
+    return lerp(GAP_ENTRY, gap, blend(x));
+}
+/** Gap height at `x` (without the roughness), widened or narrowed by the biome. */
+function shapedGap(x, speed, shape) {
+    const gap = baseGap(x, speed);
+    if (shape.gap === 1)
+        return gap;
+    return shape.gap > 1 ? Math.min(gap * shape.gap, Math.max(gap, WIDEST)) : gap * shape.gap;
+}
+/** Gap height at `x` (without the roughness). */
+export function gapAt(x, speed, seed = 0, world = 1) {
+    return shapedGap(x, speed, shapeAt(seed, x, speed, world));
+}
+/** Centre line of the gap at `x`. */
+function centreOf(seed, x, speed, shape) {
+    const gap = shapedGap(x, speed, shape);
+    const room = HEIGHT / 2 - gap / 2 - MARGIN;
+    const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10);
+    const swing = shape.shift + room * n * shape.amp;
+    return HEIGHT / 2 + Math.max(-room, Math.min(room, swing)) * blend(x);
+}
+/** Ceiling and floor at `x`, roughness included. */
+export function caveAt(seed, x, speed, world = WORLD) {
+    const shape = shapeAt(seed, x, speed, world);
+    const centre = centreOf(seed, x, speed, shape);
+    const half = shapedGap(x, speed, shape) / 2;
+    const roughTop = ((noise(seed, CH_TOP, x / 1.7) + 1) / 2) * ROUGH * shape.rough;
+    const roughBottom = ((noise(seed, CH_BOTTOM, x / 1.9) + 1) / 2) * ROUGH * shape.rough;
+    const top = centre - half + roughTop;
+    // A cave mouth: the ceiling eases up out of the field (squared, so the part the firefly can
+    // still touch comes down gently when it flies back in).
+    return { top: top + (OPEN_TOP - top) * shape.open * shape.open, bottom: centre + half - roughBottom };
+}
+/** Is the ceiling open (the forest sky) where it lies at `top`? */
+export const isOpen = (top) => top < SKY;
+/** The room the firefly has at `x`: the ceiling, or the sky's limit where it is open. */
+export function corridorAt(seed, x, speed, world = WORLD) {
+    const { top, bottom } = caveAt(seed, x, speed, world);
+    return { top: Math.max(top, SKY), bottom };
+}
+/** The narrowest the corridor gets between `from` and `to` (sampled), roughness included. */
+function minGap(seed, from, to, speed, world) {
+    let top = -Infinity;
+    let bottom = Infinity;
+    for (let x = from; x <= to; x += 0.25) {
+        const b = corridorAt(seed, x, speed, world);
+        top = Math.max(top, b.top);
+        bottom = Math.min(bottom, b.bottom);
+    }
+    return { top, bottom };
+}
+/** An owl flies left at this share of the firefly's speed. */
+const OWL_SPEED = 0.6;
+/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after. */
+export function owlAt(owl, flyerX) {
+    return { x: owl.x + (owl.x - flyerX) * OWL_SPEED, y: owl.y };
+}
+/** The lower edge of a mushroom's cap (y); a bush's crown is deadly all round. */
+export function capBottom(tree) {
+    return tree.shape === 'mushroom' ? tree.crown.y + tree.crown.r * 0.35 : Infinity;
+}
+/** Where a spider hangs when the firefly is at `flyerX`. */
+export function spiderY(spider, flyerX) {
+    const t = 0.5 - 0.5 * Math.cos(spider.phase + (2 * Math.PI * flyerX) / spider.period);
+    return spider.high + (spider.low - spider.high) * t;
+}
+/** Chance that a slot holds an obstacle (grows with the distance). */
+const obstacleChance = (x) => (x < OBSTACLES_FROM ? 0 : lerp(0.4, 0.85, difficulty(x)));
+/** The biome of a slot, or `null` when a blend zone touches it (no obstacles there). */
+function slotBiome(seed, slot, speed, world) {
+    if (world === 1)
+        return 'grotto';
+    const start = slot * SLOT;
+    const a = biomeBlend(seed, start - RADIUS, speed, world);
+    const b = biomeBlend(seed, start + SLOT + RADIUS, speed, world);
+    if (a.a !== a.b || b.a !== b.b || a.b !== b.b)
+        return null;
+    return a.b;
+}
+/** The obstacle a slot would have on its own (before the neighbour rule). */
+function rawObstacle(seed, slot, speed, world) {
+    const biome = slotBiome(seed, slot, speed, world);
+    if (biome === null)
+        return null;
+    if (biome === 'forest')
+        return forestObstacle(seed, slot, speed, world);
+    const start = slot * SLOT;
+    if (unit(seed, CH_SLOT, slot) >= obstacleChance(start))
+        return null;
+    const r = (n) => unit(seed, CH_SLOT + n, slot);
+    const x = start + 1.6 + r(1) * 2.8;
+    const width = 1.1 + r(2) * 0.8;
+    // The corridor over the width of the obstacle (plus the firefly).
+    const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world);
+    const free = span.bottom - span.top;
+    switch (biome) {
+        case 'cavern':
+            return cavernObstacle(seed, slot, speed, x, width, span, r);
+        case 'ice':
+            return iceObstacle(seed, slot, speed, x, width, span, r, world);
+        case 'lava':
+            return lavaObstacle(seed, slot, speed, x, width, span, r, world);
+        case 'falls':
+            // Roots, rocks and wet webs – no spiders behind the water.
+            if (start >= WEBS_FROM && r(3) < 0.25)
+                return webIn(seed, slot, speed, x, span, r, world);
+            return spike(slot, x, width, span, r);
+        default:
+            break;
+    }
+    const spiders = start >= (world === 1 ? SPIDERS_FROM : SPIDERS_FROM_2);
+    const webs = start >= (world === 1 ? WEBS_FROM : WEBS_FROM_2);
+    const kindRoll = r(3);
+    if (spiders && kindRoll < 0.2) {
+        // Swings from just under the ceiling down to where it still leaves a generous passage below
+        // (it moves, so the way past it must be easy to see and to keep).
+        const radius = SPIDER_RADIUS;
+        const high = span.top + 0.45 + radius;
+        const low = span.bottom - PASSAGE - SPIDER_SLACK - radius;
+        if (low - high < 0.8)
+            return null;
+        return { kind: 'spider', slot, x, anchor: span.top - 0.2, high, low, r: radius, phase: r(4) * Math.PI * 2, period: 5 + r(5) * 3 };
+    }
+    if (webs && kindRoll < (spiders ? 0.36 : 0.18)) {
+        return webIn(seed, slot, speed, x, span, r, world, free);
+    }
+    return spike(slot, x, width, span, r);
+}
+/** A root from the ceiling or a rock from the floor, leaving `PASSAGE`. */
+function spike(slot, x, width, span, r, side) {
+    const free = span.bottom - span.top;
+    const depth = (free - PASSAGE) * (0.45 + r(4) * 0.5);
+    if (depth < 0.7)
+        return null;
+    const tip = x + (r(5) - 0.5) * width * 0.5;
+    if (side === 'root' || (side === undefined && r(7) < 0.5)) {
+        // From the ceiling: the base hides in the wall.
+        const base = span.top - 1;
+        return { kind: 'root', slot, points: [{ x: x - width / 2, y: base }, { x: x + width / 2, y: base }, { x: tip, y: span.top + depth }] };
+    }
+    const base = span.bottom + 1;
+    return { kind: 'rock', slot, points: [{ x: x - width / 2, y: base }, { x: x + width / 2, y: base }, { x: tip, y: span.bottom - depth }] };
+}
+/** A spider web around a hub near one wall, leaving `PASSAGE` on the other side. */
+function webIn(seed, slot, speed, x, span, r, world, free = span.bottom - span.top) {
+    const radius = 0.55 + r(4) * 0.35;
+    // The web's outline reaches up to 1.15 × its radius; it leaves `PASSAGE` on one side.
+    const reach = radius * 1.15;
+    const room = free - 2 * reach - PASSAGE;
+    if (room < 0)
+        return null;
+    const fromTop = r(6) < 0.5;
+    const near = r(5) * room;
+    const hub = { x, y: fromTop ? span.top + near + reach : span.bottom - near - reach };
+    const n = 6 + Math.floor(r(8) * 3);
+    const points = [];
+    for (let i = 0; i < n; i++) {
+        const a = ((i + (unit(seed, CH_SLOT + 30 + i, slot) - 0.5) * 0.5) / n) * Math.PI * 2;
+        const rr = radius * (0.8 + unit(seed, CH_SLOT + 40 + i, slot) * 0.35);
+        points.push({ x: hub.x + Math.cos(a) * rr, y: hub.y + Math.sin(a) * rr });
+    }
+    const outline = convexHull(points);
+    return { kind: 'web', slot, hub, points: outline, threads: webThreads(seed, speed, hub, outline, fromTop, 1 + Math.floor(r(7) * 3), r(9), world) };
+}
+/** Great cavern: mostly pillars (a gap to fly through), some single stalactites and stalagmites. */
+function cavernObstacle(seed, slot, speed, x, width, span, r) {
+    const free = span.bottom - span.top;
+    const roll = r(3);
+    const gap = PASSAGE + 0.4 + r(6) * 0.6;
+    if (roll < 0.6 && free >= gap + 1.6) {
+        // The gap sits around the middle of the corridor, so two pillars in a row stay a fair slalom.
+        const middle = (span.top + span.bottom) / 2;
+        const centre = middle + (r(8) - 0.5) * (free - gap - 1.6) * 0.8;
+        const upperTip = x + (r(5) - 0.5) * width * 0.3;
+        const lowerTip = x + (r(9) - 0.5) * width * 0.3;
+        const w = width * 0.9;
+        return {
+            kind: 'pillar',
+            slot,
+            upper: [{ x: x - w / 2, y: span.top - 1 }, { x: x + w / 2, y: span.top - 1 }, { x: upperTip, y: centre - gap / 2 }],
+            lower: [{ x: x - w / 2, y: span.bottom + 1 }, { x: x + w / 2, y: span.bottom + 1 }, { x: lowerTip, y: centre + gap / 2 }],
+        };
+    }
+    void seed;
+    void speed;
+    return spike(slot, x, width * 0.8, span, r, roll < 0.82 ? 'root' : 'rock');
+}
+// --- Ice cave: falling icicles -----------------------------------------------
+/** An early icicle starts falling this long (s) before the firefly arrives; the fall takes `FALL_TIME`. */
+const EARLY_FALL = 2.1;
+/** The warning wobble before a fall (s). */
+const WOBBLE_TIME = 0.6;
+const FALL_TIME = 0.8;
+/** A late icicle falls this long (s) after the firefly has passed it. */
+const LATE_FALL = 0.25;
+/** How deep a landed icicle sticks in the floor. */
+const BURY = 0.35;
+function iceObstacle(seed, slot, speed, x, width, span, r, world) {
+    if (r(3) >= 0.65)
+        return spike(slot, x, width, span, r, 'rock');
+    const free = span.bottom - span.top;
+    const len = (free - PASSAGE - BURY - 0.1) * (0.5 + r(4) * 0.35);
+    if (len < 0.8)
+        return null;
+    const w = 0.55 + r(2) * 0.35;
+    const tip = x + (r(5) - 0.5) * 0.15;
+    const base = span.top - 0.6;
+    return {
+        kind: 'icicle',
+        slot,
+        points: [{ x: x - w / 2, y: base }, { x: x + w / 2, y: base }, { x: tip, y: span.top + len }],
+        early: r(7) < 0.5,
+        floor: corridorAt(seed, x, speed, world).bottom,
+        speed: scrollSpeed(x, speed),
+    };
+}
+/** Where an icicle is when the firefly is at `flyerX`: its state, how far it has fallen and the wobble (0 … 1). */
+export function icicleAt(icicle, flyerX) {
+    const [a, b, c] = icicle.points;
+    const x = (a.x + b.x) / 2;
+    const v = icicle.speed;
+    // The full fall: the tip from where it hangs into the floor.
+    const full = icicle.floor + BURY - c.y;
+    const fallFrom = icicle.early ? x - v * EARLY_FALL : Math.max(a.x, b.x) + 0.3 + v * LATE_FALL;
+    const wobbleFrom = icicle.early ? fallFrom - v * WOBBLE_TIME : fallFrom - v * LATE_FALL;
+    if (flyerX < wobbleFrom)
+        return { state: 'hang', drop: 0, wobble: 0 };
+    if (flyerX < fallFrom)
+        return { state: 'wobble', drop: 0, wobble: (flyerX - wobbleFrom) / (fallFrom - wobbleFrom) };
+    const t = (flyerX - fallFrom) / (v * FALL_TIME);
+    if (t >= 1)
+        return { state: 'stuck', drop: full, wobble: 0 };
+    return { state: 'fall', drop: full * t * t, wobble: 0 };
+}
+/** The icicle's triangle when the firefly is at `flyerX`. */
+export function icicleShape(icicle, flyerX) {
+    const { drop } = icicleAt(icicle, flyerX);
+    return icicle.points.map((p) => ({ x: p.x, y: p.y + drop }));
+}
+// --- Ember depths: lava blobs ------------------------------------------------
+/** Share of a blob's cycle spent in the air. */
+const AIR = 0.6;
+function lavaObstacle(seed, slot, speed, x, width, span, r, world) {
+    if (r(3) >= 0.55)
+        return spike(slot, x, width, span, r, r(7) < 0.3 ? 'root' : 'rock');
+    const radius = 0.32;
+    const floor = corridorAt(seed, x, speed, world).bottom;
+    // The highest point leaves `PASSAGE` below the ceiling.
+    const highest = span.top + PASSAGE + radius;
+    const peak = highest + (floor - highest) * r(4) * 0.3;
+    if (floor - peak < 1.2)
+        return null;
+    return { kind: 'blob', slot, x, floor, peak, r: radius, period: scrollSpeed(x, speed) * (1.5 + r(5) * 0.6), phase: r(6) };
+}
+/** Where a lava blob is when the firefly is at `flyerX` (y of its centre; below the floor in its pool). */
+export function blobY(blob, flyerX) {
+    const cycle = flyerX / blob.period + blob.phase;
+    const c = cycle - Math.floor(cycle);
+    const sunk = blob.floor + blob.r + 0.3;
+    if (c >= AIR)
+        return sunk;
+    const s = c / AIR;
+    return sunk - (sunk - blob.peak) * 4 * s * (1 - s);
+}
+// --- Night forest: trees, branches, owls -------------------------------------
+/** Branches and owls reach down to here at most; tree crowns stay below `TREE_LINE`. */
+const CANOPY_REACH = SKY + 2.6;
+const OWL_RADIUS = 0.42;
+const TREE_LINE = CANOPY_REACH + OWL_RADIUS + PASSAGE + 0.4;
+/**
+ * The forest: every pair of slots has a branch or an owl at the top in one of them (so the
+ * sky's edge is never safe for long); the other slot may hold another one or a tree. Trees
+ * stay below the canopy's reach with room to spare, so the middle lane is always free – no
+ * slalom rule is needed.
+ */
+function forestObstacle(seed, slot, speed, world) {
+    const r = (n) => unit(seed, CH_FOREST + n, slot);
+    const pair = Math.floor(slot / 2);
+    const forced = pair * 2 + (unit(seed, CH_FOREST + 20, pair) < 0.5 ? 0 : 1);
+    const start = slot * SLOT;
+    const x = start + 1.6 + r(1) * 2.8;
+    const roll = r(0);
+    const top = slot === forced || roll < 0.3;
+    if (top) {
+        if (r(3) < 0.3) {
+            // An owl flying through, at about the height of a branch's tip.
+            return { kind: 'owl', slot, x, y: CANOPY_REACH - r(4) * 0.5, r: OWL_RADIUS };
+        }
+        // A branch from the canopy at a flat angle: its base far to one side, high in the leaves.
+        const side = r(2) < 0.5 ? -1 : 1;
+        const lean = 3.2 + r(6) * 1.2;
+        const tipY = SKY + 1.1 + r(4) * (CANOPY_REACH - SKY - 1.1);
+        const base = -0.2;
+        const w = 0.6 + r(5) * 0.3;
+        return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] };
+    }
+    if (roll > 0.3 + lerp(0.3, 0.45, difficulty(start)))
+        return null;
+    const width = 0.45 + r(5) * 0.25;
+    const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world);
+    const crownR = 0.5 + r(6) * 0.3;
+    const highest = TREE_LINE + crownR;
+    const crownY = Math.max(highest, span.bottom - crownR - 0.6 - r(7) * 2.4);
+    if (span.bottom - (crownY - crownR) < 1)
+        return null;
+    const shape = r(8) < 0.5 ? 'bush' : 'mushroom';
+    // A mushroom's stalk is nearly as wide at the top; a bush's trunk tapers.
+    const topWidth = width * (shape === 'mushroom' ? 0.75 : 0.45);
+    return {
+        kind: 'tree',
+        slot,
+        points: [
+            { x: x - width / 2, y: span.bottom + 1 },
+            { x: x + width / 2, y: span.bottom + 1 },
+            { x: x + topWidth / 2, y: crownY },
+            { x: x - topWidth / 2, y: crownY },
+        ],
+        crown: { x, y: crownY, r: crownR },
+        shape,
+    };
+}
+/** Convex hull (monotone chain): the web's outline stays convex, so its hitbox is exact. */
+function convexHull(points) {
+    const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const half = (list) => {
+        const hull = [];
+        for (const p of list) {
+            while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0)
+                hull.pop();
+            hull.push(p);
+        }
+        hull.pop();
+        return hull;
+    };
+    return [...half(sorted), ...half([...sorted].reverse())];
+}
+/**
+ * The threads holding a web, like a real one hangs: the first always up to the ceiling (a web
+ * on a single thread hangs from it); a web near the ceiling gets a second, slanting thread up
+ * and a third down to the floor, a web lower down a second and a third one to the floor.
+ */
+function webThreads(seed, speed, hub, points, fromTop, count, lean, world) {
+    const toward = (dx, top) => {
+        // The corner of the web that points most towards the anchor.
+        const dir = { x: dx, y: top ? -1 : 1 };
+        const from = points.reduce((best, p) => (p.x - hub.x) * dir.x + (p.y - hub.y) * dir.y > (best.x - hub.x) * dir.x + (best.y - hub.y) * dir.y ? p : best, points[0]);
+        const ax = from.x + dx * 1.4;
+        const wall = caveAt(seed, ax, speed, world);
+        return { from, to: { x: ax, y: top ? wall.top - 0.15 : wall.bottom + 0.15 } };
+    };
+    const side = lean < 0.5 ? -1 : 1;
+    const threads = [toward(side * 0.25, true)];
+    if (count >= 2)
+        threads.push(toward(-side * 0.9, fromTop));
+    if (count >= 3)
+        threads.push(toward(fromTop ? side * 0.5 : side * 0.9, false));
+    return threads;
+}
+/** Which side of the corridor an obstacle blocks: -1 the top, 1 the bottom, 0 both (a pillar's gap). */
+function sideOf(obstacle, seed, speed, world) {
+    switch (obstacle.kind) {
+        case 'root':
+        case 'spider':
+        case 'branch':
+        case 'owl':
+            return -1;
+        case 'rock':
+        case 'blob':
+        case 'tree':
+            return 1;
+        case 'pillar':
+            return 0;
+        case 'icicle':
+            return obstacle.early ? 1 : -1;
+        case 'web':
+            return obstacle.hub.y < centreOf(seed, obstacle.hub.x, speed, shapeAt(seed, obstacle.hub.x, speed, world)) ? -1 : 1;
+    }
+}
+/**
+ * The obstacle of a slot. Two obstacles in a row on opposite sides would need a sharp
+ * slalom; the second one is dropped then (only the slot before is looked at, so this stays
+ * random access). A pillar counts as both sides: its gap may sit anywhere.
+ */
+export function obstacleIn(seed, slot, speed, world = WORLD) {
+    const key = `${seed}:${speed}:${world}:${slot}`;
+    const cached = obstacles.get(key);
+    if (cached !== undefined)
+        return cached;
+    const obstacle = withNeighbourRule(seed, slot, speed, world);
+    if (obstacles.size >= CACHE_SIZE)
+        obstacles.clear();
+    obstacles.set(key, obstacle);
+    return obstacle;
+}
+/** Obstacles are pure functions of seed, speed and slot; a small cache saves recomputing them every frame. */
+const obstacles = new Map();
+const CACHE_SIZE = 1024;
+const FOREST_KINDS = new Set(['tree', 'branch', 'owl']);
+function withNeighbourRule(seed, slot, speed, world) {
+    const obstacle = rawObstacle(seed, slot, speed, world);
+    if (!obstacle || FOREST_KINDS.has(obstacle.kind))
+        return obstacle;
+    const before = rawObstacle(seed, slot - 1, speed, world);
+    if (!before || FOREST_KINDS.has(before.kind))
+        return obstacle;
+    const sideBefore = sideOf(before, seed, speed, world);
+    const side = sideOf(obstacle, seed, speed, world);
+    if (sideBefore !== side || side === 0) {
+        const gapBetween = left(obstacle) - right(before);
+        if (gapBetween < minSlalom(obstacle, speed))
+            return null;
+    }
+    return obstacle;
+}
+/** All points of an obstacle's outline (for its extent along x). */
+function outlineOf(o) {
+    switch (o.kind) {
+        case 'spider':
+        case 'blob':
+            return [{ x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }];
+        case 'pillar':
+            return [...o.upper, ...o.lower];
+        case 'tree':
+            return [...o.points, { x: o.crown.x - o.crown.r, y: 0 }, { x: o.crown.x + o.crown.r, y: 0 }];
+        case 'owl':
+            return [{ x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }];
+        default:
+            return o.points;
+    }
+}
+function left(o) {
+    return Math.min(...outlineOf(o).map((p) => p.x));
+}
+function right(o) {
+    return Math.max(...outlineOf(o).map((p) => p.x));
+}
+/** Room needed to swing from one side to the other: `SLALOM_TIME` at the scrolling speed. */
+const minSlalom = (o, speed) => SLALOM_TIME * scrollSpeed(left(o), speed);
+/** Radius within which the firefly collects a drop. */
+export const DROP_REACH = RADIUS + 0.32;
+/** Glow drops of a slot: an arc of 3–5 drops in slots without an obstacle. */
+export function dropsIn(seed, slot, speed, world = WORLD) {
+    if (slot < 2 || obstacleIn(seed, slot, speed, world))
+        return [];
+    const r = (n) => unit(seed, CH_SLOT + 20 + n, slot);
+    if (r(0) < 0.3)
+        return [];
+    const count = 3 + Math.floor(r(1) * 3);
+    const phase = r(2) * Math.PI * 2;
+    const drops = [];
+    for (let i = 0; i < count; i++) {
+        const x = slot * SLOT + 1 + i * 0.9;
+        const { top, bottom } = corridorAt(seed, x, speed, world);
+        const middle = (top + bottom) / 2;
+        const swing = Math.max(0, (bottom - top) / 2 - 0.75);
+        drops.push({ id: slot * 8 + i, x, y: middle + Math.sin(phase + i * 0.7) * swing * 0.7 });
+    }
+    return drops;
+}
+// ---------------------------------------------------------------------------
+// Collision
+/** Squared distance from point `p` to the segment `a`–`b`. */
+function segmentDistance2(p, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    const ex = a.x + t * dx - p.x;
+    const ey = a.y + t * dy - p.y;
+    return ex * ex + ey * ey;
+}
+/** Is `p` inside the convex polygon `points` (either winding)? */
+function insideConvex(p, points) {
+    let negative = false;
+    let positive = false;
+    for (let i = 0; i < points.length; i++) {
+        const u = points[i];
+        const v = points[(i + 1) % points.length];
+        const d = (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x);
+        if (d < 0)
+            negative = true;
+        if (d > 0)
+            positive = true;
+    }
+    return !(negative && positive);
+}
+/** Does a circle at `p` with radius `r` touch the convex polygon? */
+function hitsPolygon(p, r, points) {
+    if (insideConvex(p, points))
+        return true;
+    const r2 = r * r;
+    return points.some((u, i) => segmentDistance2(p, u, points[(i + 1) % points.length]) < r2);
+}
+const hitsCircle = (p, r, x, y, radius) => (p.x - x) ** 2 + (p.y - y) ** 2 < (r + radius) ** 2;
+/** Does a circle at `p` with radius `r` touch the obstacle? (A web's threads never do.) */
+export function hitsObstacle(p, r, obstacle) {
+    switch (obstacle.kind) {
+        case 'spider':
+            return hitsCircle(p, r, obstacle.x, spiderY(obstacle, p.x), obstacle.r);
+        case 'blob':
+            return hitsCircle(p, r, obstacle.x, blobY(obstacle, p.x), obstacle.r);
+        case 'pillar':
+            return hitsPolygon(p, r, obstacle.upper) || hitsPolygon(p, r, obstacle.lower);
+        case 'icicle':
+            return hitsPolygon(p, r, icicleShape(obstacle, p.x));
+        case 'tree':
+            return (hitsPolygon(p, r, obstacle.points) ||
+                (p.y - r <= capBottom(obstacle) && hitsCircle(p, r, obstacle.crown.x, obstacle.crown.y, obstacle.crown.r)));
+        case 'owl': {
+            const at = owlAt(obstacle, p.x);
+            return hitsCircle(p, r, at.x, at.y, obstacle.r);
+        }
+        default:
+            return hitsPolygon(p, r, obstacle.points);
+    }
+}
+/** Does a circle at `p` with radius `r` touch a wall? Sampled across its width. An open sky never hurts. */
+function hitsWall(seed, p, r, speed, world) {
+    for (const f of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
+        const dx = f * r;
+        const h = Math.sqrt(Math.max(0, r * r - dx * dx));
+        const { top, bottom } = caveAt(seed, p.x + dx, speed, world);
+        if ((p.y - h < top && !isOpen(top)) || p.y + h > bottom)
+            return true;
+    }
+    return false;
+}
+/** Slots whose content can reach `x ± reach`. */
+export function slotsAround(x, reach) {
+    const first = Math.floor((x - reach) / SLOT);
+    const last = Math.floor((x + reach) / SLOT);
+    const slots = [];
+    for (let slot = first; slot <= last; slot++)
+        slots.push(slot);
+    return slots;
+}
+// ---------------------------------------------------------------------------
+// Wind
+/** Wind currents live on their own lattice of `WIND_CELL` metres. */
+const WIND_CELL = 16;
+const WIND_FROM = 160;
+/** The wind current of a lattice cell, if it has one (none across a blend zone). */
+export function windIn(seed, cell, speed = 'normal', world = WORLD) {
+    const start = cell * WIND_CELL;
+    if (start < WIND_FROM)
+        return null;
+    let biome = 'grotto';
+    if (world !== 1) {
+        const a = biomeBlend(seed, start, speed, world);
+        const b = biomeBlend(seed, start + WIND_CELL, speed, world);
+        if (a.a !== a.b || b.a !== b.b || a.b !== b.b)
+            return null;
+        biome = a.b;
+    }
+    const r = (n) => unit(seed, CH_WIND + n, cell);
+    const place = (length, strength, kind) => ({ x: start + 1 + r(4) * (WIND_CELL - length - 1), length, strength, kind });
+    const updown = r(3) < 0.5 ? -1 : 1;
+    switch (biome) {
+        case 'grotto':
+            if (r(0) >= lerp(0.28, 0.45, difficulty(start)))
+                return null;
+            return place(9 + r(1) * 5, (3 + r(2) * 3) * updown, 'air');
+        case 'cavern':
+            if (r(0) >= 0.32)
+                return null;
+            return place(11 + r(1) * 4, (2.5 + r(2) * 1.5) * updown, 'air');
+        case 'falls':
+            // Water curtains push down hard over a short stretch; spray from the pools lifts a little.
+            if (r(0) < 0.6)
+                return place(2 + r(1) * 2, 7.5 + r(2) * 2, 'water');
+            if (r(0) < 0.85)
+                return place(5 + r(1) * 3, -(2.5 + r(2)), 'spray');
+            return null;
+        case 'ice':
+            if (r(0) >= 0.3)
+                return null;
+            return place(8 + r(1) * 4, (2 + r(2)) * updown, 'draught');
+        case 'lava':
+            if (r(0) >= 0.55)
+                return null;
+            return place(6 + r(1) * 4, -(3.5 + r(2) * 2), 'heat');
+        case 'forest':
+            if (r(0) >= 0.35)
+                return null;
+            return place(9 + r(1) * 4, (3 + r(2) * 2) * updown, 'gust');
+    }
+}
+/** The wind's push at `x` (units/s²; 0 outside a current), easing in and out. */
+export function windAt(seed, x, speed = 'normal', world = WORLD) {
+    const wind = windIn(seed, Math.floor(x / WIND_CELL), speed, world);
+    if (!wind || x < wind.x || x > wind.x + wind.length)
+        return 0;
+    return wind.strength * Math.sin((Math.PI * (x - wind.x)) / wind.length);
+}
+/** Wind cells around `x ± reach` (for drawing). */
+export function windCellsAround(x, reach) {
+    const cells = [];
+    for (let cell = Math.floor((x - reach) / WIND_CELL); cell <= Math.floor((x + reach) / WIND_CELL); cell++)
+        cells.push(cell);
+    return cells;
+}
+/** Does the firefly at `p` crash (wall or obstacle)? */
+export function crashes(seed, p, speed, r = RADIUS, world = WORLD) {
+    if (hitsWall(seed, p, r, speed, world))
+        return true;
+    for (const slot of slotsAround(p.x, 3)) {
+        const obstacle = obstacleIn(seed, slot, speed, world);
+        if (obstacle && hitsObstacle(p, r, obstacle))
+            return true;
+    }
+    return false;
+}
+/** The weight of the forest's open sky at `x` (0 … 1), for drawing the cave mouths. */
+export const openness = (seed, x, speed, world = WORLD) => world === 1 ? 0 : weightOf(biomeBlend(seed, x, speed, world), 'forest');

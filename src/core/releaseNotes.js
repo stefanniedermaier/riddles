@@ -1,0 +1,226 @@
+export const releaseNotes = [
+    {
+        version: '0.21.0',
+        date: '2026-12-02',
+        en: [
+            'Every game now has a tutorial: a short round on a real board that shows the rules step by step. Start it from “How to play” in the game’s menu or from the rules in a game – new players are offered it before their first game.',
+            'Arrows is a real puzzle now: far fewer arrows can leave right at the start, the chains are longer, and arrows side by side point different ways.',
+            'Sudoku and Stars can show mistakes right away (in the game settings), and Sudoku’s daily puzzle can be played on 9×9 or 6×6.',
+            'Card games: end a deal without starting a new one (the flag button). Tilt Maze Expert is bigger and harder, and Cave Flyer’s night forest got bushes, mushrooms and flying owls.',
+        ],
+        de: [
+            'Jedes Spiel hat jetzt ein Tutorial: eine kurze Runde auf einem echten Spielfeld, die die Regeln Schritt für Schritt zeigt. Du startest es unter „So wird gespielt“ im Menü des Spiels oder in den Regeln im Spiel – neuen Spielern wird es vor dem ersten Spiel angeboten.',
+            'Arrows ist jetzt ein echtes Rätsel: Viel weniger Pfeile können gleich zu Beginn hinaus, die Ketten sind länger, und nebeneinanderliegende Pfeile zeigen in verschiedene Richtungen.',
+            'Sudoku und Stars können Fehler sofort anzeigen (in den Spieleinstellungen), und das Tagesrätsel von Sudoku gibt es als 9×9 oder 6×6.',
+            'Kartenspiele: Beende eine Partie, ohne eine neue zu beginnen (die Flagge). Tilt Maze Experte ist größer und schwerer, und im Nachtwald von Cave Flyer gibt es Büsche, Pilze und fliegende Eulen.',
+        ],
+    },
+    {
+        version: '0.20.2',
+        date: '2026-12-01',
+        en: ['The button that shares your personal records in the statistics has its short label again.'],
+        de: ['Der Button zum Teilen deiner persönlichen Rekorde in der Statistik hat wieder seine kurze Beschriftung.'],
+    },
+    {
+        version: '0.20.1',
+        date: '2026-12-01',
+        en: [
+            'Tilt Maze Hard and Expert are much harder: many holes now lie right beside the way, without a wall in between – especially where the way turns.',
+        ],
+        de: [
+            'Tilt Maze Schwer und Experte sind deutlich schwerer: Viele Löcher liegen jetzt direkt neben dem Weg, ohne Wand dazwischen – vor allem dort, wo der Weg abbiegt.',
+        ],
+    },
+    {
+        version: '0.20.0',
+        date: '2026-12-01',
+        en: [
+            'Showing and hiding games in Settings → Games works again.',
+            'The daily puzzle on the home screen is now switched on and off in each game\'s settings.',
+            'Links (the game) can be drawn by tapping too, Merge has direction buttons, and screen readers describe more boards.',
+            'A shared link never throws away a game in progress – it opens the game\'s menu instead.',
+        ],
+        de: [
+            'Spiele ein- und ausblenden unter Einstellungen → Spiele funktioniert wieder.',
+            'Das tägliche Rätsel auf der Startseite schaltest du jetzt in den Einstellungen des jeweiligen Spiels ein und aus.',
+            'Bei Links (dem Spiel) zeichnest du jetzt auch durch Antippen, Merge hat Richtungstasten, und Screenreader beschreiben mehr Spielfelder.',
+            'Ein geteilter Link verwirft nie mehr ein laufendes Spiel – er öffnet stattdessen das Menü des Spiels.',
+        ],
+    },
+    {
+        version: '0.19.1',
+        date: '2026-12-01',
+        en: [
+            'Tilt Maze is now played in portrait: hold your phone upright – the maze fills the whole screen. Your mazes and best times stay the same.',
+            'Bubbles Endless is much harder: a new row comes every few shots, a miss counts twice, and the rows come faster the longer you last.',
+        ],
+        de: [
+            'Tilt Maze wird jetzt hochkant gespielt: Halte dein Handy aufrecht – das Labyrinth füllt den ganzen Bildschirm. Deine Labyrinthe und Bestzeiten bleiben gleich.',
+            'Bubbles Endlos ist deutlich schwerer: Alle paar Schüsse kommt eine neue Reihe, ein Fehlschuss zählt doppelt, und je länger du durchhältst, desto schneller.',
+        ],
+    },
+    {
+        version: '0.19.0',
+        date: '2026-12-01',
+        en: [
+            'New game: Tilt Maze – tilt your phone and roll a steel ball through a wooden maze into the goal. Also with a daily maze.',
+            'Riddles has a new address: riddles.niedermaier.bayern. Shared links and images show it.',
+            'Coming from the old address? Export a backup there (Settings → Backup) and import it here to keep your games and statistics.',
+        ],
+        de: [
+            'Neues Spiel: Tilt Maze – neige dein Handy und roll eine Stahlkugel durch ein Holzlabyrinth ins Ziel. Auch mit Tageslabyrinth.',
+            'Riddles hat eine neue Adresse: riddles.niedermaier.bayern. Geteilte Links und Bilder zeigen sie.',
+            'Von der alten Adresse umgezogen? Exportiere dort ein Backup (Einstellungen → Backup) und importiere es hier, damit Spielstände und Statistik erhalten bleiben.',
+        ],
+    },
+    {
+        version: '0.18.3',
+        date: '2026-11-30',
+        en: [
+            'Share today’s puzzle later: once it is solved, its card in the game’s menu has a share button.',
+            'Share your personal records as an image in the game’s look – with the trophy in each game’s menu or in the statistics.',
+            'Today’s puzzles on the home screen: your longest streaks come first, and in the settings you choose which games appear there.',
+        ],
+        de: [
+            'Das heutige Rätsel auch später teilen: Ist es gelöst, hat seine Karte im Menü des Spiels einen Teilen-Button.',
+            'Teile deine persönlichen Rekorde als Bild im Look des Spiels – mit dem Pokal im Menü des Spiels oder in der Statistik.',
+            'Heutige Rätsel auf der Startseite: Deine längsten Serien stehen vorne, und in den Einstellungen wählst du, welche Spiele dort erscheinen.',
+        ],
+    },
+    {
+        version: '0.18.1',
+        date: '2026-11-30',
+        en: [
+            'Daily puzzle: one puzzle a day in every logic puzzle, card game and Cave Flyer – the same for everyone, with streaks.',
+            'Share the very same puzzle: a friend can play exactly the puzzle you solved and try to beat your result.',
+            'Cave Flyer: fly through a great cavern, waterfalls, an ice cave with falling icicles, ember depths and a night forest.',
+            'Shapes: levels on shaped boards with frost beds, flower pots, weeds, beehives and conveyor belts. The levels start again at level 1.',
+            'Bubbles: choose how to aim – pull down like a slingshot, or tap above the turret.',
+        ],
+        de: [
+            'Tagesrätsel: jeden Tag ein Rätsel in jedem Logikrätsel, Kartenspiel und Cave Flyer – für alle gleich, mit Serien.',
+            'Genau dasselbe Rätsel teilen: Andere können exakt das Rätsel spielen, das du gelöst hast, und dein Ergebnis zu schlagen versuchen.',
+            'Cave Flyer: Flieg durch eine große Halle, Wasserfälle, eine Eishöhle mit fallenden Eiszapfen, eine Glutkammer und einen Nachtwald.',
+            'Shapes: Level auf geformten Spielfeldern mit Frostbeeten, Blumentöpfen, Unkraut, Bienenstöcken und Förderbändern. Die Level beginnen wieder bei Level 1.',
+            'Bubbles: Wähle, wie du zielst – wie mit einer Schleuder nach unten ziehen oder oberhalb des Werfers hintippen.',
+        ],
+    },
+    {
+        version: '0.17.0',
+        date: '2026-11-29',
+        en: [
+            'Cave Flyer – Dark flight: only the firefly’s light shows the grotto; glow drops make it shine wider.',
+            'Cave Flyer: swinging spiders, spider webs on threads and wind currents that push you up or down.',
+            'Cave Flyer flies more gently, and obstacles are easier to see.',
+            'Win and game over dialogs – and shared result images – in each game’s own look.',
+            'Bubbles levels without stars: the lobby shows your best level score instead.',
+        ],
+        de: [
+            'Cave Flyer – Dunkelflug: Nur das Licht des Glühwürmchens erhellt die Grotte; Leuchttropfen lassen es weiter strahlen.',
+            'Cave Flyer: schwingende Spinnen, Spinnennetze an Fäden und Windströmungen, die dich hoch oder runter drücken.',
+            'Cave Flyer fliegt sanfter, und Hindernisse sind besser zu erkennen.',
+            'Sieg- und Game-over-Dialoge – und geteilte Ergebnisbilder – im Look des jeweiligen Spiels.',
+            'Bubbles-Level ohne Sterne: Die Lobby zeigt stattdessen deine beste Level-Punktzahl.',
+        ],
+    },
+    {
+        version: '0.16.1',
+        date: '2026-11-29',
+        en: [
+            'New game: Cave Flyer – hold to rise, let go to sink, and guide a firefly through an endless grotto.',
+            'Bubbles: slingshot controls – pull down to aim, let go to shoot, push back up to cancel.',
+            'Bubbles: a hold slot to put the current bubble aside and take it back later.',
+            'Bubbles: a progress bar for the goal and fewer specials.',
+        ],
+        de: [
+            'Neues Spiel: Cave Flyer – halten zum Steigen, loslassen zum Sinken, und lenke ein Glühwürmchen durch eine endlose Grotte.',
+            'Bubbles: Steuerung wie eine Schleuder – nach unten ziehen zum Zielen, loslassen zum Schießen, wieder hochschieben zum Abbrechen.',
+            'Bubbles: ein Ablagefach, um die aktuelle Kugel beiseitezulegen und später zurückzuholen.',
+            'Bubbles: ein Fortschrittsbalken für das Ziel und weniger Spezialkugeln.',
+        ],
+    },
+    {
+        version: '0.15.0',
+        date: '2026-11-28',
+        en: [
+            'New game: Bubbles – a bubble shooter in space with Endless, Levels and Against the clock.',
+            'Installed app on Android: full screen without status and navigation bars.',
+            'Shapes: pieces slide in diagonally to fill gaps below crates and chains.',
+            'Snake: smoother wrap-around and more reliable swipes.',
+        ],
+        de: [
+            'Neues Spiel: Bubbles – ein Bubble-Shooter im Weltall mit Endlos, Levels und Gegen die Zeit.',
+            'Installierte App auf Android: Vollbild ohne Status- und Navigationsleiste.',
+            'Shapes: Steine rutschen schräg nach, um Lücken unter Kisten und Ketten zu füllen.',
+            'Snake: flüssigerer Übergang am Rand und zuverlässigere Wischgesten.',
+        ],
+    },
+    {
+        version: '0.14.1',
+        date: '2026-11-26',
+        en: [],
+        de: [],
+    },
+    {
+        version: '0.14.0',
+        date: '2026-11-26',
+        en: [
+            'New game: Snake – three modes, three speeds and a calm mode without time pressure.',
+            'Every game has its own address, and every page exists in German too.',
+            'Faster start: the app only loads the texts of the language it shows.',
+            'Two-finger zoom works on the boards without making a move.',
+        ],
+        de: [
+            'Neues Spiel: Snake – drei Modi, drei Geschwindigkeiten und ein ruhiger Modus ohne Zeitdruck.',
+            'Jedes Spiel hat seine eigene Adresse, und jede Seite gibt es auch auf Deutsch.',
+            'Schnellerer Start: Die App lädt nur die Texte der Sprache, die sie anzeigt.',
+            'Zoomen mit zwei Fingern funktioniert auf den Spielfeldern, ohne einen Zug auszulösen.',
+        ],
+    },
+    {
+        version: '0.13.2',
+        date: '2026-11-25',
+        en: [
+            'Keyboard play in Links and Shapes.',
+            'Better accessibility: dialogs keep the focus, larger touch targets, clearer dark mode.',
+            'Longer battery life: animations rest while a dialog is open or nobody plays.',
+            'Card games switch to landscape when the phone is rotated.',
+        ],
+        de: [
+            'Tastatursteuerung in Links und Shapes.',
+            'Bessere Barrierefreiheit: Dialoge halten den Fokus, größere Tippflächen, klarerer Dunkelmodus.',
+            'Längere Akkulaufzeit: Animationen ruhen, solange ein Dialog offen ist oder niemand spielt.',
+            'Kartenspiele wechseln ins Querformat, wenn das Handy gedreht wird.',
+        ],
+    },
+    {
+        version: '0.13.1',
+        date: '2026-11-25',
+        en: [
+            'Share result: challenge your friends with a link and a result image.',
+            'Shapes in a garden look, and new looks for Water Sort, Mines and Stars.',
+            'Confetti for wins, and a little rain cloud for a lost game.',
+            'Material Design for the whole app.',
+        ],
+        de: [
+            'Ergebnis teilen: Fordere deine Freunde mit einem Link und einem Ergebnisbild heraus.',
+            'Shapes im Garten-Look sowie neue Looks für Water Sort, Mines und Stars.',
+            'Konfetti bei Siegen und eine kleine Regenwolke bei verlorenen Spielen.',
+            'Material Design für die ganze App.',
+        ],
+    },
+    {
+        version: '0.12.0',
+        date: '2026-11-25',
+        en: [
+            'Four card games: Solitaire, Spider, FreeCell and TriPeaks.',
+            'Card games in landscape with a wide layout.',
+            'Pipes Expert: a 7×8 board with three sources.',
+        ],
+        de: [
+            'Vier Kartenspiele: Solitaire, Spider, FreeCell und TriPeaks.',
+            'Kartenspiele im Querformat mit breitem Layout.',
+            'Pipes Experte: ein 7×8-Feld mit drei Quellen.',
+        ],
+    },
+];

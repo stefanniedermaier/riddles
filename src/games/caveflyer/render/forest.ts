@@ -1,5 +1,5 @@
 /**
- * The night forest: out of the cave under the open sky. Stars and the moon (barely moving),
+ * The night forest: out of the cave under the open sky. Stars (barely moving), the moon (fixed),
  * three layers of tree silhouettes in moonlit blue-green (parallax 0.15, 0.35, 0.6) and other
  * fireflies far away; grass, ferns and small flowers on the ground, the dark canopy along the
  * top edge. Hazards: bushes and mushrooms from the ground, leafy branches reaching in from the
@@ -39,7 +39,7 @@ export function forestBack(f: Frame): void {
   drawTrees(f, 0.5, 2.9, '#24464a', 0.4, 2)
 }
 
-/** Stars (twinkling) and the moon, barely moving. */
+/** Stars (twinkling, barely moving) and the moon, fixed in the sky. */
 function drawSky(f: Frame): void {
   const { ctx, view, u, oy, left, visible, fade } = f
   const offset = left * 0.02
@@ -55,8 +55,9 @@ function drawSky(f: Frame): void {
     ctx.arc(x, y, Math.max(0.6, (0.015 + r(4) * 0.025) * u), 0, TAU)
     ctx.fill()
   }
-  // The moon, high on the right.
-  const mx = view.width * 0.78 - (left * 0.03 * u) % (view.width * 0.1)
+  // The moon, high on the right. It stays put: it is far away, and any drift tied to the
+  // distance flown would have to wrap sooner or later – in endless mode it would jump back.
+  const mx = view.width * 0.78
   const my = oy + 1.6 * u
   ctx.globalAlpha = fade
   glow(ctx, mx, my, 2.4 * u, 'rgba(220, 240, 255, 0.22)')
