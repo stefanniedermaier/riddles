@@ -52,7 +52,7 @@ A second finger never counts as input: it pauses the flight.
 | Biome | Corridor | Hazards | Wind | Look |
 | --- | --- | --- | --- | --- |
 | Firefly grotto (`grotto`) | as below | thorny roots, rocks, spiders, webs | up / down air | deep blue, hand-inked |
-| Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
+| Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height; about half of its obstacles, and two in a row may stand close where their gaps overlap by at least 1.2 units – straight through both), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
 | Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
 | Ember depths (`lava`) | as wide as the grotto, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |

@@ -246,6 +246,35 @@ describe('new hazards', () => {
     }
   })
 
+  it('the great cavern is full of pillars; close ones can be flown straight through', () => {
+    let pillars = 0
+    let close = 0
+    let narrowest = Infinity
+    for (const seed of SEEDS) {
+      let before: Extract<Obstacle, { kind: 'pillar' }> | null = null
+      for (let slot = 0; slot < 1500; slot++) {
+        const o = obstacleIn(seed, slot, 'normal')
+        if (o?.kind !== 'pillar') {
+          before = null
+          continue
+        }
+        pillars++
+        if (before) {
+          const between = Math.min(...o.upper.map((p) => p.x)) - Math.max(...before.upper.map((p) => p.x))
+          if (between < 0.95 * scrollSpeed(o.upper[2].x, 'normal')) {
+            close++
+            const overlap = Math.min(o.lower[2].y, before.lower[2].y) - Math.max(o.upper[2].y, before.upper[2].y)
+            narrowest = Math.min(narrowest, overlap)
+          }
+        }
+        before = o
+      }
+    }
+    expect(pillars).toBeGreaterThan(120)
+    expect(close).toBeGreaterThan(10)
+    expect(narrowest).toBeGreaterThanOrEqual(2 * RADIUS + 0.6)
+  })
+
   it('lava blobs jump out of their pool and leave a passage above at their highest', () => {
     for (const seed of SEEDS) {
       for (const blob of obstaclesOf('blob', seed, 'normal')) {

@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Cave Flyer, great cavern:** twice as many gaps to fly through – pillars are about half
+  of its obstacles, and two pillars may stand close together where their gaps line up.
 - **Cave Flyer, night forest:** harder – owls fly on a wave, from just under the sky down to
   the middle lane, and come more often; new **Venus flytraps** lie open on the ground and snap
   up when the firefly comes near (they twitch first, in view). The middle lane stays free.

@@ -442,12 +442,18 @@ function webIn(seed: number, slot: number, speed: Speed, x: number, span: Bounds
   return { kind: 'web', slot, hub, points: outline, threads: webThreads(seed, speed, hub, outline, fromTop, 1 + Math.floor(r(7) * 3), r(9), world) }
 }
 
-/** Great cavern: mostly pillars (a gap to fly through), some single stalactites and stalagmites. */
+/**
+ * Great cavern: pillars (a gap to fly through: `PILLAR_SHARE` of its obstacles), and
+ * single stalactites and stalagmites. Pillars may follow each other closely where their gaps
+ * overlap enough to fly straight through (see `withNeighbourRule`).
+ */
+const PILLAR_SHARE = 0.47
+
 function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, width: number, span: Bounds, r: (n: number) => number): Obstacle | null {
   const free = span.bottom - span.top
   const roll = r(3)
   const gap = PASSAGE + 0.4 + r(6) * 0.6
-  if (roll < 0.6 && free >= gap + 1.6) {
+  if (roll < PILLAR_SHARE && free >= gap + 1.6) {
     // The gap sits around the middle of the corridor, so two pillars in a row stay a fair slalom.
     const middle = (span.top + span.bottom) / 2
     const centre = middle + (r(8) - 0.5) * (free - gap - 1.6) * 0.8
@@ -463,7 +469,7 @@ function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, wid
   }
   void seed
   void speed
-  return spike(slot, x, width * 0.8, span, r, roll < 0.82 ? 'root' : 'rock')
+  return spike(slot, x, width * 0.8, span, r, roll < 0.8 ? 'root' : 'rock')
 }
 
 // --- Ice cave: falling icicles -----------------------------------------------
@@ -752,6 +758,8 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed, world: Worl
   if (!obstacle || FOREST_KINDS.has(obstacle.kind)) return obstacle
   const before = rawObstacle(seed, slot - 1, speed, world)
   if (!before || FOREST_KINDS.has(before.kind)) return obstacle
+  // Two pillars whose gaps overlap well can be flown straight through, however close.
+  if (obstacle.kind === 'pillar' && before.kind === 'pillar' && gapOverlap(before, obstacle) >= STRAIGHT_THROUGH) return obstacle
   const sideBefore = sideOf(before, seed, speed, world)
   const side = sideOf(obstacle, seed, speed, world)
   if (sideBefore !== side || side === 0) {
@@ -760,6 +768,12 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed, world: Worl
   }
   return obstacle
 }
+
+/** How much two pillars' gaps overlap in height (needed to fly straight through both: `STRAIGHT_THROUGH`). */
+const STRAIGHT_THROUGH = 2 * RADIUS + 0.6
+type Pillar = Extract<Obstacle, { kind: 'pillar' }>
+const gapOverlap = (a: Pillar, b: Pillar): number =>
+  Math.min(a.lower[2].y, b.lower[2].y) - Math.max(a.upper[2].y, b.upper[2].y)
 
 /** All points of an obstacle's outline (for its extent along x). */
 function outlineOf(o: Obstacle): Point[] {
