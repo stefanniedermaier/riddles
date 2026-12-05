@@ -6,11 +6,12 @@
  * glowing vent (ember depths), a little pool (spray at the waterfalls), a hollow between the
  * roots (forest; its down gusts come out of the canopy). What it blows fans out from there:
  * streaks of air, snowflakes, droplets, heat shimmer, leaves. Water curtains pour from a cleft
- * in the ceiling down to the floor. With reduced motion everything stands still – the opening
+ * in the ceiling down to the floor (or a river's water); some carry driftwood or a stone,
+ * wedged in the cleft until it wobbles loose and falls with the water. With reduced motion everything stands still – the opening
  * still shows where the current comes from.
  */
-import { caveAt, corridorAt, isOpen, unit, windCellsAround, windIn, type Wind } from '../logic/cave'
-import { alpha, glow, TAU, type Frame } from './common'
+import { caveAt, corridorAt, debrisAt, isOpen, unit, waterAt, windCellsAround, windIn, type Debris, type Wind } from '../logic/cave'
+import { alpha, drawHazardCircle, glow, TAU, type Frame } from './common'
 
 export function drawWind(f: Frame): void {
   const { view } = f
@@ -286,15 +287,91 @@ function drawCurtain(f: Frame, wind: Wind, cell: number): void {
     ctx.lineTo(f.toX(wx), f.toY(Math.min(bottom, wy + len)))
     ctx.stroke()
   }
-  // Foam where it hits the floor.
+  // Foam where it hits the floor (or a river's water as it stands now).
   ctx.globalAlpha = 0.7
   ctx.fillStyle = 'rgb(235, 255, 252)'
   for (let i = 0; i < 7; i++) {
     const wx = wind.x + (i + 0.5) * (wind.length / 7)
-    const { bottom } = corridorAt(view.seed, wx, view.speed, view.world)
+    const bottom = Math.min(caveAt(view.seed, wx, view.speed, view.world).bottom, waterAt(view.seed, wx, view.x, view.speed, view.world))
     const bob = view.motion ? Math.sin(view.time * 6 + i * 2) * 0.04 : 0
     ctx.beginPath()
     ctx.arc(f.toX(wx), f.toY(bottom - 0.05 + bob), (0.1 + (i % 3) * 0.04) * u, 0, TAU)
     ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  if (wind.debris) drawDebris(f, wind.debris)
+}
+
+/**
+ * Driftwood (a log end-on: rings and bark, a broken twig) or a mossy stone – its circle is the
+ * hitbox, drawn like everything deadly. Wedged in the cleft it sits still, then shakes and
+ * sheds a few drops before it comes loose; where it hits the floor it splashes.
+ */
+function drawDebris(f: Frame, d: Debris): void {
+  const { ctx, u, view, toX, toY } = f
+  const state = debrisAt(d, view.x)
+  const x = toX(d.x)
+  if (x < -u || x > view.width + u) return
+  if (state.state === 'gone') {
+    // A splash right after it has gone in.
+    const since = (view.x - (d.x + (d.floor + d.r - d.at) / d.k)) / 0.6
+    if (since > 1 || !view.motion) return
+    ctx.fillStyle = 'rgba(235, 255, 252, 0.85)'
+    ctx.globalAlpha = 1 - since
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI * (1.1 + (k / 5) * 0.8)
+      const reach = (0.15 + since * 0.5) * u
+      ctx.beginPath()
+      ctx.arc(x + Math.cos(a) * reach, toY(d.floor) + Math.sin(a) * reach * 0.8, 0.05 * u, 0, TAU)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    return
+  }
+  const shake = state.state === 'wobble' && view.motion ? Math.sin(view.time * 38) * 0.05 * u * state.wobble : 0
+  const cx = x + shake
+  const cy = toY(state.y)
+  const r = d.r * u
+  const turn = state.state === 'fall' ? (view.x - d.x) * 1.3 : 0
+  // A twig sticking out (soft, no rim: not part of the hitbox).
+  if (d.wood) {
+    ctx.strokeStyle = '#3a2a1c'
+    ctx.lineWidth = Math.max(1.5, 0.06 * u)
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(cx + Math.cos(turn) * r * 0.8, cy + Math.sin(turn) * r * 0.8)
+    ctx.lineTo(cx + Math.cos(turn - 0.4) * r * 1.6, cy + Math.sin(turn - 0.4) * r * 1.6)
+    ctx.stroke()
+  }
+  drawHazardCircle(f, cx, cy, r, d.wood ? '#5a3f26' : '#3c4a46')
+  ctx.lineWidth = Math.max(1, 0.025 * u)
+  if (d.wood) {
+    // Year rings and a crack.
+    ctx.strokeStyle = 'rgba(230, 200, 150, 0.6)'
+    for (const k of [0.35, 0.62]) {
+      ctx.beginPath()
+      ctx.arc(cx, cy, r * k, 0, TAU)
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    ctx.moveTo(cx + Math.cos(turn + 2) * r * 0.1, cy + Math.sin(turn + 2) * r * 0.1)
+    ctx.lineTo(cx + Math.cos(turn + 2) * r * 0.8, cy + Math.sin(turn + 2) * r * 0.8)
+    ctx.stroke()
+  } else {
+    // Moss on the stone.
+    ctx.fillStyle = 'rgba(90, 170, 120, 0.7)'
+    ctx.beginPath()
+    ctx.arc(cx - r * 0.25, cy - r * 0.35, r * 0.4, Math.PI, TAU)
+    ctx.fill()
+  }
+  if (state.state === 'wobble' && view.motion) {
+    // Drops shaken loose.
+    ctx.fillStyle = 'rgba(225, 255, 252, 0.9)'
+    for (let k = 0; k < 2; k++) {
+      const t = (view.time * 2.5 + k * 0.5) % 1
+      ctx.beginPath()
+      ctx.arc(cx + (k - 0.5) * r, cy + r + t * 0.6 * u, Math.max(1, 0.035 * u), 0, TAU)
+      ctx.fill()
+    }
   }
 }

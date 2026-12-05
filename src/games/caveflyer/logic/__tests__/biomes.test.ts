@@ -33,6 +33,11 @@ import {
   obstacleIn,
   owlAt,
   trapAt,
+  geyserAt,
+  debrisAt,
+  riverAt,
+  riverLevel,
+  waterAt,
   PASSAGE,
   RADIUS,
   SKY,
@@ -222,7 +227,7 @@ describe('corridor with biomes', () => {
     }
     expect(kinds.grotto).toEqual(new Set(['root', 'rock', 'spider', 'web']))
     expect(kinds.cavern).toEqual(new Set(['pillar', 'root', 'rock']))
-    expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web']))
+    expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web', 'geyser']))
     expect(kinds.ice).toEqual(new Set(['icicle', 'rock']))
     expect(kinds.lava).toEqual(new Set(['blob', 'rock', 'root']))
     expect(kinds.forest).toEqual(new Set(['tree', 'trap', 'branch', 'owl']))
@@ -329,6 +334,97 @@ describe('new hazards', () => {
         expect(free).toBeLessThanOrEqual(2)
       }
     }
+  })
+})
+
+describe('waterfalls', () => {
+  it('springs boil, shoot up and fall back – leaving the passage below the ceiling at their highest', () => {
+    const springs = SEEDS.flatMap((seed) => obstaclesOf('geyser', seed, 'normal').map((g) => ({ seed, g })))
+    expect(springs.length).toBeGreaterThan(15)
+    for (const { seed, g } of springs) {
+      const { top } = corridorAt(seed, g.x, 'normal')
+      expect(g.top - top).toBeGreaterThanOrEqual(PASSAGE)
+      const states = new Set<string>()
+      let highest = Infinity
+      for (let fx = g.x - g.period; fx < g.x + g.period; fx += 0.02) {
+        const at = geyserAt(g, fx)
+        states.add(at.state)
+        highest = Math.min(highest, at.top)
+      }
+      expect(states).toEqual(new Set(['calm', 'boil', 'shoot', 'up', 'fall']))
+      expect(highest).toBeCloseTo(g.top)
+      // Up: the column is deadly; calm: only the pool is there.
+      const up = { ...g, phase: 0.8 - g.x / g.period - Math.floor(0.8 - g.x / g.period) }
+      expect(geyserAt(up, g.x).state).toBe('up')
+      expect(hitsObstacle({ x: g.x, y: (g.top + g.floor) / 2 }, RADIUS, up)).toBe(true)
+      const calm = { ...g, phase: 0.2 - g.x / g.period - Math.floor(0.2 - g.x / g.period) }
+      expect(hitsObstacle({ x: g.x, y: g.floor - RADIUS - 0.1 }, RADIUS, calm)).toBe(false)
+    }
+  })
+
+  it('driftwood wobbles in its cleft, falls with a water curtain and leaves the passage on one side as the firefly crosses', () => {
+    let count = 0
+    let under = 0
+    for (const seed of SEEDS) {
+      for (let cell = 0; cell < 600; cell++) {
+        const debris = windIn(seed, cell, 'normal')?.debris
+        if (!debris) continue
+        count++
+        const reach = debris.r + RADIUS
+        const { top, bottom } = corridorAt(seed, debris.x, 'normal')
+        let low = -Infinity
+        let high = Infinity
+        for (let fx = debris.x - reach; fx <= debris.x + reach; fx += 0.02) {
+          const { y } = debrisAt(debris, fx)
+          high = Math.min(high, y - debris.r)
+          low = Math.max(low, y + debris.r)
+        }
+        // Room above it or below it all the way through the crossing.
+        expect(Math.max(high - top, bottom - low)).toBeGreaterThanOrEqual(PASSAGE - 0.05)
+        if (bottom - low >= PASSAGE - 0.05) under++
+        // A warning first: it wobbles in the cleft before it comes loose; at the end it is gone.
+        const release = debris.x - (debris.at - debris.rest) / debris.k
+        expect(debrisAt(debris, release - 1).state).toBe('wobble')
+        expect(debrisAt(debris, debris.x + 20).state).toBe('gone')
+      }
+    }
+    expect(count).toBeGreaterThan(15)
+    expect(under).toBeGreaterThan(0)
+    expect(under).toBeLessThan(count)
+  })
+
+  it('a river sinks and rises, is high at both ends, never spills and always leaves the passage', () => {
+    const found: { seed: number; from: number }[] = []
+    const inWater: boolean[] = []
+    for (const seed of SEEDS) {
+      for (let x = 0; x < 9000; x += 2 * SLOT) {
+        const river = riverAt(seed, x + 1, 'normal')
+        if (!river) continue
+        found.push({ seed, from: river.from })
+        expect(riverLevel(river, river.from)).toBeCloseTo(river.high)
+        expect(riverLevel(river, river.to)).toBeCloseTo(river.high)
+        let lowest = -Infinity
+        for (let fx = river.from; fx <= river.to; fx += 0.1) {
+          const level = riverLevel(river, fx)
+          lowest = Math.max(lowest, level)
+          // Below the rims, so it stays in its basin.
+          expect(level).toBeGreaterThanOrEqual(caveAt(seed, river.from, 'normal').bottom - 1e-9)
+          expect(level).toBeGreaterThanOrEqual(caveAt(seed, river.to, 'normal').bottom - 1e-9)
+          // What the firefly meets: the water when it gets there.
+          const room = corridorAt(seed, fx, 'normal')
+          expect(room.bottom).toBe(Math.min(caveAt(seed, fx, 'normal').bottom, waterAt(seed, fx, fx, 'normal')))
+          expect(room.bottom - room.top).toBeGreaterThanOrEqual(PASSAGE)
+        }
+        expect(lowest - river.high).toBeCloseTo(river.amp)
+        // The water is a floor: just in it is a crash, just above it not.
+        const mid = (river.from + river.to) / 2
+        const level = waterAt(seed, mid, mid, 'normal')
+        if (level < caveAt(seed, mid, 'normal').bottom - 0.2) inWater.push(crashes(seed, { x: mid, y: level - RADIUS + 0.05 }, 'normal'))
+      }
+    }
+    expect(found.length).toBeGreaterThan(5)
+    expect(inWater.length).toBeGreaterThan(3)
+    expect(inWater.every(Boolean)).toBe(true)
   })
 })
 

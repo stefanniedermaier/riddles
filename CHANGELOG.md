@@ -22,6 +22,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   of an opening in the floor or the ceiling, in the biome's own look (a fissure, a frosted
   crack, a glowing vent, a pool, a hollow in the ground), and what it carries fans out from
   there. The still arrows of reduced motion (which pointed the wrong way) are gone.
+- **Cave Flyer, waterfalls:** more going on – **rivers** in floor basins rise and fall as
+  you fly over them (the water is as solid as the floor; wet rock and a foam line show high
+  water), **springs** boil in pebble-ringed pools and shoot a column of water up, and some
+  curtains carry **driftwood or a stone** that wobbles loose in the cleft and falls with the
+  water.
 - **Cave Flyer on phones:** flown upright only – the game and the tutorial ask for portrait,
   and where the browser does not allow it, a note asks to turn the phone and the flight
   pauses. Shared grotto links of the old version offer a new grotto (generator version 3).

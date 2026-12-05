@@ -53,7 +53,7 @@ A second finger never counts as input: it pauses the flight.
 | --- | --- | --- | --- | --- |
 | Firefly grotto (`grotto`) | as below | thorny roots, rocks, spiders, webs | up / down air | deep blue, hand-inked |
 | Great cavern (`cavern`) | 40 % wider (at most 8.4), calmer | **pillars** (a stalactite and a stalagmite with a gap of 2.15–2.75 units at a seeded height; about half of its obstacles, and two in a row may stand close where their gaps overlap by at least 1.2 units – straight through both), stalactites, stalagmites | slow, wide air | dark violet, crystal walls, columns, floor mist |
-| Waterfalls (`falls`) | a little wavier | dripping roots, wet rocks, dewy webs | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, pools |
+| Waterfalls (`falls`) | a little wavier; **rivers** in floor basins | dripping roots, wet rocks, dewy webs, **springs** (water columns out of floor pools), **driftwood and stones** falling with a curtain | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, river water |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
 | Ember depths (`lava`) | as wide as the grotto, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |
 | Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) and **Venus flytraps** (snapping up) from the ground, **branches** and **owls** (flying in from the right on a wave) at the top | gusts | moonlit, stars, tree layers, canopy |
@@ -68,6 +68,17 @@ A second finger never counts as input: it pauses the flight.
   first 5 s of a new biome – no obstacles and no wind there. Leaving the cave, the ceiling
   rises out of the field (a cave mouth with ivy); coming back, it comes down no steeper than
   the grotto's own rough walls.
+- **Waterfalls:** about 30 % of its slot pairs (12 units) hold a **river** – the floor sinks
+  into a basin (banks of 2.5 units) and its water rises and falls once or twice while the
+  firefly crosses it, as a function of the firefly's x (`riverLevel`): high water at both
+  ends, lowest in between; the water is solid like the floor (`corridorAt` and `hitsWall` take
+  the lower of rock and water), and the passage above high water is at least `PASSAGE` + 0.8.
+  About 30 % of its other obstacles are **springs** (`geyser`): a pebble-ringed pool that is
+  calm, then boils ever harder, then shoots a column of water up to a seeded height, holds it
+  and sinks back (`geyserAt`, `geyserColumn` – the column is the hitbox). About half of the
+  curtains whose neighbours leave one side free carry **driftwood or a stone** (`debris`):
+  wedged in the cleft, it wobbles and sheds drops, comes loose and falls with the water, so
+  that the free side stays a passage while the firefly crosses; no glow drop lies in its way.
 - **Falling icicles** fall in view – a portrait field shows only 6.4 units ahead of the
   firefly and 2.1 behind it. **Early** ones start falling 1.5 s before the firefly arrives, but
   never more than 5 units ahead, wobble for 0.6 s (at most 1.2 units) before and stick in the
