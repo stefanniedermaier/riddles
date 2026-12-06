@@ -14,6 +14,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Cave Flyer, waterfalls:** a wave rolls back and forth on every river, its foaming crest
   rising over the rim into the flight corridor – climb over it or slip past while it rolls
   away. It always leaves room to pass; nothing else hangs over a river any more.
+- **Cave Flyer, waterfalls:** driftwood and stones come loose a little earlier or later at
+  random – still high or already low when the firefly passes, never right in its way – so
+  they are easier to dodge.
 
 ## [0.22.2] – 2026-12-06
 

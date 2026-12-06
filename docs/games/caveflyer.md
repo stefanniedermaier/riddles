@@ -83,6 +83,9 @@ A second finger never counts as input: it pauses the flight.
   curtains whose neighbours leave one side free carry **driftwood or a stone** (`debris`):
   wedged in the cleft, it wobbles and sheds drops, comes loose and falls with the water, so
   that the free side stays a passage while the firefly crosses; no glow drop lies in its way.
+  It comes loose a seeded 0.2–0.9 units of fall **late** (still high, maybe still wobbling in
+  its cleft as the firefly passes – fly under it) or **early** (already low – fly over it),
+  never just in the way: the free side leaves at least `PASSAGE` + 0.3.
 - **Falling icicles** fall in view – a portrait field shows only 6.4 units ahead of the
   firefly and 2.1 behind it. **Early** ones start falling 1.5 s before the firefly arrives, but
   never more than 5 units ahead, wobble for 0.6 s (at most 1.2 units) before and stick in the

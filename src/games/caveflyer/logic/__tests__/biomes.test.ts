@@ -396,9 +396,10 @@ describe('waterfalls', () => {
           high = Math.min(high, y - debris.r)
           low = Math.max(low, y + debris.r)
         }
-        // Room above it or below it all the way through the crossing.
-        expect(Math.max(high - top, bottom - low)).toBeGreaterThanOrEqual(PASSAGE - 0.05)
-        if (bottom - low >= PASSAGE - 0.05) under++
+        // Room above it or below it all the way through the crossing – more than just the
+        // passage: it comes loose a little late or early, never just in the way.
+        expect(Math.max(high - top, bottom - low)).toBeGreaterThanOrEqual(PASSAGE + 0.3)
+        if (bottom - low >= PASSAGE + 0.3) under++
         // A warning first: it wobbles in the cleft before it comes loose; at the end it is gone.
         const release = debris.x - (debris.at - debris.rest) / debris.k
         expect(debrisAt(debris, release - 1).state).toBe('wobble')

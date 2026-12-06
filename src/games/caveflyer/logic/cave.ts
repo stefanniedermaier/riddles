@@ -1261,12 +1261,15 @@ function debrisFor(seed: number, cell: number, wind: Wind, speed: Speed, world: 
   const reach = (radius + RADIUS) * k
   const span = minGap(seed, x - radius - RADIUS, x + radius + RADIUS, speed, world)
   const floor = corridorAt(seed, x, speed, world).bottom
-  // High when the firefly passes (fly under it) – or already low (fly over it).
-  const under = need ?? r(2) < 0.6
+  // It comes loose late – still high, maybe still wobbling in its cleft when the firefly passes
+  // (fly under it) – or early, already low (fly over it): never in the middle of the way.
+  const under = need ?? r(2) < 0.5
   const lo = under ? span.top + radius + 0.15 : span.top + PASSAGE + radius + reach
   const hi = under ? span.bottom - PASSAGE - radius - reach : span.bottom - radius - 0.15
   if (hi < lo) return undefined
-  const at = lo + (hi - lo) * r(3)
+  // How much later or earlier than just in time: up to about a metre of flight.
+  const shift = 0.2 + r(3) * 0.7
+  const at = under ? lo - shift : hi + shift
   return { x, r: radius, rest: caveAt(seed, x, speed, world).top - 0.25, at, k, floor, wood: r(4) < 0.5 }
 }
 
