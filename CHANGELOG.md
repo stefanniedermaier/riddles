@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.0] – 2026-12-06
+
+Cave Flyer gets harder and livelier: rivers, springs and driftwood at the waterfalls, Venus
+flytraps and owls on a wave in the night forest, twice as many pillars in the great cavern,
+icicles that fall in view, marked lava pools and wind that blows out of the cave itself. On
+phones it is flown upright.
+
 ### Changed
 
 - **Cave Flyer, great cavern:** twice as many gaps to fly through – pillars are about half
