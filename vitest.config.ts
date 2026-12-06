@@ -10,6 +10,10 @@ export default mergeConfig(
       exclude: [...configDefaults.exclude, 'e2e/**', '.claude/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
       testTimeout: 30_000,
+      // Hooks as long as tests: the global afterAll waits for dynamic imports (setup.ts), and a
+      // lobby imports the whole game registry – under coverage on a busy runner that took over
+      // the default 10 s (LinksLobby, failing the coverage job).
+      hookTimeout: 30_000,
       setupFiles: ['./src/__tests__/setup.ts'],
       // `npm run test:coverage` (CI: for SonarQube Cloud). lcov is what SonarQube reads.
       coverage: {

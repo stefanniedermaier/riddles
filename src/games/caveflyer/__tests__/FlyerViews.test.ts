@@ -95,6 +95,47 @@ describe('Cave Flyer views', () => {
     wrapper.unmount()
   })
 
+  it('on a phone held sideways asks for portrait, covers the flight with a note and pauses it', async () => {
+    const lock = vi.fn(() => Promise.resolve())
+    const unlock = vi.fn()
+    vi.stubGlobal('screen', { orientation: { lock, unlock } })
+    // The phone is turned while flying.
+    let sideways = false
+    const listeners: (() => void)[] = []
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('orientation: landscape') && sideways
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+      removeEventListener: () => undefined,
+    }))
+    const { wrapper } = await mountAt('/caveflyer/play/endless?new=1')
+    expect(lock).toHaveBeenCalledWith('portrait')
+    expect(wrapper.find('.upright').exists()).toBe(false)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    await flushPromises()
+    runFrames(20)
+    sideways = true
+    for (const listener of listeners) listener()
+    await flushPromises()
+    expect(document.querySelector('.upright')?.textContent).toContain('Turn your phone upright')
+    expect(wrapper.text()).toContain('Paused – touch to fly on')
+    // A key does not fly on under the note.
+    const ticks = loadRun('endless')!.ticks
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    await flushPromises()
+    runFrames(20)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+    expect(loadRun('endless')!.ticks).toBe(ticks)
+    sideways = false
+    for (const listener of listeners) listener()
+    await flushPromises()
+    expect(document.querySelector('.upright')).toBeNull()
+    wrapper.unmount()
+    expect(unlock).toHaveBeenCalled()
+  })
+
   it('the dark flight starts its own run and saves it under its own mode', async () => {
     const { wrapper } = await mountAt('/caveflyer/play/dark?new=1')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))

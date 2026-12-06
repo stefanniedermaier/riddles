@@ -1,12 +1,13 @@
 /**
  * The waterfalls: a teal grotto full of falling water. Far away waterfalls pour down
  * (parallax 0.15), mist clouds drift, mossy rocks stand in the haze (parallax 0.45); the walls
- * glint wet, moss hangs from the ceiling, drops fall from it and small pools lie on the floor.
- * Hazards: mossy, dripping roots and wet rocks, dewy webs. The water curtains themselves are
- * drawn with the wind (`wind.ts`).
+ * glint wet, moss hangs from the ceiling and drops fall from it. Hazards: mossy, dripping roots
+ * and wet rocks, dewy webs, springs shooting up columns of water from their pools (a pool is
+ * always a spring's) and rivers whose water sinks and rises. The water curtains and the
+ * driftwood they carry are drawn with the wind (`wind.ts`).
  */
-import { caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
-import { alpha, drawDrip, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
+import { caveAt, geyserAt, geyserColumn, HEIGHT, isOpen, obstacleIn, riverAt, riverLevel, SLOT, slotsAround, unit, type Obstacle } from '../logic/cave'
+import { alpha, drawDrip, drawHazardBody, drawHazardEdge, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 import { drawWeb } from './grotto'
 
 export const FALLS: Palette = {
@@ -27,7 +28,6 @@ export const FALLS: Palette = {
 const D_FALL = 131
 const D_ROCK = 132
 const D_MOSS = 133
-const D_POOL = 134
 
 export function fallsBack(f: Frame): void {
   drawFarFalls(f)
@@ -105,7 +105,7 @@ function drawRocks({ ctx, view, u, oy, left, visible, fade }: Frame): void {
   ctx.globalAlpha = 1
 }
 
-/** Moss and dripping water on the ceiling, small pools with a glint on the floor. */
+/** Moss and dripping water on the ceiling; rivers and the springs' pools on the floor. */
 export function fallsSurface(f: Frame, weight: (wx: number) => number): void {
   const { ctx, u, view } = f
   // Moss strands from the ceiling, some with a drop falling from them.
@@ -136,30 +136,145 @@ export function fallsSurface(f: Frame, weight: (wx: number) => number): void {
       ctx.fill()
     }
   }
-  // Pools on the floor.
-  for (const i of items(f.left, f.visible, 2.3)) {
-    const r = (k: number) => unit(view.seed, D_POOL + k * 3, i)
-    if (r(0) < 0.5) continue
-    const wx = i * 2.3 + r(1)
-    const w = weight(wx)
-    if (w <= 0) continue
-    const { bottom } = caveAt(view.seed, wx, view.speed, view.world)
-    const x = f.toX(wx)
-    const y = f.toY(bottom + 0.04)
-    const pw = (0.35 + r(2) * 0.35) * u
-    ctx.globalAlpha = w
-    ctx.fillStyle = 'rgba(80, 200, 190, 0.55)'
+  ctx.globalAlpha = 1
+  drawRivers(f, weight)
+  drawSprings(f)
+}
+
+type Geyser = Extract<Obstacle, { kind: 'geyser' }>
+
+/**
+ * Rivers: water in a basin in the floor, its surface where it stands now (it sinks and rises
+ * as the firefly flies on), ripples drifting along it. The rock it uncovers stays dark and wet
+ * up to the high-water line, with a pale line of foam where the water reaches at its highest –
+ * so the banks show how high it comes back.
+ */
+function drawRivers(f: Frame, weight: (wx: number) => number): void {
+  const { ctx, u, view } = f
+  const seen = new Set<number>()
+  for (let wx = Math.floor(f.left / (2 * SLOT)) * 2 * SLOT; wx < f.left + f.visible + 2 * SLOT; wx += 2 * SLOT) {
+    const river = riverAt(view.seed, wx + 1, view.speed, view.world)
+    if (!river || seen.has(river.from) || weight(river.from + SLOT) <= 0) continue
+    seen.add(river.from)
+    const level = riverLevel(river, view.x)
+    const xs: number[] = []
+    const floors: number[] = []
+    for (let x = river.from; x <= river.to + 1e-6; x += 0.15) {
+      xs.push(x)
+      floors.push(caveAt(view.seed, x, view.speed, view.world).bottom)
+    }
+    // Wet rock between the high-water line and the water.
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = 'rgba(2, 14, 14, 0.75)'
+    ctx.lineWidth = Math.max(2, 0.16 * u)
     ctx.beginPath()
-    ctx.ellipse(x, y, pw, 0.06 * u, 0, 0, TAU)
-    ctx.fill()
-    const glint = view.motion ? 0.5 + 0.5 * Math.sin(view.time * 2 + i) : 0.8
-    ctx.strokeStyle = `rgba(230, 255, 252, ${alpha(0.8 * glint)})`
-    ctx.lineWidth = Math.max(1, 0.025 * u)
-    ctx.beginPath()
-    ctx.moveTo(x - pw * 0.5, y - 0.01 * u)
-    ctx.lineTo(x + pw * 0.2, y - 0.01 * u)
+    let open = false
+    xs.forEach((x, k) => {
+      const y = floors[k]!
+      const wet = y >= river.high - 0.02 && y < level
+      if (wet && !open) ctx.moveTo(f.toX(x), f.toY(y) + 0.06 * u)
+      if (wet) ctx.lineTo(f.toX(x), f.toY(y) + 0.06 * u)
+      open = wet
+    })
     ctx.stroke()
-    f.lights.push({ x, y, r: pw * 1.4, color: 'rgba(150, 255, 240, 0.25)', core: 0 })
+    // The foam line at the high-water mark, on both banks.
+    ctx.strokeStyle = 'rgba(220, 255, 250, 0.55)'
+    ctx.lineWidth = Math.max(1, 0.03 * u)
+    for (const side of [0, xs.length - 1]) {
+      const step = side === 0 ? 1 : -1
+      let k = side
+      while (k > 0 && k < xs.length - 1 && floors[k]! < river.high) k += step
+      const x = f.toX(xs[k]!)
+      const y = f.toY(river.high)
+      ctx.beginPath()
+      ctx.moveTo(x - 0.25 * u * step, y - 0.02 * u)
+      ctx.lineTo(x + 0.35 * u * step, y + 0.02 * u)
+      ctx.stroke()
+    }
+    // The water: from its surface down to the rock.
+    const water = new Path2D()
+    water.moveTo(f.toX(xs[0]!), f.toY(level))
+    for (let k = 0; k < xs.length; k++) water.lineTo(f.toX(xs[k]!), f.toY(Math.min(level, floors[k]!)))
+    for (let k = xs.length - 1; k >= 0; k--) water.lineTo(f.toX(xs[k]!), f.toY(floors[k]!))
+    water.closePath()
+    const g = ctx.createLinearGradient(0, f.toY(level), 0, f.toY(level + river.depth + river.amp))
+    g.addColorStop(0, 'rgba(70, 190, 180, 0.75)')
+    g.addColorStop(1, 'rgba(10, 60, 60, 0.9)')
+    ctx.fillStyle = g
+    ctx.fill(water)
+    // The surface: a bright line where it is water, with ripples drifting along.
+    ctx.save()
+    ctx.clip(water)
+    ctx.strokeStyle = 'rgba(225, 255, 250, 0.85)'
+    ctx.lineWidth = Math.max(1.2, 0.04 * u)
+    ctx.beginPath()
+    ctx.moveTo(f.toX(river.from), f.toY(level) + 0.5)
+    ctx.lineTo(f.toX(river.to), f.toY(level) + 0.5)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(200, 255, 245, 0.35)'
+    ctx.lineWidth = Math.max(1, 0.025 * u)
+    const drift = view.motion ? view.time * 0.6 : 0
+    for (let k = 0; k < 7; k++) {
+      const x = river.from + ((k * 1.9 + drift) % (river.to - river.from))
+      const y = f.toY(level + 0.18 + (k % 3) * 0.16)
+      ctx.beginPath()
+      ctx.moveTo(f.toX(x), y)
+      ctx.lineTo(f.toX(x + 0.5), y)
+      ctx.stroke()
+    }
+    ctx.restore()
+    f.lights.push({ x: f.toX((river.from + river.to) / 2), y: f.toY(level), r: 2.5 * u, color: 'rgba(120, 230, 215, 0.2)', core: 0 })
+  }
+}
+
+/**
+ * A spring's pool in the floor (drawn over the wall): a ring of pale pebbles round dark water,
+ * calm, then boiling ever harder – bubbles, little spurts and wisps of spray – before it shoots.
+ */
+function drawSprings(f: Frame): void {
+  const { view } = f
+  for (const slot of slotsAround(f.left + f.visible / 2, f.visible / 2 + 2)) {
+    const o = obstacleIn(view.seed, slot, view.speed, view.world)
+    if (o?.kind === 'geyser') drawSpringPool(f, o)
+  }
+}
+
+function drawSpringPool(f: Frame, g: Geyser): void {
+  const { ctx, u, view, toX, toY } = f
+  const state = geyserAt(g, view.x)
+  const x = toX(g.x)
+  const y = toY(g.floor)
+  const w = (g.w / 2 + 0.25) * u
+  ctx.fillStyle = 'rgba(30, 110, 105, 0.95)'
+  ctx.beginPath()
+  ctx.ellipse(x, y + 0.03 * u, w, 0.1 * u, 0, 0, TAU)
+  ctx.fill()
+  const boil = state.state === 'boil' ? state.boil : state.state === 'calm' ? 0.1 : 1
+  glow(ctx, x, y, w * (1.2 + boil), `rgba(150, 255, 240, ${alpha(0.15 + 0.3 * boil)})`)
+  // Pebbles round the pool.
+  for (const k of [-1.25, -1.05, 1.05, 1.25]) {
+    const px = x + k * w
+    const size = (Math.abs(k) > 1.15 ? 0.08 : 0.11) * u
+    ctx.fillStyle = '#5f7f77'
+    ctx.strokeStyle = 'rgba(215, 255, 248, 0.7)'
+    ctx.lineWidth = Math.max(1, 0.02 * u)
+    ctx.beginPath()
+    ctx.ellipse(px, y - size * 0.2, size * 1.3, size, 0, Math.PI, TAU)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+  }
+  if (!view.motion) return
+  // Bubbles and spurts, more and higher as it boils.
+  ctx.fillStyle = 'rgba(225, 255, 252, 0.9)'
+  const count = 2 + Math.round(boil * 6)
+  for (let i = 0; i < count; i++) {
+    const t = (view.time * (1 + boil * 2.5) + i * 0.29 + g.phase) % 1
+    const bx = x + Math.sin(i * 2.1 + g.x) * w * 0.7
+    ctx.globalAlpha = 1 - t
+    ctx.beginPath()
+    ctx.arc(bx, y - t * (0.15 + boil * 0.6) * u, Math.max(1, (0.035 + 0.025 * boil) * u), 0, TAU)
+    ctx.fill()
   }
   ctx.globalAlpha = 1
 }
@@ -179,8 +294,59 @@ function drips(f: Frame, points: readonly { x: number; y: number }[]): void {
   }
 }
 
+/**
+ * A spring's column of water: its rectangle is the hitbox (dark water with a pale rim, like
+ * everything deadly), streaks rushing up inside, a crown of foam and spray on top.
+ */
+function drawColumn(f: Frame, g: Geyser): void {
+  const { ctx, u, view, toX, toY } = f
+  const column = geyserColumn(g, view.x)
+  if (!column) return
+  const body = new Path2D()
+  column.forEach((p, i) => (i ? body.lineTo(toX(p.x), toY(p.y)) : body.moveTo(toX(p.x), toY(p.y))))
+  body.closePath()
+  drawHazardBody(f, body)
+  const top = toY(column[2]!.y)
+  const x = toX(g.x)
+  const half = (g.w / 2) * u
+  const fill = ctx.createLinearGradient(x - half, 0, x + half, 0)
+  fill.addColorStop(0, 'rgba(20, 90, 90, 0.95)')
+  fill.addColorStop(0.5, 'rgba(60, 160, 155, 0.95)')
+  fill.addColorStop(1, 'rgba(20, 90, 90, 0.95)')
+  ctx.fillStyle = fill
+  ctx.fill(body)
+  ctx.save()
+  ctx.clip(body)
+  ctx.strokeStyle = 'rgba(225, 255, 250, 0.55)'
+  ctx.lineWidth = Math.max(1, 0.03 * u)
+  ctx.lineCap = 'round'
+  const rush = view.motion ? view.time * 9 : 0
+  for (let k = 0; k < 4; k++) {
+    const sx = x + (k / 3 - 0.5) * half * 1.3
+    for (let y = toY(g.floor) - ((rush * u * 0.3 + k * 0.37 * u) % (0.9 * u)); y > top; y -= 0.9 * u) {
+      ctx.beginPath()
+      ctx.moveTo(sx, y)
+      ctx.lineTo(sx, y - 0.35 * u)
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+  drawHazardEdge(f, body)
+  // The crown: foam and spray spilling over the top.
+  ctx.fillStyle = 'rgba(235, 255, 252, 0.9)'
+  for (let k = 0; k < 5; k++) {
+    const a = Math.PI * (1.1 + (k / 4) * 0.8)
+    const bob = view.motion ? Math.sin(view.time * 7 + k) * 0.03 * u : 0
+    ctx.beginPath()
+    ctx.arc(x + Math.cos(a) * half * 0.9, top + Math.sin(a) * half * 0.35 + bob, (0.09 + (k % 2) * 0.04) * u, 0, TAU)
+    ctx.fill()
+  }
+  f.lights.push({ x, y: top, r: half * 3, color: 'rgba(150, 255, 240, 0.35)', core: 0 })
+}
+
 export function fallsObstacle(f: Frame, obstacle: Obstacle): void {
-  if (obstacle.kind === 'web') drawWeb(f, obstacle)
+  if (obstacle.kind === 'geyser') drawColumn(f, obstacle)
+  else if (obstacle.kind === 'web') drawWeb(f, obstacle)
   else if (obstacle.kind === 'root') {
     drawSpike(f, obstacle.points, 'strands', 'rgba(70, 160, 120, 0.45)')
     drips(f, obstacle.points)

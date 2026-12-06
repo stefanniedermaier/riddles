@@ -18,6 +18,7 @@ import { useArcadeSession } from '@/core/useArcadeSession'
 import type { PlayRouteProps } from '../routes'
 import FlyerField from './FlyerField.vue'
 import FlyerRules from './FlyerRules.vue'
+import FlyerUpright from './FlyerUpright.vue'
 import { descriptor, type Variant } from './index'
 import { biomeOf, biomesUpTo, stretchAt, type Biome } from './logic/biomes'
 import { distanceOf, newRun, step, type FlyerRun } from './logic/engine'
@@ -135,7 +136,14 @@ const crashing = ref(false)
 
 const bestScore = session.best(() => hud.value.score)
 
-const blocked = computed(() => !hasRun.value || dialogOpen.value || result.value !== null || crashing.value)
+/** A phone held sideways (where it cannot be locked upright): the flight waits under a note. */
+const sideways = ref(false)
+function onSideways(on: boolean): void {
+  sideways.value = on
+  if (on) pause()
+}
+
+const blocked = computed(() => !hasRun.value || dialogOpen.value || result.value !== null || crashing.value || sideways.value)
 
 // ---------------------------------------------------------------------------
 // Flight
@@ -394,6 +402,8 @@ onBeforeUnmount(() => {
       {{ banner ? t('caveflyer.play.entered', { biome: t(`caveflyer.biomes.${banner}`) }) : '' }}
     </p>
   </main>
+
+  <FlyerUpright @change="onSideways" />
 
   <PauseMenu
     v-model:open="menuOpen"

@@ -32,6 +32,12 @@ import {
   isOpen,
   obstacleIn,
   owlAt,
+  trapAt,
+  geyserAt,
+  debrisAt,
+  riverAt,
+  riverLevel,
+  waterAt,
   PASSAGE,
   RADIUS,
   SKY,
@@ -221,10 +227,10 @@ describe('corridor with biomes', () => {
     }
     expect(kinds.grotto).toEqual(new Set(['root', 'rock', 'spider', 'web']))
     expect(kinds.cavern).toEqual(new Set(['pillar', 'root', 'rock']))
-    expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web']))
+    expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web', 'geyser']))
     expect(kinds.ice).toEqual(new Set(['icicle', 'rock']))
     expect(kinds.lava).toEqual(new Set(['blob', 'rock', 'root']))
-    expect(kinds.forest).toEqual(new Set(['tree', 'branch', 'owl']))
+    expect(kinds.forest).toEqual(new Set(['tree', 'trap', 'branch', 'owl']))
     expect(winds.falls).toEqual(new Set(['water', 'spray']))
     expect(winds.lava).toEqual(new Set(['heat']))
     expect(winds.ice).toEqual(new Set(['draught']))
@@ -245,6 +251,35 @@ describe('new hazards', () => {
     }
   })
 
+  it('the great cavern is full of pillars; close ones can be flown straight through', () => {
+    let pillars = 0
+    let close = 0
+    let narrowest = Infinity
+    for (const seed of SEEDS) {
+      let before: Extract<Obstacle, { kind: 'pillar' }> | null = null
+      for (let slot = 0; slot < 1500; slot++) {
+        const o = obstacleIn(seed, slot, 'normal')
+        if (o?.kind !== 'pillar') {
+          before = null
+          continue
+        }
+        pillars++
+        if (before) {
+          const between = Math.min(...o.upper.map((p) => p.x)) - Math.max(...before.upper.map((p) => p.x))
+          if (between < 0.95 * scrollSpeed(o.upper[2].x, 'normal')) {
+            close++
+            const overlap = Math.min(o.lower[2].y, before.lower[2].y) - Math.max(o.upper[2].y, before.upper[2].y)
+            narrowest = Math.min(narrowest, overlap)
+          }
+        }
+        before = o
+      }
+    }
+    expect(pillars).toBeGreaterThan(120)
+    expect(close).toBeGreaterThan(10)
+    expect(narrowest).toBeGreaterThanOrEqual(2 * RADIUS + 0.6)
+  })
+
   it('lava blobs jump out of their pool and leave a passage above at their highest', () => {
     for (const seed of SEEDS) {
       for (const blob of obstaclesOf('blob', seed, 'normal')) {
@@ -263,19 +298,22 @@ describe('new hazards', () => {
     }
   })
 
-  it('trees, branches and owls keep the middle lane free and leave a passage', () => {
+  it('trees, flytraps, branches and owls keep the middle lane free and leave a passage', () => {
     for (const seed of SEEDS) {
       const canopy = [...obstaclesOf('branch', seed, 'normal'), ...obstaclesOf('owl', seed, 'normal')]
       expect(canopy.length).toBeGreaterThan(30)
-      const lowestCanopy = Math.max(
-        ...canopy.map((o) => (o.kind === 'owl' ? o.y + o.r : o.points[2].y)),
-      )
+      // The lowest point of an owl's wave, or a branch's tip.
+      const lowest = (o: (typeof canopy)[number]) => (o.kind === 'owl' ? o.mid + o.amp + o.r : o.points[2].y)
+      const lowestCanopy = Math.max(...canopy.map(lowest))
       for (const tree of obstaclesOf('tree', seed, 'normal')) {
         expect(tree.crown.y - tree.crown.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE)
         expect(hitsObstacle({ x: tree.crown.x, y: tree.crown.y }, RADIUS, tree)).toBe(true)
       }
+      for (const trap of obstaclesOf('trap', seed, 'normal')) {
+        expect(trap.peak - trap.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE - 1e-9)
+      }
       for (const o of canopy) {
-        const tipY = o.kind === 'owl' ? o.y + o.r : o.points[2].y
+        const tipY = lowest(o)
         const tipX = o.kind === 'owl' ? o.x : o.points[2].x
         expect(corridorAt(seed, tipX, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
         expect(o.kind !== 'owl' || hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
@@ -299,6 +337,97 @@ describe('new hazards', () => {
   })
 })
 
+describe('waterfalls', () => {
+  it('springs boil, shoot up and fall back – leaving the passage below the ceiling at their highest', () => {
+    const springs = SEEDS.flatMap((seed) => obstaclesOf('geyser', seed, 'normal').map((g) => ({ seed, g })))
+    expect(springs.length).toBeGreaterThan(15)
+    for (const { seed, g } of springs) {
+      const { top } = corridorAt(seed, g.x, 'normal')
+      expect(g.top - top).toBeGreaterThanOrEqual(PASSAGE)
+      const states = new Set<string>()
+      let highest = Infinity
+      for (let fx = g.x - g.period; fx < g.x + g.period; fx += 0.02) {
+        const at = geyserAt(g, fx)
+        states.add(at.state)
+        highest = Math.min(highest, at.top)
+      }
+      expect(states).toEqual(new Set(['calm', 'boil', 'shoot', 'up', 'fall']))
+      expect(highest).toBeCloseTo(g.top)
+      // Up: the column is deadly; calm: only the pool is there.
+      const up = { ...g, phase: 0.8 - g.x / g.period - Math.floor(0.8 - g.x / g.period) }
+      expect(geyserAt(up, g.x).state).toBe('up')
+      expect(hitsObstacle({ x: g.x, y: (g.top + g.floor) / 2 }, RADIUS, up)).toBe(true)
+      const calm = { ...g, phase: 0.2 - g.x / g.period - Math.floor(0.2 - g.x / g.period) }
+      expect(hitsObstacle({ x: g.x, y: g.floor - RADIUS - 0.1 }, RADIUS, calm)).toBe(false)
+    }
+  })
+
+  it('driftwood wobbles in its cleft, falls with a water curtain and leaves the passage on one side as the firefly crosses', () => {
+    let count = 0
+    let under = 0
+    for (const seed of SEEDS) {
+      for (let cell = 0; cell < 600; cell++) {
+        const debris = windIn(seed, cell, 'normal')?.debris
+        if (!debris) continue
+        count++
+        const reach = debris.r + RADIUS
+        const { top, bottom } = corridorAt(seed, debris.x, 'normal')
+        let low = -Infinity
+        let high = Infinity
+        for (let fx = debris.x - reach; fx <= debris.x + reach; fx += 0.02) {
+          const { y } = debrisAt(debris, fx)
+          high = Math.min(high, y - debris.r)
+          low = Math.max(low, y + debris.r)
+        }
+        // Room above it or below it all the way through the crossing.
+        expect(Math.max(high - top, bottom - low)).toBeGreaterThanOrEqual(PASSAGE - 0.05)
+        if (bottom - low >= PASSAGE - 0.05) under++
+        // A warning first: it wobbles in the cleft before it comes loose; at the end it is gone.
+        const release = debris.x - (debris.at - debris.rest) / debris.k
+        expect(debrisAt(debris, release - 1).state).toBe('wobble')
+        expect(debrisAt(debris, debris.x + 20).state).toBe('gone')
+      }
+    }
+    expect(count).toBeGreaterThan(15)
+    expect(under).toBeGreaterThan(0)
+    expect(under).toBeLessThan(count)
+  })
+
+  it('a river sinks and rises, is high at both ends, never spills and always leaves the passage', () => {
+    const found: { seed: number; from: number }[] = []
+    const inWater: boolean[] = []
+    for (const seed of SEEDS) {
+      for (let x = 0; x < 9000; x += 2 * SLOT) {
+        const river = riverAt(seed, x + 1, 'normal')
+        if (!river) continue
+        found.push({ seed, from: river.from })
+        expect(riverLevel(river, river.from)).toBeCloseTo(river.high)
+        expect(riverLevel(river, river.to)).toBeCloseTo(river.high)
+        let lowest = -Infinity
+        for (let fx = river.from; fx <= river.to; fx += 0.1) {
+          const level = riverLevel(river, fx)
+          lowest = Math.max(lowest, level)
+          // Below the rims, so it stays in its basin.
+          expect(level).toBeGreaterThanOrEqual(caveAt(seed, river.from, 'normal').bottom - 1e-9)
+          expect(level).toBeGreaterThanOrEqual(caveAt(seed, river.to, 'normal').bottom - 1e-9)
+          // What the firefly meets: the water when it gets there.
+          const room = corridorAt(seed, fx, 'normal')
+          expect(room.bottom).toBe(Math.min(caveAt(seed, fx, 'normal').bottom, waterAt(seed, fx, fx, 'normal')))
+          expect(room.bottom - room.top).toBeGreaterThanOrEqual(PASSAGE)
+        }
+        expect(lowest - river.high).toBeCloseTo(river.amp)
+        // The water is a floor: just in it is a crash, just above it not.
+        const mid = (river.from + river.to) / 2
+        const level = waterAt(seed, mid, mid, 'normal')
+        if (level < caveAt(seed, mid, 'normal').bottom - 0.2) inWater.push(crashes(seed, { x: mid, y: level - RADIUS + 0.05 }, 'normal'))
+      }
+    }
+    expect(found.length).toBeGreaterThan(5)
+    expect(inWater.length).toBeGreaterThan(3)
+    expect(inWater.every(Boolean)).toBe(true)
+  })
+})
+
 describe('forest look', () => {
   it('an owl flies in from the right and out to the left, and is only met where it meets the firefly', () => {
     const owl = obstaclesOf('owl', SEEDS[0]!, 'normal')[0]!
@@ -310,6 +439,49 @@ describe('forest look', () => {
     // Its flight path is no wall: the same height a little earlier or later is free.
     expect(hitsObstacle({ x: owl.x - 1, y: owl.y }, RADIUS, owl)).toBe(false)
     expect(hitsObstacle({ x: owl.x + 1, y: owl.y }, RADIUS, owl)).toBe(false)
+  })
+
+  it('an owl flies on a wave between the sky and the middle lane', () => {
+    const owls = SEEDS.flatMap((seed) => obstaclesOf('owl', seed, 'normal'))
+    expect(owls.length).toBeGreaterThan(20)
+    for (const owl of owls) {
+      let high = Infinity
+      let low = -Infinity
+      for (let fx = owl.x - 20; fx <= owl.x + 20; fx += 0.05) {
+        const { y } = owlAt(owl, fx)
+        high = Math.min(high, y)
+        low = Math.max(low, y)
+      }
+      // It really goes up and down – and nothing can pass above it at its highest.
+      expect(low - high).toBeGreaterThan(1.4)
+      expect(high - owl.r - SKY).toBeLessThan(2 * RADIUS)
+      expect(high - owl.r).toBeGreaterThanOrEqual(SKY)
+    }
+  })
+
+  it('a flytrap lies open on the floor, twitches, snaps up before the firefly gets there and sinks back behind it', () => {
+    const traps = SEEDS.flatMap((seed) => obstaclesOf('trap', seed, 'normal').map((trap) => ({ seed, trap })))
+    expect(traps.length).toBeGreaterThan(20)
+    for (const { seed, trap } of traps) {
+      const { bottom } = corridorAt(seed, trap.x, 'normal')
+      const arrive = trap.x - trap.r - RADIUS
+      // Open and low while out of view (a portrait field shows 6.4 units ahead), twitching in view.
+      expect(trapAt(trap, trap.x - 6.4).state).toBe('open')
+      expect(trapAt(trap, trap.x - 6.4).y).toBeGreaterThan(bottom - 0.5)
+      expect(trapAt(trap, trap.x - trap.trigger - 0.1).state).toBe('twitch')
+      // Fully up well before the firefly arrives and while it passes; it snaps quite high.
+      for (let fx = trap.x - trap.trigger + 0.71; fx <= trap.x + trap.r + RADIUS + 0.2; fx += 0.05) {
+        expect(trapAt(trap, fx).y).toBe(trap.peak)
+      }
+      expect(arrive - (trap.x - trap.trigger + 0.7)).toBeGreaterThan(1.5)
+      expect(bottom - trap.peak).toBeGreaterThanOrEqual(1.2)
+      // The head and its stalk are deadly at the peak, above the head is free.
+      expect(hitsObstacle({ x: trap.x, y: trap.peak }, RADIUS, trap)).toBe(true)
+      expect(hitsObstacle({ x: trap.x, y: (trap.peak + bottom) / 2 }, RADIUS, trap)).toBe(true)
+      expect(hitsObstacle({ x: trap.x, y: trap.peak - trap.r - RADIUS - 0.05 }, RADIUS, trap)).toBe(false)
+      // Behind the firefly it sinks back down.
+      expect(trapAt(trap, trap.x + 6).state).toBe('open')
+    }
   })
 
   it('branches reach in at a flat angle; below a mushroom cap only the stalk is deadly', () => {
@@ -351,21 +523,26 @@ describe('falling icicles', () => {
         }
         const { top, bottom } = corridorAt(seed, (a.x + b.x) / 2, speed)
         const lowest = Math.min(...icicleShape(icicle, arrive).map((p) => p.y))
+        const middle = (a.x + b.x) / 2
         const checks = icicle.early
           ? {
-              // Stuck in the floor at least 0.9 s before the firefly gets there, room above it,
-              // and it wobbled first.
-              stuckEarly: icicleAt(icicle, arrive - v * 0.9).state === 'stuck',
+              // It hangs still until it is in view (a portrait field shows 6.4 units ahead),
+              // wobbles, falls in view and sticks in the floor while it is still well ahead,
+              // with room above it.
+              stillOutOfView: icicleAt(icicle, middle - 6.25).state === 'hang',
+              warned: icicleAt(icicle, middle - Math.min(v * 1.5, 5) - 0.01).state === 'wobble',
+              stuckEarly: icicleAt(icicle, arrive - 1.4).state === 'stuck',
+              stuckInTime: icicleAt(icicle, arrive - v * 0.25).state === 'stuck',
               room: lowest - top >= PASSAGE,
-              warned: ['wobble', 'hang'].includes(icicleAt(icicle, arrive - v * 2.2).state),
             }
           : {
-              // Room below it, and it only starts falling a while after the firefly has passed.
+              // Room below it; it only moves once the firefly is past and lands right behind
+              // it, in view (a portrait field shows 2.1 units behind the firefly).
               room: bottom - icicle.points[2].y >= PASSAGE,
-              stillHanging: icicleAt(icicle, leave + v * 0.25 - 0.01).state !== 'fall',
-              landsBehind: icicleAt(icicle, leave + v * 0.25 + v * 0.9).state === 'stuck',
+              stillHanging: icicleAt(icicle, leave - 0.01).state === 'hang',
+              landsInView: icicleAt(icicle, middle + 1.95).state === 'stuck',
             }
-        expect(Object.values(checks).every(Boolean)).toBe(true)
+        expect(checks, `${speed} ${icicle.early} v=${v.toFixed(2)}`).toEqual(Object.fromEntries(Object.keys(checks).map((k) => [k, true])))
       }
     }
   })

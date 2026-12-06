@@ -20,6 +20,20 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.22.0',
+    date: '2026-12-06',
+    en: [
+      'Cave Flyer’s waterfalls: rivers rise and fall beneath you, springs boil and shoot water up, and driftwood wobbles loose and falls with the water.',
+      'Cave Flyer’s night forest is harder: owls fly in waves, and Venus flytraps snap up from the ground. The great cavern has twice as many gaps to fly through.',
+      'Icicles fall where you can see them, lava pools are marked on the floor, and the wind blows out of openings in the cave. On phones Cave Flyer is flown upright, and the forest moon no longer jumps.',
+    ],
+    de: [
+      'Die Wasserfälle in Cave Flyer: Flüsse steigen und sinken unter dir, Quellen brodeln und schießen Wasser nach oben, und Treibholz löst sich wackelnd und fällt mit dem Wasser herab.',
+      'Der Nachtwald in Cave Flyer ist schwerer: Eulen fliegen in Wellen, und Venusfliegenfallen schnappen vom Boden nach oben. Die Große Halle hat doppelt so viele Lücken zum Durchfliegen.',
+      'Eiszapfen fallen dort, wo du sie siehst, Lavabecken sind am Boden markiert, und der Wind bläst aus Öffnungen in der Höhle. Auf dem Handy wird Cave Flyer hochkant geflogen, und der Mond im Wald springt nicht mehr.',
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2026-12-02',
     en: [

@@ -97,6 +97,19 @@ describe('drawScene', () => {
     }
   })
 
+  it('draws the moving hazards and the wind of every biome in every state', () => {
+    // Fly through a whole stretch of each biome, frame by frame: springs calm, boiling and
+    // shooting, rivers high and low, driftwood stuck, wobbling, falling and gone, flytraps and
+    // owls on their way, every kind of wind up and down.
+    for (const biome of BIOMES) {
+      const { middle } = placesOf(biome)
+      const half = middle - distanceAt(timeAt(middle, 'normal') - BIOME_TIME / 2 + 1, 'normal')
+      const seen = new Set<Biome>()
+      for (let x = middle - half; x < middle + half; x += 0.4) seen.add(drawScene(fakeContext().ctx, view(x, { time: x * 0.37 })).b)
+      expect(seen).toEqual(new Set([biome]))
+    }
+  })
+
   it('draws flights saved before biomes as the grotto', () => {
     const { ctx } = fakeContext()
     expect(drawScene(ctx, view(placesOf('lava').middle, { world: 1 }))).toEqual({ a: 'grotto', b: 'grotto', t: 0 })

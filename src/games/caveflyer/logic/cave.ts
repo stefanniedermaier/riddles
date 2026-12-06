@@ -14,7 +14,7 @@
  *   of glow drops. Which obstacles come up depends on the biome – the grotto has roots, rocks,
  *   spiders and webs (only the web itself is deadly, not its threads); the great cavern
  *   pillars; the ice cave falling icicles; the ember depths jumping lava blobs; the night
- *   forest trees, branches and owls.
+ *   forest trees, snapping flytraps, branches and owls flying on a wave.
  * - Every obstacle leaves a passage of at least `PASSAGE` units – a spider at every point of
  *   its swing, an icicle in every state, a lava blob at the top of its jump.
  * - Wind currents (up or down, water curtains, spray, heat) blow over stretches of their own
@@ -114,6 +114,7 @@ const CH_BOTTOM = 4
 const CH_SLOT = 10
 const CH_WIND = 60
 const CH_FOREST = 70
+const CH_FALLS = 90
 
 // ---------------------------------------------------------------------------
 // Corridor shape per biome
@@ -136,7 +137,7 @@ const SHAPES: Record<Biome, Shape> = {
   cavern: { gap: 1.4, amp: 0.55, rough: 1.2, shift: 0, open: 0 },
   falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
   ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
-  lava: { gap: 0.94, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
+  lava: { gap: 1, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
   forest: { gap: 1.15, amp: 0.5, rough: 0.7, shift: 0.6, open: 1 },
 }
 
@@ -199,8 +200,16 @@ export interface Bounds {
   bottom: number
 }
 
-/** Ceiling and floor at `x`, roughness included. */
+/** Ceiling and floor at `x`, roughness included (and a river's basin dug into the floor). */
 export function caveAt(seed: number, x: number, speed: Speed, world: World = WORLD): Bounds {
+  const rock = rockAt(seed, x, speed, world)
+  const river = world === 1 ? null : riverAt(seed, x, speed, world)
+  if (!river) return rock
+  return { top: rock.top, bottom: rock.bottom + river.depth * basin(river, x) }
+}
+
+/** Ceiling and floor at `x` without a river's basin. */
+function rockAt(seed: number, x: number, speed: Speed, world: World): Bounds {
   const shape = shapeAt(seed, x, speed, world)
   const centre = centreOf(seed, x, speed, shape)
   const half = shapedGap(x, speed, shape) / 2
@@ -215,10 +224,90 @@ export function caveAt(seed: number, x: number, speed: Speed, world: World = WOR
 /** Is the ceiling open (the forest sky) where it lies at `top`? */
 export const isOpen = (top: number): boolean => top < SKY
 
-/** The room the firefly has at `x`: the ceiling, or the sky's limit where it is open. */
+/**
+ * The room the firefly has at `x`: the ceiling, or the sky's limit where it is open – and the
+ * floor, or a river's water where it stands higher when the firefly gets to `x`.
+ */
 export function corridorAt(seed: number, x: number, speed: Speed, world: World = WORLD): Bounds {
   const { top, bottom } = caveAt(seed, x, speed, world)
-  return { top: Math.max(top, SKY), bottom }
+  return { top: Math.max(top, SKY), bottom: Math.min(bottom, waterAt(seed, x, x, speed, world)) }
+}
+
+// ---------------------------------------------------------------------------
+// Waterfalls: rivers
+
+/**
+ * A river (waterfalls): a basin dug into the floor over a pair of slots, filled with water that
+ * sinks and rises again – once or twice while the firefly crosses it (`cycles`). It is high at
+ * both ends (`high`, just below the lower rim, so it never spills and there is no step), and
+ * `amp` lower at its lowest. The water's height is a function of where the firefly is, like
+ * every moving thing; what the firefly meets at x is the water when it gets there.
+ */
+export interface River {
+  from: number
+  to: number
+  /** How deep the basin is dug in its middle. */
+  depth: number
+  /** The water's surface at high water (y) and how far it sinks. */
+  high: number
+  amp: number
+  cycles: number
+}
+
+/** A river's banks: the basin deepens over this many units at both ends. */
+const BANK = 2.5
+const RIVER_SHARE = 0.3
+
+const rivers = new Map<string, River | null>()
+
+/** The river at `x`, if any (cached per pair of slots). */
+export function riverAt(seed: number, x: number, speed: Speed, world: World = WORLD): River | null {
+  if (world === 1) return null
+  const pair = Math.floor(x / (2 * SLOT))
+  const key = `${seed}:${speed}:${world}:${pair}`
+  const cached = rivers.get(key)
+  if (cached !== undefined) return cached
+  const river = makeRiver(seed, pair, speed, world)
+  if (rivers.size >= CACHE_SIZE) rivers.clear()
+  rivers.set(key, river)
+  return river
+}
+
+function makeRiver(seed: number, pair: number, speed: Speed, world: World): River | null {
+  const from = pair * 2 * SLOT
+  const to = from + 2 * SLOT
+  if (from < OBSTACLES_FROM || unit(seed, CH_FALLS, pair) >= RIVER_SHARE) return null
+  if (slotBiome(seed, pair * 2, speed, world) !== 'falls' || slotBiome(seed, pair * 2 + 1, speed, world) !== 'falls') return null
+  let lowest = -Infinity
+  let ceiling = -Infinity
+  for (let x = from; x <= to; x += 0.25) {
+    const rock = rockAt(seed, x, speed, world)
+    lowest = Math.max(lowest, rock.bottom)
+    ceiling = Math.max(ceiling, rock.top)
+  }
+  const depth = Math.min(1.8, HEIGHT - 0.3 - lowest)
+  if (depth < 1.1) return null
+  const high = Math.max(rockAt(seed, from, speed, world).bottom, rockAt(seed, to, speed, world).bottom) + 0.12
+  if (high - ceiling < PASSAGE + 0.8) return null
+  const amp = Math.min(1.5, depth * 0.8)
+  return { from, to, depth, high, amp, cycles: unit(seed, CH_FALLS + 1, pair) < 0.5 ? 1 : 2 }
+}
+
+/** How deep the basin is at `x` (0 at the rims … 1 in the middle). */
+function basin(river: River, x: number): number {
+  return smooth(clamp01((x - river.from) / BANK)) * smooth(clamp01((river.to - x) / BANK))
+}
+
+/** A river's water level (y) when the firefly is at `flyerX`. */
+export function riverLevel(river: River, flyerX: number): number {
+  const t = clamp01((flyerX - river.from) / (river.to - river.from))
+  return river.high + river.amp * (0.5 - 0.5 * Math.cos(2 * Math.PI * river.cycles * t))
+}
+
+/** The water's surface at `x` when the firefly is at `flyerX` (`Infinity` where there is no river). */
+export function waterAt(seed: number, x: number, flyerX: number, speed: Speed, world: World = WORLD): number {
+  const river = world === 1 ? null : riverAt(seed, x, speed, world)
+  return river ? riverLevel(river, flyerX) : Infinity
 }
 
 /** The narrowest the corridor gets between `from` and `to` (sampled), roughness included. */
@@ -274,17 +363,74 @@ export type Obstacle =
   /** Night forest: a branch reaching in from the canopy at a flat angle (base at its side). */
   | { kind: 'branch'; slot: number; points: Triangle }
   /**
-   * Night forest: an owl flying in from the right, through the whole view to the left. It meets
-   * the firefly at `x` (height `y`); where it is follows from the firefly's x (`owlAt`). A circle.
+   * Night forest: an owl flying in from the right, through the whole view to the left, on a
+   * wave: up and down by `amp` around `mid`, one wave every `wave` units of its way, from `phase`.
+   * It meets the firefly at `x`, at the height `y`; where it is follows from the firefly's x
+   * (`owlAt`). A circle.
    */
-  | { kind: 'owl'; slot: number; x: number; y: number; r: number }
+  | { kind: 'owl'; slot: number; x: number; y: number; r: number; mid: number; amp: number; wave: number; phase: number }
+  /**
+   * Night forest: a Venus flytrap on the ground at `x`. It lies open on the floor (head at
+   * `rest`), twitches when the firefly comes near and snaps up to `peak` (y of the head's
+   * centre) `trigger` units before the firefly gets there; behind the firefly it sinks back.
+   * A round head (radius `r`) on a stalk (`STALK` wide); `trapY` gives the head's height.
+   */
+  | { kind: 'trap'; slot: number; x: number; floor: number; rest: number; peak: number; r: number; trigger: number }
+  /**
+   * Waterfalls: a spring in the floor at `x` (pool at `floor`) that boils up and shoots a column
+   * of water `w` wide up to `top`, once every `period` metres of flight, from `phase` (0 … 1);
+   * then it falls back. Its state follows from the firefly's x (`geyserAt`). The column is a
+   * rectangle.
+   */
+  | { kind: 'geyser'; slot: number; x: number; floor: number; top: number; w: number; period: number; phase: number }
 
 /** An owl flies left at this share of the firefly's speed. */
 const OWL_SPEED = 0.6
 
-/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after. */
+/** Where an owl flies when the firefly is at `flyerX`: right of `x` before they meet, left after – on its wave. */
 export function owlAt(owl: Extract<Obstacle, { kind: 'owl' }>, flyerX: number): Point {
-  return { x: owl.x + (owl.x - flyerX) * OWL_SPEED, y: owl.y }
+  const along = (owl.x - flyerX) * OWL_SPEED
+  return { x: owl.x + along, y: owl.mid + owl.amp * Math.sin(owl.phase + (2 * Math.PI * along) / owl.wave) }
+}
+
+/** A flytrap's stalk width; it twitches over `TWITCH`, snaps up over `SNAP` and sinks back over `SINK` units. */
+const STALK = 0.22
+const TWITCH = 1.1
+const SNAP = 0.7
+const SINK = 3
+
+export type TrapState = 'open' | 'twitch' | 'snap' | 'up' | 'sink'
+
+/** A flytrap when the firefly is at `flyerX`: its state, the head's height and how far it is up (0 … 1). */
+export function trapAt(trap: Extract<Obstacle, { kind: 'trap' }>, flyerX: number): { state: TrapState; y: number; up: number; twitch: number } {
+  const ahead = trap.x - flyerX
+  const at = (up: number) => trap.rest + (trap.peak - trap.rest) * up
+  if (ahead > trap.trigger + TWITCH) return { state: 'open', y: trap.rest, up: 0, twitch: 0 }
+  if (ahead > trap.trigger) return { state: 'twitch', y: trap.rest, up: 0, twitch: (trap.trigger + TWITCH - ahead) / TWITCH }
+  if (ahead > trap.trigger - SNAP) {
+    // Fast at first, slowing at the top (ease out).
+    const s = (trap.trigger - ahead) / SNAP
+    const up = 1 - (1 - s) ** 3
+    return { state: 'snap', y: at(up), up, twitch: 0 }
+  }
+  // It stays up until the firefly is past it (with its radius), then sinks back slowly.
+  const past = -ahead - trap.r - STALK - RADIUS
+  if (past <= 0) return { state: 'up', y: trap.peak, up: 1, twitch: 0 }
+  if (past >= SINK) return { state: 'open', y: trap.rest, up: 0, twitch: 0 }
+  const up = 1 - smooth(past / SINK)
+  return { state: 'sink', y: at(up), up, twitch: 0 }
+}
+
+/** The flytrap's stalk (a rectangle from below the floor up to the head) when the firefly is at `flyerX`. */
+export function trapStalk(trap: Extract<Obstacle, { kind: 'trap' }>, flyerX: number): Point[] {
+  const { y } = trapAt(trap, flyerX)
+  const h = STALK / 2
+  return [
+    { x: trap.x - h, y: trap.floor + 1 },
+    { x: trap.x + h, y: trap.floor + 1 },
+    { x: trap.x + h, y },
+    { x: trap.x - h, y },
+  ]
 }
 
 /** The lower edge of a mushroom's cap (y); a bush's crown is deadly all round. */
@@ -332,7 +478,10 @@ function rawObstacle(seed: number, slot: number, speed: Speed, world: World): Ob
     case 'lava':
       return lavaObstacle(seed, slot, speed, x, width, span, r, world)
     case 'falls':
-      // Roots, rocks and wet webs – no spiders behind the water.
+      // Over a river only roots from the ceiling (they leave the passage above the water the
+      // firefly meets); elsewhere springs, roots, rocks and wet webs – no spiders behind the water.
+      if (riverAt(seed, x, speed, world)) return spike(slot, x, width, span, r, 'root')
+      if (unit(seed, CH_FALLS + 2, slot) < GEYSER_SHARE) return geyser(seed, slot, speed, world, x, span, r)
       if (start >= WEBS_FROM && r(3) < 0.25) return webIn(seed, slot, speed, x, span, r, world)
       return spike(slot, x, width, span, r)
     default:
@@ -392,12 +541,18 @@ function webIn(seed: number, slot: number, speed: Speed, x: number, span: Bounds
   return { kind: 'web', slot, hub, points: outline, threads: webThreads(seed, speed, hub, outline, fromTop, 1 + Math.floor(r(7) * 3), r(9), world) }
 }
 
-/** Great cavern: mostly pillars (a gap to fly through), some single stalactites and stalagmites. */
+/**
+ * Great cavern: pillars (a gap to fly through: `PILLAR_SHARE` of its obstacles), and
+ * single stalactites and stalagmites. Pillars may follow each other closely where their gaps
+ * overlap enough to fly straight through (see `withNeighbourRule`).
+ */
+const PILLAR_SHARE = 0.47
+
 function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, width: number, span: Bounds, r: (n: number) => number): Obstacle | null {
   const free = span.bottom - span.top
   const roll = r(3)
   const gap = PASSAGE + 0.4 + r(6) * 0.6
-  if (roll < 0.6 && free >= gap + 1.6) {
+  if (roll < PILLAR_SHARE && free >= gap + 1.6) {
     // The gap sits around the middle of the corridor, so two pillars in a row stay a fair slalom.
     const middle = (span.top + span.bottom) / 2
     const centre = middle + (r(8) - 0.5) * (free - gap - 1.6) * 0.8
@@ -413,18 +568,30 @@ function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, wid
   }
   void seed
   void speed
-  return spike(slot, x, width * 0.8, span, r, roll < 0.82 ? 'root' : 'rock')
+  return spike(slot, x, width * 0.8, span, r, roll < 0.8 ? 'root' : 'rock')
 }
 
 // --- Ice cave: falling icicles -----------------------------------------------
 
-/** An early icicle starts falling this long (s) before the firefly arrives; the fall takes `FALL_TIME`. */
-const EARLY_FALL = 2.1
-/** The warning wobble before a fall (s). */
+/**
+ * Icicles fall where they can be seen: the view shows only about 6.4 units ahead of the
+ * firefly in a portrait field (and about 2.1 behind it). An early icicle starts falling
+ * `EARLY_FALL` seconds before the firefly arrives, but never further ahead than `FALL_AHEAD`;
+ * it wobbles for `WOBBLE_TIME` before (at most `WOBBLE_AHEAD` units) and lands after
+ * `EARLY_SHARE` of the way – so it sticks in the floor while it is still well ahead.
+ */
+const EARLY_FALL = 1.5
+const FALL_AHEAD = 5
+const EARLY_SHARE = 0.35
+/** The warning wobble before an early fall (s), and how far it may reach out (units). */
 const WOBBLE_TIME = 0.6
-const FALL_TIME = 0.8
-/** A late icicle falls this long (s) after the firefly has passed it. */
-const LATE_FALL = 0.25
+const WOBBLE_AHEAD = 1.2
+/**
+ * A late icicle wobbles as soon as the firefly is past it, falls `LATE_GAP` units later and
+ * lands after `LATE_FALL` units more – right behind the firefly, still in view.
+ */
+const LATE_GAP = 0.2
+const LATE_FALL = 0.9
 /** How deep a landed icicle sticks in the floor. */
 const BURY = 0.35
 
@@ -455,11 +622,23 @@ export function icicleAt(icicle: Extract<Obstacle, { kind: 'icicle' }>, flyerX: 
   const v = icicle.speed
   // The full fall: the tip from where it hangs into the floor.
   const full = icicle.floor + BURY - c.y
-  const fallFrom = icicle.early ? x - v * EARLY_FALL : Math.max(a.x, b.x) + 0.3 + v * LATE_FALL
-  const wobbleFrom = icicle.early ? fallFrom - v * WOBBLE_TIME : fallFrom - v * LATE_FALL
+  let wobbleFrom: number
+  let fallFrom: number
+  let fallLength: number
+  if (icicle.early) {
+    const ahead = Math.min(v * EARLY_FALL, FALL_AHEAD)
+    fallFrom = x - ahead
+    wobbleFrom = fallFrom - Math.min(v * WOBBLE_TIME, WOBBLE_AHEAD)
+    fallLength = ahead * EARLY_SHARE
+  } else {
+    // Once the firefly (with its radius) is past the icicle's widest part.
+    wobbleFrom = Math.max(a.x, b.x) + RADIUS + 0.05
+    fallFrom = wobbleFrom + LATE_GAP
+    fallLength = LATE_FALL
+  }
   if (flyerX < wobbleFrom) return { state: 'hang', drop: 0, wobble: 0 }
   if (flyerX < fallFrom) return { state: 'wobble', drop: 0, wobble: (flyerX - wobbleFrom) / (fallFrom - wobbleFrom) }
-  const t = (flyerX - fallFrom) / (v * FALL_TIME)
+  const t = (flyerX - fallFrom) / fallLength
   if (t >= 1) return { state: 'stuck', drop: full, wobble: 0 }
   return { state: 'fall', drop: full * t * t, wobble: 0 }
 }
@@ -486,6 +665,13 @@ function lavaObstacle(seed: number, slot: number, speed: Speed, x: number, width
   return { kind: 'blob', slot, x, floor, peak, r: radius, period: scrollSpeed(x, speed) * (1.5 + r(5) * 0.6), phase: r(6) }
 }
 
+/** How close a sunk lava blob is to its next jump (0 right after landing … 1 at the jump; 0 in the air). */
+export function blobCharge(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number): number {
+  const cycle = flyerX / blob.period + blob.phase
+  const c = cycle - Math.floor(cycle)
+  return c < AIR ? 0 : (c - AIR) / (1 - AIR)
+}
+
 /** Where a lava blob is when the firefly is at `flyerX` (y of its centre; below the floor in its pool). */
 export function blobY(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number): number {
   const cycle = flyerX / blob.period + blob.phase
@@ -496,18 +682,75 @@ export function blobY(blob: Extract<Obstacle, { kind: 'blob' }>, flyerX: number)
   return sunk - (sunk - blob.peak) * 4 * s * (1 - s)
 }
 
-// --- Night forest: trees, branches, owls -------------------------------------
+// --- Waterfalls: springs ---------------------------------------------------------
 
-/** Branches and owls reach down to here at most; tree crowns stay below `TREE_LINE`. */
+const GEYSER_SHARE = 0.3
+/** A spring's cycle: calm until `BOIL`, boiling until `SHOOT`, shooting up until `FULL`, up until `FALL`, then falling back. */
+const BOIL = 0.4
+const SHOOT = 0.68
+const FULL = 0.74
+const FALL = 0.9
+
+function geyser(seed: number, slot: number, speed: Speed, world: World, x: number, span: Bounds, r: (n: number) => number): Obstacle | null {
+  const floor = corridorAt(seed, x, speed, world).bottom
+  const w = 0.55 + r(2) * 0.2
+  // At its highest it leaves the passage below the ceiling.
+  const highest = span.top + PASSAGE + 0.1
+  const top = highest + Math.max(0, floor - 1.6 - highest) * r(4) * 0.5
+  if (floor - top < 1.4) return null
+  return { kind: 'geyser', slot, x, floor, top, w, period: scrollSpeed(x, speed) * (2 + r(5) * 0.8), phase: r(6) }
+}
+
+export type GeyserState = 'calm' | 'boil' | 'shoot' | 'up' | 'fall'
+
+/** A spring when the firefly is at `flyerX`: its state, the column's top (y; `floor` when there is none) and how far it boils (0 … 1). */
+export function geyserAt(g: Extract<Obstacle, { kind: 'geyser' }>, flyerX: number): { state: GeyserState; top: number; boil: number } {
+  const cycle = flyerX / g.period + g.phase
+  const c = cycle - Math.floor(cycle)
+  const at = (up: number) => g.floor + (g.top - g.floor) * up
+  if (c < BOIL) return { state: 'calm', top: g.floor, boil: 0 }
+  if (c < SHOOT) return { state: 'boil', top: g.floor, boil: (c - BOIL) / (SHOOT - BOIL) }
+  if (c < FULL) {
+    const s = (c - SHOOT) / (FULL - SHOOT)
+    return { state: 'shoot', top: at(1 - (1 - s) ** 2), boil: 1 }
+  }
+  if (c < FALL) return { state: 'up', top: g.top, boil: 1 }
+  return { state: 'fall', top: at(1 - smooth((c - FALL) / (1 - FALL))), boil: 0 }
+}
+
+/** The column of water (a rectangle from below the floor up to its top) when the firefly is at `flyerX`, or `null`. */
+export function geyserColumn(g: Extract<Obstacle, { kind: 'geyser' }>, flyerX: number): Point[] | null {
+  const { top } = geyserAt(g, flyerX)
+  if (top >= g.floor - 0.05) return null
+  const h = g.w / 2
+  return [
+    { x: g.x - h, y: g.floor + 1 },
+    { x: g.x + h, y: g.floor + 1 },
+    { x: g.x + h, y: top },
+    { x: g.x - h, y: top },
+  ]
+}
+
+// --- Night forest: trees, flytraps, branches, owls -----------------------------
+
+/** Branches reach down to here at most. */
 const CANOPY_REACH = SKY + 2.6
 const OWL_RADIUS = 0.42
-const TREE_LINE = CANOPY_REACH + OWL_RADIUS + PASSAGE + 0.4
+/**
+ * Owls fly their wave between `OWL_HIGH` (so close to the sky that nothing passes above them)
+ * and `OWL_LOW` (their centres). Tree crowns and snapped-up flytraps stay below `TREE_LINE`:
+ * the middle lane below the lowest owl is always free.
+ */
+const OWL_HIGH = SKY + OWL_RADIUS + 0.1
+const OWL_LOW = CANOPY_REACH + 0.4
+const TREE_LINE = OWL_LOW + OWL_RADIUS + PASSAGE
+const TRAP_RADIUS = 0.38
 
 /**
  * The forest: every pair of slots has a branch or an owl at the top in one of them (so the
- * sky's edge is never safe for long); the other slot may hold another one or a tree. Trees
- * stay below the canopy's reach with room to spare, so the middle lane is always free – no
- * slalom rule is needed.
+ * sky's edge is never safe for long); the other slot may hold another one, a tree or a
+ * flytrap. Trees and snapped-up flytraps stay below the lowest owl with room to spare, so the
+ * middle lane is always free – no slalom rule is needed.
  */
 function forestObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const r = (n: number): number => unit(seed, CH_FOREST + n, slot)
@@ -518,9 +761,14 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
   const roll = r(0)
   const top = slot === forced || roll < 0.3
   if (top) {
-    if (r(3) < 0.3) {
-      // An owl flying through, at about the height of a branch's tip.
-      return { kind: 'owl', slot, x, y: CANOPY_REACH - r(4) * 0.5, r: OWL_RADIUS }
+    if (r(3) < 0.45) {
+      // An owl flying through on a wave between the sky and the middle lane.
+      // At its highest it nearly touches the sky (nothing passes above it), at its lowest it
+      // dips down to the middle lane – or not quite.
+      const amp = 0.8 + r(4) * ((OWL_LOW - OWL_HIGH - 0.15) / 2 - 0.8)
+      const mid = OWL_HIGH + amp + r(9) * 0.15
+      const phase = r(10) * Math.PI * 2
+      return { kind: 'owl', slot, x, y: mid + amp * Math.sin(phase), r: OWL_RADIUS, mid, amp, wave: 2.6 + r(11) * 1.2, phase }
     }
     // A branch from the canopy at a flat angle: its base far to one side, high in the leaves.
     const side = r(2) < 0.5 ? -1 : 1
@@ -530,7 +778,8 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
     const w = 0.6 + r(5) * 0.3
     return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] }
   }
-  if (roll > 0.3 + lerp(0.3, 0.45, difficulty(start))) return null
+  if (roll > 0.3 + lerp(0.35, 0.5, difficulty(start))) return null
+  if (r(12) < 0.4) return flytrap(seed, slot, speed, world, x, r)
   const width = 0.45 + r(5) * 0.25
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
   const crownR = 0.5 + r(6) * 0.3
@@ -552,6 +801,20 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
     crown: { x, y: crownY, r: crownR },
     shape,
   }
+}
+
+/**
+ * A Venus flytrap: open on the floor, it snaps up when the firefly comes near – fully up
+ * `trigger - SNAP` units ahead of it, about a second at the start, half a second at the top
+ * speed, and always inside the view (it twitches first, at most 6.2 units ahead).
+ */
+function flytrap(seed: number, slot: number, speed: Speed, world: World, x: number, r: (n: number) => number): Obstacle | null {
+  const floor = corridorAt(seed, x, speed, world).bottom
+  const radius = TRAP_RADIUS
+  const peak = Math.max(TREE_LINE + radius, floor - 1.4 - r(13) * 2.4)
+  if (floor - peak < 1.2) return null
+  const trigger = Math.min(4.4, Math.max(2.8, scrollSpeed(x, speed))) + SNAP
+  return { kind: 'trap', slot, x, floor, rest: floor - 0.2, peak, r: radius, trigger }
 }
 
 /** Convex hull (monotone chain): the web's outline stays convex, so its hitbox is exact. */
@@ -606,6 +869,8 @@ function sideOf(obstacle: Obstacle, seed: number, speed: Speed, world: World): n
     case 'rock':
     case 'blob':
     case 'tree':
+    case 'trap':
+    case 'geyser':
       return 1
     case 'pillar':
       return 0
@@ -635,13 +900,15 @@ export function obstacleIn(seed: number, slot: number, speed: Speed, world: Worl
 const obstacles = new Map<string, Obstacle | null>()
 const CACHE_SIZE = 1024
 
-const FOREST_KINDS = new Set<Obstacle['kind']>(['tree', 'branch', 'owl'])
+const FOREST_KINDS = new Set<Obstacle['kind']>(['tree', 'trap', 'branch', 'owl'])
 
 function withNeighbourRule(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const obstacle = rawObstacle(seed, slot, speed, world)
   if (!obstacle || FOREST_KINDS.has(obstacle.kind)) return obstacle
   const before = rawObstacle(seed, slot - 1, speed, world)
   if (!before || FOREST_KINDS.has(before.kind)) return obstacle
+  // Two pillars whose gaps overlap well can be flown straight through, however close.
+  if (obstacle.kind === 'pillar' && before.kind === 'pillar' && gapOverlap(before, obstacle) >= STRAIGHT_THROUGH) return obstacle
   const sideBefore = sideOf(before, seed, speed, world)
   const side = sideOf(obstacle, seed, speed, world)
   if (sideBefore !== side || side === 0) {
@@ -651,12 +918,21 @@ function withNeighbourRule(seed: number, slot: number, speed: Speed, world: Worl
   return obstacle
 }
 
+/** How much two pillars' gaps overlap in height (needed to fly straight through both: `STRAIGHT_THROUGH`). */
+const STRAIGHT_THROUGH = 2 * RADIUS + 0.6
+type Pillar = Extract<Obstacle, { kind: 'pillar' }>
+const gapOverlap = (a: Pillar, b: Pillar): number =>
+  Math.min(a.lower[2].y, b.lower[2].y) - Math.max(a.upper[2].y, b.upper[2].y)
+
 /** All points of an obstacle's outline (for its extent along x). */
 function outlineOf(o: Obstacle): Point[] {
   switch (o.kind) {
     case 'spider':
     case 'blob':
+    case 'trap':
       return [{ x: o.x - o.r, y: 0 }, { x: o.x + o.r, y: 0 }]
+    case 'geyser':
+      return [{ x: o.x - o.w / 2, y: 0 }, { x: o.x + o.w / 2, y: 0 }]
     case 'pillar':
       return [...o.upper, ...o.lower]
     case 'tree':
@@ -766,6 +1042,12 @@ export function hitsObstacle(p: Point, r: number, obstacle: Obstacle): boolean {
       const at = owlAt(obstacle, p.x)
       return hitsCircle(p, r, at.x, at.y, obstacle.r)
     }
+    case 'trap':
+      return hitsCircle(p, r, obstacle.x, trapAt(obstacle, p.x).y, obstacle.r) || hitsPolygon(p, r, trapStalk(obstacle, p.x))
+    case 'geyser': {
+      const column = geyserColumn(obstacle, p.x)
+      return column !== null && hitsPolygon(p, r, column)
+    }
     default:
       return hitsPolygon(p, r, obstacle.points)
   }
@@ -777,7 +1059,8 @@ function hitsWall(seed: number, p: Point, r: number, speed: Speed, world: World)
     const dx = f * r
     const h = Math.sqrt(Math.max(0, r * r - dx * dx))
     const { top, bottom } = caveAt(seed, p.x + dx, speed, world)
-    if ((p.y - h < top && !isOpen(top)) || p.y + h > bottom) return true
+    const floor = Math.min(bottom, waterAt(seed, p.x + dx, p.x, speed, world))
+    if ((p.y - h < top && !isOpen(top)) || p.y + h > floor) return true
   }
   return false
 }
@@ -808,10 +1091,105 @@ export interface Wind {
   strength: number
   /** What it looks like: air in the grotto and the cavern, water curtains and spray, heat … */
   kind: WindKind
+  /** Driftwood or a stone a water curtain carries down (waterfalls). */
+  debris?: Debris
 }
 
-/** The wind current of a lattice cell, if it has one (none across a blend zone). */
+/**
+ * Driftwood or a stone, wedged in the cleft a water curtain pours from (at `rest`, y of its
+ * centre). It wobbles, comes loose and falls with the water: when the firefly is at `x` its
+ * centre is at `at`, and it falls `k` units for every metre the firefly flies (`debrisAt`) –
+ * down past the floor (`floor`), where it is gone. A circle of radius `r`. While the firefly
+ * crosses the curtain it leaves the passage on one side.
+ */
+export interface Debris {
+  x: number
+  r: number
+  rest: number
+  at: number
+  k: number
+  floor: number
+  wood: boolean
+}
+
+const DEBRIS_SHARE = 0.55
+const DEBRIS_FALL = 0.8
+/** It wobbles for this many units before it comes loose. */
+const DEBRIS_WOBBLE = 2.2
+
+export type DebrisState = 'stuck' | 'wobble' | 'fall' | 'gone'
+
+/** Where the driftwood is when the firefly is at `flyerX`: its state, the y of its centre and the wobble (0 … 1). */
+export function debrisAt(d: Debris, flyerX: number): { state: DebrisState; y: number; wobble: number } {
+  const release = d.x - (d.at - d.rest) / d.k
+  if (flyerX < release - DEBRIS_WOBBLE) return { state: 'stuck', y: d.rest, wobble: 0 }
+  if (flyerX < release) return { state: 'wobble', y: d.rest, wobble: (flyerX - release + DEBRIS_WOBBLE) / DEBRIS_WOBBLE }
+  const y = d.at + (flyerX - d.x) * d.k
+  return { state: y - d.r > d.floor ? 'gone' : 'fall', y, wobble: 0 }
+}
+
+/**
+ * The driftwood a water curtain carries, if it has room: no glow drop in its way, the passage
+ * left on one side – on the side obstacles nearby leave free too (closer than a slalom), so
+ * there is always a straight way past both; none where they block both sides.
+ */
+function debrisFor(seed: number, cell: number, wind: Wind, speed: Speed, world: World): Debris | undefined {
+  const r = (n: number): number => unit(seed, CH_WIND + 20 + n, cell)
+  if (r(0) >= DEBRIS_SHARE) return undefined
+  const x = wind.x + wind.length / 2
+  const near = SLALOM_TIME * scrollSpeed(x, speed) + 0.8
+  // The side the firefly must pass on: below the driftwood (it is high) or above it.
+  let need: boolean | null = null
+  for (const slot of slotsAround(x, near + SLOT)) {
+    if (dropsIn(seed, slot, speed, world).some((d) => Math.abs(d.x - x) < 0.45 + RADIUS + DROP_REACH)) return undefined
+    const o = obstacleIn(seed, slot, speed, world)
+    if (!o || left(o) > x + near || right(o) < x - near) continue
+    const side = sideOf(o, seed, speed, world)
+    if (side === 0) return undefined
+    // An obstacle from the ceiling keeps the firefly low: pass under the driftwood.
+    const under = side < 0
+    if (need !== null && need !== under) return undefined
+    need = under
+  }
+  const radius = 0.3 + r(1) * 0.12
+  const k = DEBRIS_FALL
+  // Over the crossing (the firefly within reach of it) it falls this far either way.
+  const reach = (radius + RADIUS) * k
+  const span = minGap(seed, x - radius - RADIUS, x + radius + RADIUS, speed, world)
+  const floor = corridorAt(seed, x, speed, world).bottom
+  // High when the firefly passes (fly under it) – or already low (fly over it).
+  const under = need ?? r(2) < 0.6
+  const lo = under ? span.top + radius + 0.15 : span.top + PASSAGE + radius + reach
+  const hi = under ? span.bottom - PASSAGE - radius - reach : span.bottom - radius - 0.15
+  if (hi < lo) return undefined
+  const at = lo + (hi - lo) * r(3)
+  return { x, r: radius, rest: caveAt(seed, x, speed, world).top - 0.25, at, k, floor, wood: r(4) < 0.5 }
+}
+
+/** Does a circle at `p` with radius `r` touch the driftwood (wedged in the cleft, falling – not once it is gone)? */
+function hitsDebris(p: Point, r: number, d: Debris): boolean {
+  const { state, y } = debrisAt(d, p.x)
+  return state !== 'gone' && hitsCircle(p, r, d.x, y, d.r)
+}
+
+const winds = new Map<string, Wind | null>()
+
+/** The wind current of a lattice cell, if it has one (none across a blend zone). Cached: it is pure. */
 export function windIn(seed: number, cell: number, speed: Speed = 'normal', world: World = WORLD): Wind | null {
+  const key = `${seed}:${speed}:${world}:${cell}`
+  const cached = winds.get(key)
+  if (cached !== undefined) return cached
+  const wind = rawWind(seed, cell, speed, world)
+  if (wind?.kind === 'water' && world !== 1) {
+    const debris = debrisFor(seed, cell, wind, speed, world)
+    if (debris) wind.debris = debris
+  }
+  if (winds.size >= CACHE_SIZE) winds.clear()
+  winds.set(key, wind)
+  return wind
+}
+
+function rawWind(seed: number, cell: number, speed: Speed, world: World): Wind | null {
   const start = cell * WIND_CELL
   if (start < WIND_FROM) return null
   let biome: Biome = 'grotto'
@@ -868,6 +1246,10 @@ export function crashes(seed: number, p: Point, speed: Speed, r = RADIUS, world:
   for (const slot of slotsAround(p.x, 3)) {
     const obstacle = obstacleIn(seed, slot, speed, world)
     if (obstacle && hitsObstacle(p, r, obstacle)) return true
+  }
+  for (const cell of windCellsAround(p.x, 1)) {
+    const debris = windIn(seed, cell, speed, world)?.debris
+    if (debris && hitsDebris(p, r, debris)) return true
   }
   return false
 }

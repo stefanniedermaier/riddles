@@ -14,6 +14,7 @@ import { motionEnabled, resolvedTheme } from '@/core/theme'
 import { currentStep, markTutorialDone, nextStep, reportEvent, startTutorial, type TutorialState } from '@/core/tutorial'
 import { useFixedLoop } from '@/core/useFixedLoop'
 import FlyerField from './FlyerField.vue'
+import FlyerUpright from './FlyerUpright.vue'
 import { DT } from './logic/engine'
 import { beginStep, coachArea, fly, FLYER_TUTORIAL, press, TUTORIAL_PACE, tutorialStart, type FlyerEvent, type Practice } from './logic/tutorial'
 
@@ -143,8 +144,15 @@ watch(
 /** A step that waits for the flight: a press counts and starts (or continues) it. */
 const flying = computed(() => current.value?.kind === 'event')
 
+/** A phone held sideways (where it cannot be locked upright): the flight waits under a note. */
+let sideways = false
+function onSideways(on: boolean): void {
+  sideways = on
+  if (on) pause()
+}
+
 function onHold(): void {
-  if (!flying.value) return
+  if (!flying.value || sideways) return
   holding = true
   const pressed = press(practice)
   practice = pressed.practice
@@ -253,6 +261,7 @@ const frozen = computed(() => !flying.value)
       @menu="returnTo(router, { name: 'caveflyer' })"
     />
   </main>
+  <FlyerUpright @change="onSideways" />
 </template>
 
 <style scoped>

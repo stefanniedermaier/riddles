@@ -1,12 +1,14 @@
 /**
  * The ember depths: dark basalt lit from below. Far away basalt columns stand against a glow
  * (parallax 0.15), streams of lava pour down in the haze (parallax 0.4), embers rise; the
- * walls have glowing cracks along their rim and lava pools lie on the floor. Hazards: basalt
- * spikes with glowing cracks and lava blobs jumping out of their pools – round, with a dark
- * crust and a glowing rim, they never flash. The only biome that lights itself: pools, cracks
- * and blobs shine through the dark flight.
+ * walls have glowing cracks along their rim. Hazards: basalt spikes with glowing cracks and
+ * lava blobs jumping out of their pools – round, with a dark crust and a glowing rim, they
+ * never flash. A pool is always a blob's: only where a blob jumps is there a pool, ringed with
+ * glowing stones, bubbling ever harder before a jump, its smoke rising about as high as the
+ * blob jumps. The only biome that lights itself: pools, cracks and blobs shine through the dark
+ * flight.
  */
-import { blobY, caveAt, HEIGHT, isOpen, unit, type Obstacle } from '../logic/cave'
+import { blobCharge, blobY, caveAt, HEIGHT, isOpen, obstacleIn, slotsAround, unit, type Obstacle } from '../logic/cave'
 import { alpha, drawDrip, drawHazardCircle, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 
 export const LAVA: Palette = {
@@ -27,7 +29,6 @@ export const LAVA: Palette = {
 const D_COLUMN = 151
 const D_STREAM = 152
 const D_CRACK = 153
-const D_POOL = 154
 
 export function lavaBack(f: Frame): void {
   drawColumns(f)
@@ -106,7 +107,7 @@ function drawEmbers(f: Frame): void {
 
 }
 
-/** Glowing cracks along the rims and lava pools on the floor. */
+/** Glowing cracks along the rims (lava pools only lie where a blob jumps – see `drawBlob`). */
 export function lavaSurface(f: Frame, weight: (wx: number) => number): void {
   const { ctx, u, view } = f
   // Cracks: short glowing zigzags just inside the walls.
@@ -132,24 +133,19 @@ export function lavaSurface(f: Frame, weight: (wx: number) => number): void {
     ctx.lineTo(f.toX(wx + 0.05), f.toY(y0 + dir * (0.4 + r(4) * 0.3)))
     ctx.stroke()
   }
-  // Lava pools on the floor (lights).
-  for (const i of items(f.left, f.visible, 2.6)) {
-    const r = (k: number) => unit(view.seed, D_POOL + k * 3, i)
-    if (r(0) < 0.55) continue
-    const wx = i * 2.6 + r(1)
-    const w = weight(wx)
-    if (w <= 0) continue
-    const { bottom } = caveAt(view.seed, wx, view.speed, view.world)
-    drawPool(f, wx, bottom, (0.3 + r(2) * 0.3) * u, w)
-  }
   ctx.globalAlpha = 1
+  // The pools where blobs jump (blobs never stand in a blend zone).
+  for (const slot of slotsAround(f.left + f.visible / 2, f.visible / 2 + 2)) {
+    const obstacle = obstacleIn(view.seed, slot, view.speed, view.world)
+    if (obstacle?.kind === 'blob' && weight(obstacle.x) > 0) drawSpawnFloor(f, obstacle)
+  }
 }
 
 /**
  * A lava pool sunk into the floor: a flat lens whose upper edge follows the floor's line (also
  * where the floor slopes or bends), with a glow and a bright skin on top.
  */
-function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1): void {
+function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1, heat = 0): void {
   const { ctx, u, view } = f
   const half = width / u
   // The floor's line around the pool, shifted to the pool's own floor (a blob's pool).
@@ -165,14 +161,14 @@ function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1): vo
   const depth = (k: number) => 1 - ((2 * k) / n - 1) ** 2
   const x = f.toX(wx)
   const y = ys[n / 2]!
-  const bubble = view.motion ? 0.85 + 0.15 * Math.sin(view.time * 2.2 + wx) : 1
+  const bubble = view.motion ? 0.85 + 0.15 * Math.sin(view.time * (2.2 + heat * 8) + wx) : 1
   ctx.globalAlpha = w
-  glow(ctx, x, y, width * 2.2, `rgba(255, 110, 40, ${alpha(0.45 * bubble)})`)
+  glow(ctx, x, y, width * (2.2 + heat), `rgba(255, 110, 40, ${alpha((0.5 + 0.4 * heat) * bubble)})`)
   // The pool: on the floor's line at the top, a shallow bowl below it.
-  ctx.fillStyle = '#ff8a3a'
+  ctx.fillStyle = heat > 0.6 ? '#ffb050' : '#ff8a3a'
   ctx.beginPath()
   ctx.moveTo(xs[0]!, ys[0]!)
-  for (let k = 1; k <= n; k++) ctx.lineTo(xs[k]!, ys[k]! - 0.02 * u * depth(k))
+  for (let k = 1; k <= n; k++) ctx.lineTo(xs[k]!, ys[k]! - (0.02 + 0.05 * heat) * u * depth(k))
   for (let k = n; k >= 0; k--) ctx.lineTo(xs[k]!, ys[k]! + 0.1 * u * depth(k))
   ctx.closePath()
   ctx.fill()
@@ -191,10 +187,72 @@ function drawPool(f: Frame, wx: number, floor: number, width: number, w = 1): vo
   f.lights.push({ x, y, r: width * 2.6, color: 'rgba(255, 120, 50, 0.6)', core: 0 })
 }
 
-/** A lava blob: a glowing pool below, the blob with a dark crust, a glowing rim and a short trail. */
+/**
+ * Where a blob jumps: smoke rising from its pool, thinning out at about the top of the jump –
+ * denser and lit from below as the jump comes near.
+ */
+function drawSpawn(f: Frame, blob: Extract<Obstacle, { kind: 'blob' }>, charge: number): void {
+  const { ctx, u, view, toX, toY } = f
+  const height = blob.floor - (blob.peak - blob.r)
+  const puffs = 7
+  for (let k = 0; k < puffs; k++) {
+    // How far up the puff is (0 at the pool, 1 at the top of the jump), rising with time.
+    const rise = view.motion ? (k / puffs + view.time * 0.22 + blob.phase) % 1 : (k + 0.5) / puffs
+    const wy = blob.floor - rise * height
+    const sway = Math.sin(rise * 5 + k * 1.7 + (view.motion ? view.time * 0.8 : 0)) * 0.12 * (0.3 + rise)
+    const r = (0.22 + rise * 0.3) * u
+    const a = (0.22 + 0.2 * charge) * Math.sin(Math.PI * Math.min(1, rise * 1.1)) ** 0.8
+    // Grey smoke, warmer and lit from below near the pool.
+    const warm = 1 - rise
+    glow(ctx, toX(blob.x + sway), toY(wy), r, `rgba(${Math.round(90 + 120 * warm * (0.5 + charge))}, ${Math.round(70 + 30 * warm)}, ${Math.round(65 - 20 * warm)}, ${alpha(a)})`)
+  }
+  }
+
+/**
+ * A blob's pool on the floor, drawn over the walls (the floor would hide it): the pool, a
+ * ring of glowing stones and bubbles rising in it.
+ */
+function drawSpawnFloor(f: Frame, blob: Extract<Obstacle, { kind: 'blob' }>): void {
+  const { ctx, u, view, toX, toY } = f
+  const charge = blobCharge(blob, view.x)
+  const x = toX(blob.x)
+  const floor = toY(blob.floor)
+  const half = 0.42 * u
+  drawPool(f, blob.x, blob.floor, 0.85 * u, 1, charge)
+  // Glowing stones ringing the pool, on the floor's line.
+  for (const k of [-1.32, -1.06, 1.06, 1.32]) {
+    const sx = blob.x + k * 0.85
+    const sy = caveAt(view.seed, sx, view.speed, view.world).bottom + (blob.floor - caveAt(view.seed, blob.x, view.speed, view.world).bottom)
+    const size = (Math.abs(k) > 1.2 ? 0.11 : 0.15) * u
+    ctx.fillStyle = '#2a1210'
+    ctx.strokeStyle = `rgba(255, 170, 90, ${alpha(0.7 + 0.3 * charge)})`
+    ctx.lineWidth = Math.max(1, 0.03 * u)
+    ctx.beginPath()
+    ctx.ellipse(toX(sx), toY(sy) - size * 0.3, size * 1.3, size, 0, Math.PI, TAU)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+  }
+  // Bubbles rising in the pool – more and faster before a jump.
+  if (!view.motion) return
+  ctx.fillStyle = '#ffd27a'
+  const count = 2 + Math.round(charge * 4)
+  for (let i = 0; i < count; i++) {
+    const t = (view.time * (1.2 + charge * 2.5) + i * 0.37 + blob.phase) % 1
+    const bx = x + Math.sin(i * 2.3 + blob.x) * half * 0.8
+    ctx.globalAlpha = 1 - t
+    ctx.beginPath()
+    ctx.arc(bx, floor - t * 0.35 * u, Math.max(1, (0.04 + 0.03 * charge) * u * (1 - t * 0.5)), 0, TAU)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
+
+/** A lava blob: its marked pool below, the blob with a dark crust, a glowing rim and a short trail. */
 function drawBlob(f: Frame, blob: Extract<Obstacle, { kind: 'blob' }>): void {
   const { ctx, u, view, toX, toY } = f
-  drawPool(f, blob.x, blob.floor, 0.55 * u)
+  const charge = blobCharge(blob, view.x)
+  drawSpawn(f, blob, charge)
   const y = blobY(blob, view.x)
   if (y - blob.r > blob.floor) return
   const x = toX(blob.x)

@@ -6,6 +6,50 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.0] – 2026-12-06
+
+Cave Flyer gets harder and livelier: rivers, springs and driftwood at the waterfalls, Venus
+flytraps and owls on a wave in the night forest, twice as many pillars in the great cavern,
+icicles that fall in view, marked lava pools and wind that blows out of the cave itself. On
+phones it is flown upright.
+
+### Changed
+
+- **Cave Flyer, great cavern:** twice as many gaps to fly through – pillars are about half
+  of its obstacles, and two pillars may stand close together where their gaps line up.
+- **Cave Flyer, night forest:** harder – owls fly on a wave, from just under the sky down to
+  the middle lane, and come more often; new **Venus flytraps** lie open on the ground and snap
+  up when the firefly comes near (they twitch first, in view). The middle lane stays free.
+- **Cave Flyer, ember depths:** as wide as the grotto (it was 6 % narrower). Where a lava
+  blob jumps is clearly marked on the floor: a glowing pool ringed with stones, bubbling harder
+  before a jump, its smoke rising about as high as the blob jumps; the other pools are gone.
+- **Cave Flyer, ice cave:** icicles fall in view – early ones start falling at most 5 units
+  ahead (a portrait field shows 6.4), late ones fall right behind the firefly.
+- **Cave Flyer, wind:** easier to see where a current comes from, in every biome – it blows out
+  of an opening in the floor or the ceiling, in the biome's own look (a fissure, a frosted
+  crack, a glowing vent, a pool, a hollow in the ground), and what it carries fans out from
+  there. The still arrows of reduced motion (which pointed the wrong way) are gone.
+- **Cave Flyer, waterfalls:** more going on – **rivers** in floor basins rise and fall as
+  you fly over them (the water is as solid as the floor; wet rock and a foam line show high
+  water), **springs** boil in pebble-ringed pools and shoot a column of water up, and some
+  curtains carry **driftwood or a stone** that wobbles loose in the cleft and falls with the
+  water.
+- **Cave Flyer on phones:** flown upright only – the game and the tutorial ask for portrait,
+  and where the browser does not allow it, a note asks to turn the phone and the flight
+  pauses. Shared grotto links of the old version offer a new grotto (generator version 3).
+
+### Fixed
+
+- **Cave Flyer:** the moon over the night forest no longer jumps back every so often on long
+  flights (Endless). It drifted with the distance flown and wrapped around; now it stays put.
+- **Tests:** hooks get the same 30 s as tests – the coverage job sometimes failed when a lobby's
+  dynamic import of the game registry took longer than the default 10 s on a busy runner.
+
+### Security
+
+- Dependencies: minimatch 11.0.10 (dev; GHSA-3924-r96c-gp9w, low), taken one day before the
+  7-day release-age cooldown.
+
 ## [0.21.0] – 2026-12-02
 
 Every game now teaches itself: an interactive tutorial on a real board. Also a real puzzle in
