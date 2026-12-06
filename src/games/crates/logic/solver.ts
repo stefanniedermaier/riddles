@@ -73,6 +73,11 @@ interface Node {
   push: PushStep | null
 }
 
+interface ClosedEntry {
+  parent: number | string | null
+  push: PushStep | null
+}
+
 /** A small binary min-heap on `f`, ties to the larger `g` (deeper first). */
 class Heap {
   private items: Node[] = []
@@ -147,7 +152,7 @@ export function solve(room: Room, position: Position = room, options: SolveOptio
   const h0 = lowerBound(info, startCrates)
   if (h0 === FAR) return { status: 'unsolvable', nodes: 0 }
 
-  const closed = new Map<number | string, { parent: number | string | null; push: PushStep | null }>()
+  const closed = new Map<number | string, ClosedEntry>()
   const heap = new Heap()
   heap.push({ crates: startCrates, player: position.player, g: 0, f: weight * h0, key: null, push: null })
   let nodes = 0
@@ -163,7 +168,7 @@ export function solve(room: Room, position: Position = room, options: SolveOptio
     if (node.crates.every((c) => info.targets[c])) {
       const pushes: PushStep[] = []
       for (let k: number | string | null = key; k !== null; ) {
-        const entry = closed.get(k)!
+        const entry: ClosedEntry = closed.get(k)!
         if (entry.push) pushes.unshift(entry.push)
         k = entry.parent
       }
