@@ -20,7 +20,7 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
-    version: '0.22.0',
+    version: '0.22.1',
     date: '2026-12-06',
     en: [
       'Cave Flyer’s waterfalls: rivers rise and fall beneath you, springs boil and shoot water up, and driftwood wobbles loose and falls with the water.',

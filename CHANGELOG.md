@@ -6,7 +6,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.22.0] – 2026-12-06
+## [0.22.1] – 2026-12-06
 
 Cave Flyer gets harder and livelier: rivers, springs and driftwood at the waterfalls, Venus
 flytraps and owls on a wave in the night forest, twice as many pillars in the great cavern,
@@ -49,6 +49,11 @@ phones it is flown upright.
 
 - Dependencies: minimatch 11.0.10 (dev; GHSA-3924-r96c-gp9w, low), taken one day before the
   7-day release-age cooldown.
+
+## [0.22.0] – 2026-12-06 [YANKED]
+
+Tagged on the wrong commit (the one of 0.21.0), so it was never built or deployed; tags
+cannot be moved. Its changes ship as 0.22.1.
 
 ## [0.21.0] – 2026-12-02
 
