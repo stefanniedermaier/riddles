@@ -21,6 +21,7 @@ import FlyerRules from './FlyerRules.vue'
 import FlyerUpright from './FlyerUpright.vue'
 import { descriptor, type Variant } from './index'
 import { biomeOf, biomesUpTo, stretchAt, type Biome } from './logic/biomes'
+import { carriedOut } from './logic/cave'
 import { distanceOf, newRun, step, type FlyerRun } from './logic/engine'
 import { isSpeed, type Speed } from './logic/types'
 import { chosenSpeed } from './speeds'
@@ -283,7 +284,10 @@ function finish(run: FlyerRun): void {
   if (motionEnabled.value) {
     crashing.value = true
     shaking.value = true
-    field.value?.burst(run.x, run.y)
+    // Past the line of a current's hole, the current carries it away; anywhere else it bursts.
+    const out = carriedOut(run.seed, { x: run.x, y: run.y }, run.speed, run.world)
+    if (out === 0) field.value?.burst(run.x, run.y)
+    else field.value?.sweep(run.x, run.y, out)
     session.later(show, CRASH_MS)
   } else {
     show()

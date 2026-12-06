@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.2] – 2026-12-06
+
+Cave Flyer: wind blows out of real holes, and the night forest gets fuller and twistier.
+
+### Changed
+
+- **Cave Flyer, wind:** every current blows out of a real hole as wide as itself – the floor
+  or the ceiling opens to the edge of the screen, its walls curving away softly. Along the line
+  where the wall was, the air rushes through in bright strands: crossing it, the current
+  carries the firefly away. Nothing stands or hangs over a hole; the great cavern keeps about
+  as many pillars as before.
+- **Cave Flyer, night forest:** about twice as many bushes, mushrooms and flytraps on the
+  ground, and taller. The lane between them and the owls and branches above wanders up and
+  down with the floor and narrows now and then. Shared grotto links of 0.22 offer a new grotto
+  (generator version 4).
+
 ## [0.22.1] – 2026-12-06
 
 Cave Flyer gets harder and livelier: rivers, springs and driftwood at the waterfalls, Venus

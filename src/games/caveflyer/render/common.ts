@@ -4,7 +4,7 @@
  * deadly, glow drops, the firefly and the darkness of the dark flight.
  */
 import type { Blend, World } from '../logic/biomes'
-import { caveAt, dropsIn, HEIGHT, isOpen, unit } from '../logic/cave'
+import { caveAt, dropsIn, HEIGHT, isOpen, unit, type Hole } from '../logic/cave'
 import { GLOW_TIME, scrollSpeed } from '../logic/engine'
 import type { Speed } from '../logic/types'
 
@@ -118,6 +118,8 @@ export interface Frame {
   lights: Light[]
   /** Outlines of the hazards, faintly visible in the darkness (dark flight). */
   hazards: Path2D[]
+  /** The holes the wind currents in view blow out of. */
+  holes: Hole[]
 }
 
 interface Light {

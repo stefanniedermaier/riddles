@@ -1,17 +1,16 @@
 /**
- * Wind currents of every biome come out of the cave itself: a current that blows up rises from
- * an opening in the floor, one that blows down falls from an opening in the ceiling, in the
- * middle of the current – a cleft in the rock that breaks the wall's rim, in each biome's own
- * look: a dark fissure breathing cool air (grotto, cavern), a frosted crack (ice cave), a
- * glowing vent (ember depths), a little pool (spray at the waterfalls), a hollow between the
- * roots (forest; its down gusts come out of the canopy). What it blows fans out from there:
- * streaks of air, snowflakes, droplets, heat shimmer, leaves. Water curtains pour from a cleft
+ * Wind currents of every biome come out of the cave itself: a current that blows up rises out
+ * of a hole in the floor, one that blows down out of a hole in the ceiling – as wide as the
+ * current, open to the edge of the screen (the forest's down gusts come from its open sky).
+ * Along the line where the wall was, the air rushes through in bright strands. What it carries
+ * streams out over the whole current: streaks of air, snowflakes, droplets, heat shimmer,
+ * leaves. Water curtains pour from a cleft
  * in the ceiling down to the floor (or a river's water); some carry driftwood or a stone,
- * wedged in the cleft until it wobbles loose and falls with the water. With reduced motion everything stands still – the opening
- * still shows where the current comes from.
+ * wedged in the cleft until it wobbles loose and falls with the water. With reduced motion
+ * everything stands still – the hole still shows where the current comes from.
  */
-import { caveAt, corridorAt, debrisAt, isOpen, unit, waterAt, windCellsAround, windIn, type Debris, type Wind } from '../logic/cave'
-import { alpha, drawHazardCircle, glow, TAU, type Frame } from './common'
+import { caveAt, corridorAt, debrisAt, holeDepthIn, unit, waterAt, windCellsAround, windIn, type Debris, type Hole, type Wind } from '../logic/cave'
+import { alpha, drawHazardCircle, TAU, type Frame } from './common'
 
 export function drawWind(f: Frame): void {
   const { view } = f
@@ -22,9 +21,9 @@ export function drawWind(f: Frame): void {
     if (wind.kind === 'water') {
       drawCurtain(f, wind, cell)
     } else {
-      const from = sourceOf(f, wind)
-      if (from.vent) drawVent(f, wind, from.up)
-      drawBlown(f, wind, cell, from.up)
+      const hole = f.holes.find((h) => h.from === wind.x)
+      if (hole) drawHole(f, wind, hole, cell)
+      drawBlown(f, wind, cell, wind.strength < 0)
     }
     f.ctx.restore()
   }
@@ -39,125 +38,91 @@ const STYLE: Record<Exclude<Wind['kind'], 'water'>, { color: string; count: numb
   draught: { color: '235, 248, 255', count: 26 },
 }
 
-/** Width of a current's opening (units). */
-const ventWidth = (wind: Wind): number => Math.min(2.2, Math.max(0.9, wind.length * 0.18))
-
-/** Where a current comes from: the floor (blowing up) or the ceiling – or the forest's open canopy (no opening). */
-function sourceOf(f: Frame, wind: Wind): { up: boolean; vent: boolean } {
-  const up = wind.strength < 0
-  if (up) return { up, vent: true }
-  const { top } = caveAt(f.view.seed, wind.x + wind.length / 2, f.view.speed, f.view.world)
-  return { up, vent: !isOpen(top) }
+/** The void of a hole, from where the wall was towards the edge: [colour there, colour at the edge]. */
+const DEPTH: Record<Exclude<Wind['kind'], 'water'>, [string, string]> = {
+  air: ['rgba(0, 0, 0, 0.05)', 'rgba(2, 4, 8, 0.85)'],
+  gust: ['rgba(0, 0, 0, 0.05)', 'rgba(3, 8, 4, 0.85)'],
+  spray: ['rgba(10, 50, 55, 0.12)', 'rgba(4, 24, 28, 0.88)'],
+  heat: ['rgba(110, 28, 10, 0.12)', 'rgba(210, 85, 30, 0.45)'],
+  draught: ['rgba(150, 200, 235, 0.06)', 'rgba(6, 16, 28, 0.85)'],
 }
 
 /**
- * The opening a current comes out of: a cleft into the wall (floor or ceiling) with ragged
- * lips, dark inside, lit in its biome's way.
+ * A current's hole: where the wall was, the cave opens to the edge of the screen (the walls
+ * curve away, see `drawScene`). The void darkens towards the edge – a lava vent glows from
+ * below – and what the current carries streams through it. Along the line where the wall was,
+ * the air rushes in and out in bright, wavering strands: past them the current carries the
+ * firefly away.
  */
-function drawVent(f: Frame, wind: Wind, up: boolean): void {
+function drawHole(f: Frame, wind: Wind, hole: Hole, cell: number): void {
   const { ctx, u, view } = f
-  const mid = wind.x + wind.length / 2
-  const w = ventWidth(wind)
-  // Into the wall: down into the floor, up into the ceiling.
-  const into = up ? 1 : -1
-  const depth = 0.32 + Math.min(0.25, w * 0.08)
-  const surface = (wx: number) => {
-    const c = caveAt(view.seed, wx, view.speed, view.world)
-    return up ? c.bottom : c.top
-  }
-  const n = 10
-  const lip: { x: number; y: number }[] = []
-  const inner: { x: number; y: number }[] = []
-  for (let k = 0; k <= n; k++) {
-    const t = k / n
-    const wx = mid - w / 2 + w * t
-    const y0 = surface(wx)
-    lip.push({ x: f.toX(wx), y: f.toY(y0) })
-    // A rounded cleft, a little ragged.
-    const ragged = (unit(view.seed, 470 + k, Math.round(mid * 10)) - 0.5) * 0.08
-    inner.push({ x: f.toX(wx), y: f.toY(y0 + into * (depth * Math.sin(Math.PI * t) ** 0.7 + ragged * Math.sin(Math.PI * t))) })
-  }
-  const cleft = new Path2D()
-  cleft.moveTo(lip[0]!.x, lip[0]!.y)
-  for (const p of inner) cleft.lineTo(p.x, p.y)
-  for (let k = n; k >= 0; k--) cleft.lineTo(lip[k]!.x, lip[k]!.y)
-  cleft.closePath()
-  const x = f.toX(mid)
-  const mouth = f.toY(surface(mid))
-  const bottom = f.toY(surface(mid) + into * depth)
-  // Dark inside, lit towards the mouth (or glowing from deep down, a lava vent).
-  const g = ctx.createLinearGradient(0, bottom, 0, mouth)
+  const up = hole.side > 0
   const kind = wind.kind as keyof typeof STYLE
-  const light =
-    kind === 'heat'
-      ? ['rgba(255, 150, 60, 0.95)', 'rgba(120, 30, 10, 0.95)']
-      : kind === 'spray'
-        ? ['rgba(10, 40, 45, 0.95)', 'rgba(20, 70, 75, 0.9)']
-        : kind === 'draught'
-          ? ['rgba(8, 20, 34, 0.97)', 'rgba(90, 140, 175, 0.75)']
-          : ['rgba(3, 6, 10, 0.97)', 'rgba(40, 60, 80, 0.8)']
-  g.addColorStop(0, light[0]!)
-  g.addColorStop(1, light[1]!)
-  ctx.fillStyle = f.pal.ink
-  ctx.fill(cleft)
+  const { color } = STYLE[kind]
+  const edge = up ? view.height + 0.6 * u : -0.6 * u
+  const length = hole.to - hole.from
+  const n = Math.max(12, Math.ceil(length / 0.2))
+  const line: { x: number; y: number; d: number }[] = []
+  for (let k = 0; k <= n; k++) {
+    const wx = hole.from + (length * k) / n
+    const c = caveAt(view.seed, wx, view.speed, view.world)
+    line.push({ x: f.toX(wx), y: f.toY(up ? c.bottom : c.top), d: holeDepthIn(hole, wx) })
+  }
+  // The void, between the line and the walls curving away.
+  const space = new Path2D()
+  line.forEach((p, k) => (k ? space.lineTo(p.x, p.y) : space.moveTo(p.x, p.y)))
+  for (let k = n; k >= 0; k--) {
+    const p = line[k]!
+    space.lineTo(p.x, p.y + (edge - p.y) * p.d)
+  }
+  space.closePath()
+  const mouth = line[n >> 1]!.y
+  const g = ctx.createLinearGradient(0, mouth, 0, edge)
+  g.addColorStop(0, DEPTH[kind][0])
+  g.addColorStop(1, DEPTH[kind][1])
   ctx.fillStyle = g
-  ctx.fill(cleft)
-  // The lips: the wall's rim bends into the cleft.
+  ctx.fill(space)
+  if (kind === 'heat') f.lights.push({ x: f.toX(hole.from + length / 2), y: edge, r: length * 0.45 * u, color: 'rgba(255, 110, 40, 0.35)', core: 0 })
+
+  // What the current carries, streaming through the void towards the line.
+  ctx.save()
+  ctx.clip(space)
   ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = kind === 'heat' ? 'rgba(255, 170, 90, 0.9)' : kind === 'draught' ? 'rgba(235, 250, 255, 0.9)' : f.pal.rim
-  ctx.lineWidth = Math.max(1, 0.035 * u)
-  ctx.beginPath()
-  ctx.moveTo(lip[0]!.x - 0.08 * u, lip[0]!.y)
-  for (const p of inner) ctx.lineTo(p.x, p.y)
-  ctx.lineTo(lip[n]!.x + 0.08 * u, lip[n]!.y)
-  ctx.stroke()
-  const breath = view.motion ? 0.8 + 0.2 * Math.sin(view.time * 2 + mid) : 0.9
-  if (kind === 'heat') {
-    // A glowing vent: it lights itself (also in the dark flight).
-    glow(ctx, x, mouth, w * 0.7 * u, `rgba(255, 120, 40, ${alpha(0.45 * breath)})`)
-    f.lights.push({ x, y: mouth, r: w * 0.8 * u, color: 'rgba(255, 120, 40, 0.5)', core: 0 })
-  } else if (kind === 'spray' && up) {
-    // A little pool in the floor, its surface stirred.
-    const sy = mouth + into * depth * 0.35
-    ctx.strokeStyle = 'rgba(200, 255, 245, 0.8)'
-    ctx.lineWidth = Math.max(1, 0.03 * u)
+  ctx.lineWidth = Math.max(1, 0.04 * u)
+  const dir = up ? -1 : 1
+  const count = Math.round(length * 2.2)
+  for (let i = 0; i < count; i++) {
+    const lane = unit(view.seed, 520 + (cell % 50), i)
+    const p = line[Math.min(n, Math.round(lane * n))]!
+    const t = view.motion ? (unit(view.seed, 570 + (cell % 50), i) + view.time * (0.35 + lane * 0.25)) % 1 : lane
+    const y = edge + (p.y - edge) * t
+    ctx.strokeStyle = `rgba(${color}, ${alpha(0.5 * Math.sin(Math.PI * t) * p.d)})`
     ctx.beginPath()
-    for (let k = 0; k <= 12; k++) {
-      const px = x - w * 0.4 * u + (w * 0.8 * u * k) / 12
-      const py = sy + (view.motion ? Math.sin(view.time * 5 + k) * 0.02 * u : 0)
-      if (k) ctx.lineTo(px, py)
-      else ctx.moveTo(px, py)
+    ctx.moveTo(p.x, y)
+    ctx.lineTo(p.x, y + dir * (0.3 + lane * 0.4) * u)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  // The line where the wall was: strands of air rushing through it, wavering.
+  ctx.lineJoin = 'round'
+  for (let strand = 0; strand < 3; strand++) {
+    const phase = (view.motion ? view.time * (2.2 + strand * 0.7) : 0) + strand * 2.1
+    ctx.strokeStyle = `rgba(${color}, ${alpha(strand === 0 ? 0.7 : 0.35)})`
+    ctx.lineWidth = Math.max(1, (strand === 0 ? 0.05 : 0.03) * u)
+    ctx.beginPath()
+    let drawing = false
+    for (const p of line) {
+      if (p.d < 0.5) {
+        drawing = false
+        continue
+      }
+      const wave = Math.sin(p.x / (0.55 * u) + phase) * 0.05 * u + (strand - 1) * 0.06 * u * -dir
+      if (drawing) ctx.lineTo(p.x, p.y + wave)
+      else ctx.moveTo(p.x, p.y + wave)
+      drawing = true
     }
     ctx.stroke()
-  } else if (kind === 'draught') {
-    // Frost round the crack, and small icicles on a crack in the ceiling.
-    glow(ctx, x, mouth, w * 0.6 * u, `rgba(220, 240, 255, ${alpha(0.25 * breath)})`)
-    if (!up) {
-      ctx.fillStyle = 'rgba(225, 245, 255, 0.85)'
-      for (const t of [0.12, 0.3, 0.72, 0.9]) {
-        const p = lip[Math.round(t * n)]!
-        ctx.beginPath()
-        ctx.moveTo(p.x - 0.04 * u, p.y)
-        ctx.lineTo(p.x, p.y + 0.18 * u)
-        ctx.lineTo(p.x + 0.04 * u, p.y)
-        ctx.fill()
-      }
-    }
-  } else if (kind === 'gust') {
-    // A hollow between roots: two roots arch over it.
-    ctx.strokeStyle = '#1a2a1c'
-    ctx.lineWidth = Math.max(2, 0.09 * u)
-    for (const side of [-1, 1]) {
-      const p = lip[side < 0 ? 1 : n - 1]!
-      ctx.beginPath()
-      ctx.moveTo(p.x + side * 0.3 * u, p.y + 0.05 * u)
-      ctx.quadraticCurveTo(p.x - side * 0.05 * u, p.y - 0.12 * u, p.x - side * 0.2 * u, p.y + 0.1 * u)
-      ctx.stroke()
-    }
-  } else {
-    // Cool air breathing out of the fissure.
-    glow(ctx, x, mouth, w * 0.6 * u, `rgba(170, 220, 255, ${alpha(0.18 * breath)})`)
   }
 }
 
@@ -175,8 +140,7 @@ function leaf(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number
 }
 
 /**
- * What the current carries, coming out of its opening and fanning out over the current's length
- * as it goes: streaks of air, snowflakes, droplets, heat shimmer or leaves. Strongest near the
+ * What the current carries, coming out of its hole over the current's whole length: streaks of air, snowflakes, droplets, heat shimmer or leaves. Strongest near the
  * opening and in the middle of the current, fading towards the far wall.
  */
 function drawBlown(f: Frame, wind: Wind, cell: number, up: boolean): void {
@@ -185,7 +149,6 @@ function drawBlown(f: Frame, wind: Wind, cell: number, up: boolean): void {
   const strength = Math.min(1, Math.abs(wind.strength) / 6)
   const style = STYLE[wind.kind as keyof typeof STYLE]
   const mid = wind.x + wind.length / 2
-  const vent = ventWidth(wind)
   ctx.lineCap = 'round'
   ctx.strokeStyle = `rgb(${style.color})`
   ctx.fillStyle = ctx.strokeStyle
@@ -196,9 +159,8 @@ function drawBlown(f: Frame, wind: Wind, cell: number, up: boolean): void {
     // How far it has come from the opening (0 … 1 of the corridor's height).
     const speed = 0.25 + strength * 0.25
     const progress = (((unit(view.seed, 340 + cell, i) + (view.motion ? view.time * speed : 0)) % 1) + 1) % 1
-    // From the opening it spreads out over the current's length.
-    const spread = vent / wind.length + (1 - vent / wind.length) * Math.sqrt(progress)
-    const wx = mid + (t - 0.5) * wind.length * spread
+    // Out of the hole, over the current's whole length.
+    const wx = mid + (t - 0.5) * wind.length
     const { top, bottom } = corridorAt(view.seed, wx, view.speed, view.world)
     const wy = up ? bottom - progress * (bottom - top) : top + progress * (bottom - top)
     const envelope = Math.sin(Math.PI * Math.min(1, Math.max(0, (wx - wind.x) / wind.length)))
@@ -244,10 +206,40 @@ function drawBlown(f: Frame, wind: Wind, cell: number, up: boolean): void {
   ctx.globalAlpha = 1
 }
 
+/** The cleft in the ceiling a water curtain pours from: a dark notch, the rim bending into it. */
+function drawCleft(f: Frame, wind: Wind): void {
+  const { ctx, u, view } = f
+  const n = 10
+  const w = wind.length + 0.5
+  const from = wind.x + wind.length / 2 - w / 2
+  const lip: { x: number; y: number }[] = []
+  const inner: { x: number; y: number }[] = []
+  for (let k = 0; k <= n; k++) {
+    const t = k / n
+    const wx = from + w * t
+    const y = caveAt(view.seed, wx, view.speed, view.world).top
+    lip.push({ x: f.toX(wx), y: f.toY(y) })
+    inner.push({ x: f.toX(wx), y: f.toY(y - 0.4 * Math.sin(Math.PI * t) ** 0.7) })
+  }
+  const cleft = new Path2D()
+  inner.forEach((p, k) => (k ? cleft.lineTo(p.x, p.y) : cleft.moveTo(p.x, p.y)))
+  for (let k = n; k >= 0; k--) cleft.lineTo(lip[k]!.x, lip[k]!.y)
+  cleft.closePath()
+  ctx.fillStyle = 'rgba(10, 40, 45, 0.95)'
+  ctx.fill(cleft)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = f.pal.rim
+  ctx.lineWidth = Math.max(1, 0.035 * u)
+  ctx.beginPath()
+  inner.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+  ctx.stroke()
+}
+
 /** A water curtain: water pouring from a cleft in the ceiling down to the floor, falling streaks and foam. */
 function drawCurtain(f: Frame, wind: Wind, cell: number): void {
   const { ctx, u, view } = f
-  drawVent(f, { ...wind, kind: 'spray', length: wind.length * 5 }, false)
+  drawCleft(f, wind)
   const step = 0.2
   const left: { x: number; y: number }[] = []
   const right: { x: number; y: number }[] = []

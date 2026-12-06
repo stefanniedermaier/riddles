@@ -32,7 +32,7 @@ export const en = {
     howTo:
       'Hold your finger on the field (or the mouse button, Space or ↑) and the firefly rises; let go and it sinks. Do not touch the walls, the thorny roots, the rocks, the spider webs or the spiders swinging on their threads.',
     howToElements:
-      'Spider webs hang on one to three threads: the web itself catches you, the thin threads do not. Wind currents blow out of openings in the floor or the ceiling and push you up or down – away from the opening.',
+      'Spider webs hang on one to three threads: the web itself catches you, the thin threads do not. Wind currents blow out of holes in the floor or the ceiling and push you up or down – away from the hole. Do not fly past the bright strands where the wall was: the current carries you away.',
     howToBiomes:
       'On the way the flight changes its surroundings every 40 seconds: the great cavern is wide, with pillars to fly through. Water curtains push you down at the waterfalls – some carry driftwood that wobbles loose and falls; springs boil before they shoot water up, and rivers rise and fall beneath you. In the ice cave, an icicle that wobbles ahead falls before you get there – fly over it; one that hangs still falls behind you – fly under it. In the ember depths lava blobs jump out of their glowing pools in the floor – their smoke rises about as high as they jump – and heat lifts you. In the night forest the sky is open – you cannot crash into it, but branches and owls flying in waves wait at the top, and Venus flytraps snap up from the ground as you come.',
     howToDark:
