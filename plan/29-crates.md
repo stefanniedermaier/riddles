@@ -1,6 +1,6 @@
 # 29 – Crates
 
-**Status:** proposed – open questions in *Decisions* (each with a recommendation).
+**Status:** decided (see *Decisions*), implementation started.
 Docs to add once implemented: `docs/games/crates.md`.
 
 The crate-pushing genre: a small figure walks through a room seen from above and **pushes
@@ -41,7 +41,7 @@ phone. No new runtime dependency, no backend, fits the game API (`module.ts`) un
 3. *Touch precision* – a wrong swipe pushes a crate into a corner. Answer: unlimited undo,
    swipe only after a clear distance, tap-to-walk never pushes (§6).
 4. *Originality* – the genre's classic look (warehouse, brick walls, a keeper in a cap, dotted
-   target squares) is avoided; theme and figure are our own (§7, *Decisions* 2). The trade name
+   target squares) is avoided; the theme is a mine with our own figure (§7, *Decisions* 2). The trade name
    of the original game is not used in the app, its texts or SEO.
 
 ## 1. Rules
@@ -190,25 +190,30 @@ interface CratesSave {             // save slot crates:current:v1
   difficulty, moves, pushes, crates home (`2 / 4`).
 - **Board:** SVG, square cells, fits width and height, centred. Outside the room is plain
   background, the room has a tidy outline.
-- **Theme proposal** (*Decisions* 2): **a harbour quay** – wooden deck planks as floor, walls as
-  a stone quay edge with bollards and coiled rope, crates as banded wooden crates, targets as
-  **pallets** set into the deck. A crate on a pallet sits down on it (shadow shrinks, a thin
-  rope band closes around it) – the "home" state is visible by shape, not only by colour. The
-  figure is a round dock worker in the game's accent colour, eyes looking in the walking
-  direction.
+- **Theme** (*Decisions* 2): **a mine** – floor of packed earth with a few pebbles, walls of
+  rough rock held by timber props and beams, crates as iron-banded ore crates, targets as
+  **loading platforms**: wooden plank platforms set into the floor in an iron frame, each with
+  an unlit lantern on a post at its edge. A crate on a platform sits down on it (shadow
+  shrinks) and **its lantern lights up** – "home" is visible by shape and brightness, not
+  only by colour. The figure is a round miner in the game's accent colour with a helmet lamp
+  whose small light cone points in the walking direction.
+- **Both themes:** dark theme = a dim gallery lit by the lamps; light theme = a pale sandstone
+  gallery in daylight from a shaft, so it does not become a dark game on a light app. Rock,
+  floor, crate and platform keep the contrast rule of Cave Flyer and Tilt Maze (everything the
+  figure or a crate can touch has a clear rim).
 - **Natural cues, no overlays** (owner feedback from Cave Flyer): targets, stuck crates and
-  hints use things that belong to the quay – no dotted squares, arrows or tinted bands.
+  hints use things that belong to the mine – no dotted squares, arrows or tinted bands.
   - A crate pushed onto a **dead square** (§3) does not get a warning icon; if the setting
-    *Show stuck crates* is on (*Decisions* 3), it tilts slightly and the wood darkens, as if
-    wedged.
-  - **Hint:** the figure turns towards the crate it should push, footprints on the deck show
-    the walk to it, and the crate gives a small nudge in the push direction; *Apply* walks and
-    pushes. Reduced motion: no nudge, footprints stay.
-- **Win:** crates settle, gulls fly off (particles from `core/particles.ts`, off with reduced
-  motion), then the result dialog: time, moves, pushes, best, hints used, share link, daily
-  streak.
-- Accent colour `--game-crates` (light and dark), backdrop motif (planks and a crate), logo
-  (a banded crate on a pallet).
+    *Show stuck crates* is on (*Decisions* 3), it tilts slightly, the wood darkens and a
+    little rock dust trickles down, as if wedged.
+  - **Hint:** the figure turns towards the crate it should push (its lamp lights the crate),
+    footprints in the dust show the walk to it, and the crate gives a small nudge in the push
+    direction; *Apply* walks and pushes. Reduced motion: no nudge, footprints stay.
+- **Win:** the last lantern lights up, dust motes drift in the lamp light (particles from
+  `core/particles.ts`, off with reduced motion), then the result dialog: time, moves, pushes,
+  best, hints used, share link, daily streak.
+- Accent colour `--game-crates` (light and dark), backdrop motif (rock and timber props), logo
+  (a banded crate on a loading platform with a lit lantern).
 
 ## 8. Hints
 
@@ -222,9 +227,9 @@ interface CratesSave {             // save slot crates:current:v1
 ## 9. Accessibility
 
 - Fully playable by **keyboard**; the board is one focusable element with a roving focus on
-  the figure; `aria-live` announces pushes ("Crate pushed to D4 – on a pallet, 3 of 4") and
+  the figure; `aria-live` announces pushes ("Crate pushed to D4 – on a platform, 3 of 4") and
   blocked moves ("Wall").
-- Each cell has an `aria-label` (wall, floor, pallet, crate, crate on pallet, you) so the room
+- Each cell has an `aria-label` (wall, floor, platform, crate, crate on platform, you) so the room
   can be read cell by cell; an extra key (L) reads the row of the figure.
 - Crate on target differs by shape (band, settled) and brightness, not only colour; targets
   have a clear outline in both themes (contrast ≥ 3 : 1).
@@ -238,7 +243,7 @@ A hand-made 5 × 5 room with one, later two crates (`logic/tutorial.ts`, `Crates
 `tutorialRoute('crates', …)`):
 
 1. Walk: swipe or tap to move the worker.
-2. Push the crate onto the pallet.
+2. Push the crate onto the loading platform – its lantern lights up.
 3. You cannot pull – try it (the move is blocked, the coach explains).
 4. A crate in a corner is stuck – the coach makes you push one there, then *Undo push*.
 5. Two crates: the order matters – finish the room.
@@ -292,19 +297,18 @@ Replay test for the script (plan 28).
 
 ## Decisions
 
-Open – recommendation in **bold**:
+Decided on 2026-12-06 (the owner chose the mine for 2 and the recommendations for the rest):
 
-1. **Name:** "Crates" in English; in German **"Kisten"** or keep "Crates" (Tilt Maze and Cave
-   Flyer kept their English names) – **keep "Crates"** for one name across both languages.
-   A look into TMview / DPMA before the release is still advised (not a legal check).
-2. **Theme:** **harbour quay with pallets** (§7) / a greenhouse with plant pots onto beds /
-   a mine with carts onto rails. The classic warehouse look is out on purpose.
-3. **Stuck crates:** show them (natural cue: wedged and darker, §7) – **setting, on for Easy and
-   Medium by default, off for Hard and Expert**, or never show them.
-4. **Sizes and crate counts:** **as in §4 as a start**, final values from the tuning test.
-5. **Tap a crate, then a target to push it there** (automatic multi-push): **yes**, but only for
-   one crate and only if a path exists – it is a convenience, not a solver.
-6. **Modes:** **four difficulties + daily room** for the first version; a level path
-   (endless numbered rooms getting harder, as in Shapes' Levels) is an idea for later.
-7. **Genre name in the docs:** the docs page may say "the crate-pushing genre"; the trade name
-   of the original game appears **nowhere** – not in the app, the docs or the SEO texts.
+1. **Name:** "Crates" in both languages (like Tilt Maze and Cave Flyer). A look into TMview /
+   DPMA before the release is still advised (not a legal check).
+2. **Theme:** **a mine** – ore crates onto loading platforms with lanterns (§7). The classic
+   warehouse look is out on purpose. (Not chosen: harbour quay, greenhouse.)
+3. **Stuck crates:** shown with a natural cue (wedged, darker, rock dust – §7) as a setting
+   *Show stuck crates*, **on for Easy and Medium by default, off for Hard and Expert**.
+4. **Sizes and crate counts:** as in §4 as a start; final values from the tuning test.
+5. **Tap a crate, then a target to push it there:** yes, for one crate and only if a
+   push-only path for it exists – a convenience, not a solver.
+6. **Modes:** four difficulties + daily room for the first version; a level path (endless
+   numbered rooms getting harder, as in Shapes' Levels) is an idea for later.
+7. **Genre name:** the docs say "the crate-pushing genre"; the trade name of the original
+   game appears nowhere – not in the app, the docs or the SEO texts.
