@@ -42,6 +42,13 @@ phones it is flown upright.
 
 - **Cave Flyer:** the moon over the night forest no longer jumps back every so often on long
   flights (Endless). It drifted with the distance flown and wrapped around; now it stays put.
+- **Tests:** hooks get the same 30 s as tests – the coverage job sometimes failed when a lobby's
+  dynamic import of the game registry took longer than the default 10 s on a busy runner.
+
+### Security
+
+- Dependencies: minimatch 11.0.10 (dev; GHSA-3924-r96c-gp9w, low), taken one day before the
+  7-day release-age cooldown.
 
 ## [0.21.0] – 2026-12-02
 
