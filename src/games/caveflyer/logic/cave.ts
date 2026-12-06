@@ -138,7 +138,7 @@ const SHAPES: Record<Biome, Shape> = {
   falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
   ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
   lava: { gap: 1, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
-  forest: { gap: 1.15, amp: 0.5, rough: 0.7, shift: 0.6, open: 1 },
+  forest: { gap: 1.3, amp: 0.4, rough: 0.7, shift: 1.2, open: 1 },
 }
 
 /** The corridor shape at `x`, blended at a border. */
@@ -745,11 +745,13 @@ const OWL_HIGH = SKY + OWL_RADIUS + 0.1
 const OWL_LOW = CANOPY_REACH + 0.4
 const TREE_LINE = OWL_LOW + OWL_RADIUS + PASSAGE
 const TRAP_RADIUS = 0.38
+/** Chance that the forest's free slot of a pair holds another branch or owl (else the ground). */
+const FOREST_TOP = 0.1
 
 /**
  * The forest: every pair of slots has a branch or an owl at the top in one of them (so the
- * sky's edge is never safe for long); the other slot may hold another one, a tree or a
- * flytrap. Trees and snapped-up flytraps stay below the lowest owl with room to spare, so the
+ * sky's edge is never safe for long); the other slot nearly always holds a tree or a flytrap
+ * (seldom another branch or owl). Trees and snapped-up flytraps stay below the lowest owl with room to spare, so the
  * middle lane is always free – no slalom rule is needed.
  */
 function forestObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
@@ -759,7 +761,7 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
   const start = slot * SLOT
   const x = start + 1.6 + r(1) * 2.8
   const roll = r(0)
-  const top = slot === forced || roll < 0.3
+  const top = slot === forced || roll < FOREST_TOP
   if (top) {
     if (r(3) < 0.45) {
       // An owl flying through on a wave between the sky and the middle lane.
@@ -778,13 +780,13 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
     const w = 0.6 + r(5) * 0.3
     return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] }
   }
-  if (roll > 0.3 + lerp(0.35, 0.5, difficulty(start))) return null
+  if (roll > FOREST_TOP + lerp(0.75, 0.9, difficulty(start))) return null
   if (r(12) < 0.4) return flytrap(seed, slot, speed, world, x, r)
   const width = 0.45 + r(5) * 0.25
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
   const crownR = 0.5 + r(6) * 0.3
   const highest = TREE_LINE + crownR
-  const crownY = Math.max(highest, span.bottom - crownR - 0.6 - r(7) * 2.4)
+  const crownY = Math.max(highest, span.bottom - crownR - 1.4 - r(7) * 2.4)
   if (span.bottom - (crownY - crownR) < 1) return null
   const shape = r(8) < 0.5 ? 'bush' : 'mushroom'
   // A mushroom's stalk is nearly as wide at the top; a bush's trunk tapers.
@@ -811,7 +813,7 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
 function flytrap(seed: number, slot: number, speed: Speed, world: World, x: number, r: (n: number) => number): Obstacle | null {
   const floor = corridorAt(seed, x, speed, world).bottom
   const radius = TRAP_RADIUS
-  const peak = Math.max(TREE_LINE + radius, floor - 1.4 - r(13) * 2.4)
+  const peak = Math.max(TREE_LINE + radius, floor - 2 - r(13) * 2.2)
   if (floor - peak < 1.2) return null
   const trigger = Math.min(4.4, Math.max(2.8, scrollSpeed(x, speed))) + SNAP
   return { kind: 'trap', slot, x, floor, rest: floor - 0.2, peak, r: radius, trigger }

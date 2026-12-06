@@ -56,7 +56,7 @@ A second finger never counts as input: it pauses the flight.
 | Waterfalls (`falls`) | a little wavier; **rivers** in floor basins | dripping roots, wet rocks, dewy webs, **springs** (water columns out of floor pools), **driftwood and stones** falling with a curtain | **water curtains** (2–4 m, down 7.5–9.5) and spray (up) | teal, falling water, moss, river water |
 | Ice cave (`ice`) | smooth walls | **falling icicles**, ice stalagmites | cold draughts | pale blue, frost, frozen bubbles |
 | Ember depths (`lava`) | as wide as the grotto, calmer, floor lower | **lava blobs** jumping out of pools, basalt spikes | **heat** (up 3.5–5.5) | basalt, glowing cracks; a pool only where a blob jumps – lights itself in the dark flight |
-| Night forest (`forest`) | **no ceiling** – an open sky; floor lower | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) and **Venus flytraps** (snapping up) from the ground, **branches** and **owls** (flying in from the right on a wave) at the top | gusts | moonlit, stars, tree layers, canopy |
+| Night forest (`forest`) | **no ceiling** – an open sky; floor clearly lower (room for tall growth) | **bushes** and **mushrooms** (under a mushroom's cap only the stalk is deadly) and **Venus flytraps** (snapping up) from the ground – in nearly every slot without a branch or owl, reaching up to just below the middle lane – **branches** and **owls** (flying in from the right on a wave) at the top, one in every pair of slots | gusts | moonlit, stars, tree layers, canopy |
 
 - **Sequence:** a short flight of 10 s in the grotto (`ENTRY_TIME`, about 43 m at the normal
   speed), then straight into a random biome; after it a seeded shuffle bag – every biome once
@@ -113,7 +113,8 @@ A second finger never counts as input: it pauses the flight.
   its best flight of the day counts. Generator version 2 (`seeded.version`): the night forest's
   obstacles changed – bushes and mushrooms on a stalk from the ground, owls that fly in from the
   right – so links of version 1 offer a new grotto. Version 3: owls on a wave, flytraps, a
-  ember depths as wide as the grotto and icicles that fall in view.
+  ember depths as wide as the grotto and icicles that fall in view. Version 4: twice as many,
+  taller bushes, mushrooms and flytraps in the night forest on a lower floor.
 - **On screen:** the name of a new biome shows briefly at the top and is announced to screen
   readers; the result names the last biome and shows a dot per biome seen.
 
@@ -142,11 +143,13 @@ regenerates the same grotto, and any stretch can be drawn directly:
 - **Wind currents** from 160 m, on a lattice of their own (16 m cells, 28–45 % of them):
   9–14 m long, pushing up or down with 3–6 units/s², easing in and out. Gentle enough that
   the firefly always still sinks and still rises. Drawn as part of the cave: a current that
-  blows up comes out of an opening in the floor, one that blows down out of the ceiling – a
+  blows up comes out of a shaft in the floor, one that blows down out of the ceiling – a hole
+  through the rock to the edge of the screen, with lit walls and what the current carries
+  streaming up it to the mouth; in its biome's look: a
   dark fissure breathing cool air (grotto, cavern), a frosted crack (ice), a glowing vent
   (ember depths), a little pool (spray), a hollow in the ground (forest; down gusts fall from
   the open canopy); water curtains pour from a cleft in the ceiling. What it carries – streaks,
-  snowflakes, droplets, shimmer, leaves – fans out from the opening. No overlay marks: with
+  snowflakes, droplets, shimmer, leaves – fans out from the mouth. No overlay marks: with
   reduced motion the opening still shows where the current comes from.
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
   (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles

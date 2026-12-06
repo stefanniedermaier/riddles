@@ -25,7 +25,7 @@ export const descriptor: GameDescriptor = {
   // Version 2: the night forest's branches, owls (flying), bushes and mushrooms.
   // Version 3: owls on a wave, flytraps, an ember depths as wide as the grotto, icicles falling in view.
   seeded: {
-    version: 3,
+    version: 4,
     daily: 'endless',
     play: (variant, query) => ({ name: 'caveflyer-play', params: { variant }, query: { new: '1', ...query } }),
   },

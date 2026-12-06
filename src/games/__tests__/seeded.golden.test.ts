@@ -94,7 +94,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   spider: { version: 1, hash: 2470275381 },
   freecell: { version: 1, hash: 2140957980 },
   tripeaks: { version: 1, hash: 2810628334 },
-  caveflyer: { version: 3, hash: 2968278774 },
+  caveflyer: { version: 4, hash: 877455731 },
   tiltmaze: { version: 3, hash: 3869596911 },
 }
 
