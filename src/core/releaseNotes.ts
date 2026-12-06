@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.22.2',
+    date: '2026-12-06',
+    en: [
+      'Cave Flyer: every wind current blows out of a real hole in the floor or the ceiling, as wide as the current. Do not fly past the bright strands where the wall was – the current carries you away.',
+      'Cave Flyer’s night forest: twice as many, taller bushes, mushrooms and flytraps, and the free lane winds up and down and gets narrower now and then.',
+    ],
+    de: [
+      'Cave Flyer: Jeder Windstrom kommt aus einem echten Loch in Boden oder Decke, so breit wie der Strom. Flieg nicht über die hellen Luftschlieren, wo die Wand war – dort reißt dich der Strom mit.',
+      'Nachtwald in Cave Flyer: doppelt so viele und höhere Büsche, Pilze und Fliegenfallen, und die freie Bahn schlängelt sich auf und ab und wird zeitweise enger.',
+    ],
+  },
+  {
     version: '0.22.1',
     date: '2026-12-06',
     en: [

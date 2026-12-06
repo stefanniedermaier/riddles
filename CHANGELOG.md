@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.2] – 2026-12-06
+
+Cave Flyer: wind blows out of real holes, and the night forest gets fuller and twistier.
+
 ### Changed
 
 - **Cave Flyer, wind:** every current blows out of a real hole as wide as itself – the floor
