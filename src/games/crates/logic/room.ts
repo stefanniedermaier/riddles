@@ -9,7 +9,7 @@
 import type { Dir, Position, Room } from './types'
 
 /** Column and row offset per direction. */
-export const DELTA: Record<Dir, readonly [number, number]> = {
+const DELTA: Record<Dir, readonly [number, number]> = {
   l: [-1, 0],
   u: [0, -1],
   r: [1, 0],
@@ -86,7 +86,7 @@ export function formatRoom(room: Room, position: Position = room): string {
  * Floor cells reachable from `from` without entering a cell for which `blocked` is true.
  * Returns one flag per cell.
  */
-export function reachable(room: Room, from: number, blocked: (cell: number) => boolean): Uint8Array {
+function reachable(room: Room, from: number, blocked: (cell: number) => boolean): Uint8Array {
   const seen = new Uint8Array(room.walls.length)
   if (!isFloor(room, from)) return seen
   const queue = [from]

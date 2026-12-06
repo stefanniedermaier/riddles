@@ -9,7 +9,7 @@ import { DIFFICULTIES, type CratesSave, type Difficulty, isCratesSave } from './
 export { DIFFICULTIES, type Difficulty }
 
 /** Storage key of the running game. */
-export const SAVE_KEY = 'crates:current:v1'
+const SAVE_KEY = 'crates:current:v1'
 
 /** The running game – only if its moves still replay in its room. */
 export const saveSlot = defineParsedSlot<CratesSave>(SAVE_KEY, (raw) =>

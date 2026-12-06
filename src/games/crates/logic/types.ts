@@ -3,7 +3,7 @@ import { isInt } from '@/core/guards'
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 
-export function isDifficulty(value: unknown): value is Difficulty {
+function isDifficulty(value: unknown): value is Difficulty {
   return (DIFFICULTIES as readonly unknown[]).includes(value)
 }
 

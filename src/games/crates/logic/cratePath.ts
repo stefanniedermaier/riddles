@@ -9,9 +9,9 @@ import { DIRS } from './types'
 import { Walker } from './walker'
 
 export function cratePath(room: Room, position: Position, crate: number, to: number, maxStates = 5000): string | null {
-  const index = position.crates.indexOf(crate)
-  if (index < 0 || room.walls[to] || position.crates.includes(to)) return null
+  if (!position.crates.includes(crate)) return null
   if (crate === to) return ''
+  if (room.walls[to] || position.crates.includes(to)) return null
   const others = position.crates.filter((c) => c !== crate)
   const cells = room.walls.length
   const walker = new Walker(room)

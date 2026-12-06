@@ -22,6 +22,7 @@ import {
   type TutorialState,
 } from '@/core/tutorial'
 import CratesBoard from './CratesBoard.vue'
+import { analyse, stuckCrates } from './logic/deadlocks'
 import { neighbour } from './logic/room'
 import { cratesHome, move, walkPath } from './logic/rules'
 import { solve } from './logic/solver'
@@ -56,6 +57,9 @@ const target = computed(() => step.value?.target ?? null)
 const marked = computed(() => (target.value?.kind === 'cells' ? target.value.cells : []))
 const spot = (id: string) => target.value?.kind === 'control' && target.value.id === id
 const home = computed(() => cratesHome(TUTORIAL_ROOM, position.value.crates))
+const info = analyse(TUTORIAL_ROOM)
+/** The tutorial always shows stuck crates – one of its steps is about them. */
+const stuck = computed(() => stuckCrates(info, position.value.crates))
 const stepDuration = computed(() => (motionEnabled.value ? stepMs.value : 0))
 
 /** Offers a move to the script; applies it when accepted. */
@@ -193,6 +197,7 @@ function skip(): void {
         :facing="facing"
         :step-ms="stepDuration"
         :hint="hint"
+        :stuck="stuck"
         :bump="bump"
         :mark="marked"
         :won="tutorial.done"

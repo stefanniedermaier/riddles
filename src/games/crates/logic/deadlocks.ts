@@ -17,7 +17,7 @@ export const FAR = 0xffff
  * Per target: the fewest pushes that bring a crate from each cell onto that target, ignoring
  * the other crates. `FAR` where it is impossible.
  */
-export function pushDistances(room: Room): Uint16Array[] {
+function pushDistances(room: Room): Uint16Array[] {
   return room.targets.map((target) => {
     const dist = new Uint16Array(room.walls.length).fill(FAR)
     dist[target] = 0

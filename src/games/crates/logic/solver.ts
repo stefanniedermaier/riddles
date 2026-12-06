@@ -35,7 +35,7 @@ export interface PushStep {
 }
 
 /** Lower bound: sum over the crates of the push distance to the nearest target. */
-export function lowerBound(info: RoomInfo, crates: readonly number[]): number {
+function lowerBound(info: RoomInfo, crates: readonly number[]): number {
   let sum = 0
   for (const c of crates) {
     let best = FAR

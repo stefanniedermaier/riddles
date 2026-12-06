@@ -337,8 +337,14 @@ function readRow(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return
-  if (!playing.value || dialogOpen.value || showRules.value) return
+  if (isTypingTarget(event.target) || !playing.value || dialogOpen.value || showRules.value) return
+  // Ctrl/⌘+Z undoes, like in the other games.
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    undo()
+    return
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return
   const direction = directionFromKey(event.key)
   if (direction) {
     event.preventDefault()

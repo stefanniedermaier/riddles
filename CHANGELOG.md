@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- New game **Crates**: push the ore crates onto the loading platforms of a mine – push, never
+  pull. Four difficulties (2–5 crates), rooms generated on the device by playing backwards from
+  the solved room (always solvable, rated by a solver), daily room and shared rooms. Walk by
+  swipe, arrow keys, a tap on the floor or optional arrow buttons; tap a crate and then a
+  platform to push it there. Unlimited undo, *Undo push*, hints with footprints that also find
+  the way back from a dead end. Stuck crates tilt and gather dust (setting: Easy & Medium,
+  always, never). A tutorial, a screen-reader grid with cell names and push announcements, and
+  a dark-gallery and a sandstone look.
+
 ## [0.22.2] – 2026-12-06
 
 Cave Flyer: wind blows out of real holes, and the night forest gets fuller and twistier.

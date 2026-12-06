@@ -1,7 +1,7 @@
 # 29 – Crates
 
-**Status:** decided (see *Decisions*), implementation started.
-Docs to add once implemented: `docs/games/crates.md`.
+**Status:** done (see *Notes on the implementation* at the end). Docs:
+[docs/games/crates.md](../docs/games/crates.md).
 
 The crate-pushing genre: a small figure walks through a room seen from above and **pushes
 crates onto their target spots**. It can only push – never pull – and only one crate at a time,
@@ -312,3 +312,32 @@ Decided on 2026-12-06 (the owner chose the mine for 2 and the recommendations fo
    numbered rooms getting harder, as in Shapes' Levels) is an idea for later.
 7. **Genre name:** the docs say "the crate-pushing genre"; the trade name of the original
    game appears nowhere – not in the app, the docs or the SEO texts.
+
+## Notes on the implementation
+
+Implemented on 2026-12-06. Where the code differs from the plan above:
+
+- **Save:** `CratesSave` is `{ puzzle, moves, elapsedMs, hintsUsed, undos }`. The puzzle keeps
+  its **solution** (it is a few dozen letters): the first hint follows it, so a hint costs no
+  search. `parseSave` replays the moves; a save that does not replay is dropped.
+- **Undo** does not count as a move; it has its own counter (`undos`), shown in the result.
+  Keys: Z or Ctrl/⌘+Z undo, X *Undo push*, H hint, L reads the miner's row, R restart.
+- **Sizes:** rooms are built from 3×3 blocks – 2×2, 2×3, 3×3 and 3×4 blocks (6×6, 6×9, 9×9 and
+  9×12 inner cells) – and then cropped to their floor plus one ring of rock, so most rooms are
+  smaller. At most one fully open 3×3 square for Easy and Medium, two for Hard and Expert.
+- **Rating:** `pushes + 3 · crate changes + turns` of the optimal solution, kept inside a band
+  per difficulty: Easy 8–22, Medium 18–40, Hard 28–70, Expert 42–120. Easy starts with no crate
+  on a platform, the others with one. Reverse-play budgets: 6 000 (Easy) to 25 000 (Expert)
+  states, 4–6 candidates per shape. Expert takes about 0.5 s (at most about 1.5 s) in the
+  worker; a pool keeps rooms ready.
+- **Speed:** `logic/walker.ts` – a flood fill over precomputed neighbours with stamped
+  arrays – made reverse play and the solver about seven times faster than a plain flood fill.
+- **Hints** run in the worker: A* with 60 000 nodes, then weighted A* (weight 3) with 150 000;
+  from an unsolvable position they step back push by push (at most 8) to a solvable one.
+- **Controls:** a held swipe repeats after 320 ms, then every 150 ms. Walking speed is a
+  setting: *Normal* 85 ms and *Fast* 45 ms a step (long walks capped at 600 ms).
+- **Tests:** rules, solver (against a brute-force search on small rooms), generator (bands,
+  determinism, solvability), hints, tutorial replay, the play view, the golden seed test and an
+  e2e run (keyboard, save, resume, solve).
+- **Open:** a check on a real phone and the name check in TMview / DPMA –
+  [open items](../docs/open-items.md).

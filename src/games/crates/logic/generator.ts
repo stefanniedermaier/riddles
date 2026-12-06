@@ -234,9 +234,9 @@ export interface GeneratedRoom extends Room {
 
 /** One attempt with a room shape; null if it yields no start inside the band. */
 /** Why attempts fail – for the tuning test. */
-export type AttemptStats = Record<'shape' | 'spots' | 'shallow' | 'low' | 'high' | 'budget' | 'ok', number>
+type AttemptStats = Record<'shape' | 'spots' | 'shallow' | 'low' | 'high' | 'budget' | 'ok', number>
 
-export function attempt(rng: Rng, params: GeneratorParams, stats?: AttemptStats): GeneratedRoom | null {
+function attempt(rng: Rng, params: GeneratorParams, stats?: AttemptStats): GeneratedRoom | null {
   const count = (reason: keyof AttemptStats) => {
     if (stats) stats[reason]++
     return null
