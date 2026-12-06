@@ -115,6 +115,9 @@ const CH_SLOT = 10
 const CH_WIND = 60
 const CH_FOREST = 70
 const CH_FALLS = 90
+/** Noise channels of the forest's lane. */
+const CH_LANE = 5
+const CH_LANE_PINCH = 6
 
 // ---------------------------------------------------------------------------
 // Corridor shape per biome
@@ -138,7 +141,7 @@ const SHAPES: Record<Biome, Shape> = {
   falls: { gap: 1, amp: 1.1, rough: 1, shift: 0, open: 0 },
   ice: { gap: 1, amp: 1, rough: 0.45, shift: 0, open: 0 },
   lava: { gap: 1, amp: 0.7, rough: 0.9, shift: 0.3, open: 0 },
-  forest: { gap: 1.3, amp: 0.4, rough: 0.7, shift: 1.2, open: 1 },
+  forest: { gap: 1.0, amp: 0.15, rough: 0.7, shift: 1.7, open: 1 },
 }
 
 /** The corridor shape at `x`, blended at a border. */
@@ -189,7 +192,8 @@ function centreOf(seed: number, x: number, speed: Speed, shape: Shape): number {
   const gap = shapedGap(x, speed, shape)
   const room = HEIGHT / 2 - gap / 2 - MARGIN
   const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10)
-  const swing = shape.shift + room * n * shape.amp
+  // In the forest the floor wanders with the lane (`forestLane`).
+  const swing = shape.shift + room * n * shape.amp + shape.open * LANE_SWING * noise(seed, CH_LANE, x / 24)
   return HEIGHT / 2 + Math.max(-room, Math.min(room, swing)) * blend(x)
 }
 
@@ -457,8 +461,27 @@ function slotBiome(seed: number, slot: number, speed: Speed, world: World): Biom
   return a.b
 }
 
-/** The obstacle a slot would have on its own (before the neighbour rule). */
+/**
+ * The obstacle a slot would have on its own (before the neighbour rule) – none over a wind
+ * current's hole on the side of the hole (nothing to stand on or hang from there).
+ */
 function rawObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
+  const obstacle = slotObstacle(seed, slot, speed, world)
+  if (!obstacle || world === 1) return obstacle
+  const side = sideOf(obstacle, seed, speed, world)
+  // Webs and icicles are tied to both walls (threads, a fall to the floor).
+  const both = obstacle.kind === 'web' || obstacle.kind === 'icicle' || side === 0
+  const margin = obstacle.kind === 'web' ? 1.6 : HOLE_RAMP
+  const from = left(obstacle) - margin
+  const to = right(obstacle) + margin
+  for (const hole of holesAround(seed, (from + to) / 2, (to - from) / 2, speed, world)) {
+    if (hole.to < from || hole.from > to) continue
+    if (both || hole.side === side) return null
+  }
+  return obstacle
+}
+
+function slotObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const biome = slotBiome(seed, slot, speed, world)
   if (biome === null) return null
   if (biome === 'forest') return forestObstacle(seed, slot, speed, world)
@@ -546,7 +569,7 @@ function webIn(seed: number, slot: number, speed: Speed, x: number, span: Bounds
  * single stalactites and stalagmites. Pillars may follow each other closely where their gaps
  * overlap enough to fly straight through (see `withNeighbourRule`).
  */
-const PILLAR_SHARE = 0.47
+const PILLAR_SHARE = 0.58
 
 function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, width: number, span: Bounds, r: (n: number) => number): Obstacle | null {
   const free = span.bottom - span.top
@@ -733,20 +756,36 @@ export function geyserColumn(g: Extract<Obstacle, { kind: 'geyser' }>, flyerX: n
 
 // --- Night forest: trees, flytraps, branches, owls -----------------------------
 
-/** Branches reach down to here at most. */
+/** Branches reach down to here at most (where the lane is not shifted). */
 const CANOPY_REACH = SKY + 2.6
 const OWL_RADIUS = 0.42
 /**
  * Owls fly their wave between `OWL_HIGH` (so close to the sky that nothing passes above them)
- * and `OWL_LOW` (their centres). Tree crowns and snapped-up flytraps stay below `TREE_LINE`:
- * the middle lane below the lowest owl is always free.
+ * and their lowest centre (`OWL_LOW`, shifted with the lane). Tree crowns and snapped-up
+ * flytraps stay below the lane: it is always free.
  */
 const OWL_HIGH = SKY + OWL_RADIUS + 0.1
 const OWL_LOW = CANOPY_REACH + 0.4
-const TREE_LINE = OWL_LOW + OWL_RADIUS + PASSAGE
+/** The forest's lane wanders up and down by this much around `LANE_MID` … */
+const LANE_SWING = 0.75
+const LANE_MID = 0.3
+/** … and narrows by up to this much (from `PASSAGE`) now and then. */
+const LANE_PINCH = 0.4
+
+/**
+ * The forest's free lane at `x` – between the lowest an owl or a branch comes and the highest a
+ * tree or a flytrap reaches: it wanders up and down with the floor (`centreOf`), and narrows
+ * now and then, but never below `PASSAGE - LANE_PINCH`.
+ */
+export function forestLane(seed: number, x: number): { top: number; bottom: number } {
+  const shift = LANE_MID + LANE_SWING * noise(seed, CH_LANE, x / 24)
+  const width = PASSAGE - LANE_PINCH * Math.max(0, noise(seed, CH_LANE_PINCH, x / 18)) ** 0.7
+  const top = OWL_LOW + shift + OWL_RADIUS
+  return { top, bottom: top + width }
+}
 const TRAP_RADIUS = 0.38
 /** Chance that the forest's free slot of a pair holds another branch or owl (else the ground). */
-const FOREST_TOP = 0.1
+const FOREST_TOP = 0.05
 
 /**
  * The forest: every pair of slots has a branch or an owl at the top in one of them (so the
@@ -762,30 +801,34 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
   const x = start + 1.6 + r(1) * 2.8
   const roll = r(0)
   const top = slot === forced || roll < FOREST_TOP
+  const lane = forestLane(seed, x)
+  // How far the lane is shifted down here (owls dip lower, branches reach further).
+  const shift = lane.top - OWL_RADIUS - OWL_LOW
   if (top) {
     if (r(3) < 0.45) {
       // An owl flying through on a wave between the sky and the middle lane.
       // At its highest it nearly touches the sky (nothing passes above it), at its lowest it
       // dips down to the middle lane – or not quite.
-      const amp = 0.8 + r(4) * ((OWL_LOW - OWL_HIGH - 0.15) / 2 - 0.8)
+      const amp = 0.8 + r(4) * ((OWL_LOW + shift - OWL_HIGH - 0.15) / 2 - 0.8)
       const mid = OWL_HIGH + amp + r(9) * 0.15
       const phase = r(10) * Math.PI * 2
       return { kind: 'owl', slot, x, y: mid + amp * Math.sin(phase), r: OWL_RADIUS, mid, amp, wave: 2.6 + r(11) * 1.2, phase }
     }
     // A branch from the canopy at a flat angle: its base far to one side, high in the leaves.
     const side = r(2) < 0.5 ? -1 : 1
-    const lean = 3.2 + r(6) * 1.2
-    const tipY = SKY + 1.1 + r(4) * (CANOPY_REACH - SKY - 1.1)
+    // Flat even where the lane lies low and the branch reaches further down.
+    const lean = 3.2 + r(6) * 1.2 + Math.max(0, shift) * 1.2
+    const tipY = SKY + 1.1 + r(4) * (CANOPY_REACH + shift - SKY - 1.1)
     const base = -0.2
     const w = 0.6 + r(5) * 0.3
     return { kind: 'branch', slot, points: [{ x: x + side * lean, y: base - w / 2 }, { x: x + side * lean, y: base + w / 2 }, { x, y: tipY }] }
   }
-  if (roll > FOREST_TOP + lerp(0.75, 0.9, difficulty(start))) return null
-  if (r(12) < 0.4) return flytrap(seed, slot, speed, world, x, r)
+  if (roll > FOREST_TOP + lerp(0.85, 0.95, difficulty(start))) return null
+  if (r(12) < 0.4) return flytrap(seed, slot, speed, world, x, r, lane.bottom)
   const width = 0.45 + r(5) * 0.25
   const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
   const crownR = 0.5 + r(6) * 0.3
-  const highest = TREE_LINE + crownR
+  const highest = lane.bottom + crownR
   const crownY = Math.max(highest, span.bottom - crownR - 1.4 - r(7) * 2.4)
   if (span.bottom - (crownY - crownR) < 1) return null
   const shape = r(8) < 0.5 ? 'bush' : 'mushroom'
@@ -810,10 +853,10 @@ function forestObstacle(seed: number, slot: number, speed: Speed, world: World):
  * `trigger - SNAP` units ahead of it, about a second at the start, half a second at the top
  * speed, and always inside the view (it twitches first, at most 6.2 units ahead).
  */
-function flytrap(seed: number, slot: number, speed: Speed, world: World, x: number, r: (n: number) => number): Obstacle | null {
+function flytrap(seed: number, slot: number, speed: Speed, world: World, x: number, r: (n: number) => number, line: number): Obstacle | null {
   const floor = corridorAt(seed, x, speed, world).bottom
   const radius = TRAP_RADIUS
-  const peak = Math.max(TREE_LINE + radius, floor - 2 - r(13) * 2.2)
+  const peak = Math.max(line + radius, floor - 2 - r(13) * 2.2)
   if (floor - peak < 1.2) return null
   const trigger = Math.min(4.4, Math.max(2.8, scrollSpeed(x, speed))) + SNAP
   return { kind: 'trap', slot, x, floor, rest: floor - 0.2, peak, r: radius, trigger }
@@ -1214,7 +1257,12 @@ function rawWind(seed: number, cell: number, speed: Speed, world: World): Wind |
     case 'falls':
       // Water curtains push down hard over a short stretch; spray from the pools lifts a little.
       if (r(0) < 0.6) return place(2 + r(1) * 2, 7.5 + r(2) * 2, 'water')
-      if (r(0) < 0.85) return place(5 + r(1) * 3, -(2.5 + r(2)), 'spray')
+      if (r(0) < 0.85) {
+        // Spray rises out of a hole in the floor: never where a river lies.
+        const spray = place(5 + r(1) * 3, -(2.5 + r(2)), 'spray')
+        for (let x = spray.x - HOLE_RAMP; x <= spray.x + spray.length + HOLE_RAMP; x += 1) if (riverAt(seed, x, speed, world)) return null
+        return spray
+      }
       return null
     case 'ice':
       if (r(0) >= 0.3) return null
@@ -1240,6 +1288,62 @@ export function windCellsAround(x: number, reach: number): number[] {
   const cells: number[] = []
   for (let cell = Math.floor((x - reach) / WIND_CELL); cell <= Math.floor((x + reach) / WIND_CELL); cell++) cells.push(cell)
   return cells
+}
+
+// --- Holes: a current blows out of the rock ------------------------------------------------
+
+/**
+ * A wind current blows out of a hole as wide as itself: in the floor (`side` 1) when it blows
+ * up, in the ceiling (-1) when it blows down – a shaft through the rock to the edge of the
+ * field. Where the wall was, the current rushes in or out: crossing that line still crashes
+ * (the firefly is carried away), so the hole changes nothing about where it can fly. Water
+ * curtains pour from a cleft, and the forest's down gusts come from the open sky: no hole.
+ * Nothing stands or hangs on the side of a hole (see `rawObstacle`).
+ */
+export interface Hole {
+  from: number
+  to: number
+  side: 1 | -1
+}
+
+/** How far in from each end a hole's walls curve down (or up) to the edge. */
+const HOLE_RAMP = 0.7
+
+function holeOf(wind: Wind | null): Hole | null {
+  if (!wind || wind.kind === 'water' || (wind.kind === 'gust' && wind.strength > 0)) return null
+  return { from: wind.x, to: wind.x + wind.length, side: wind.strength < 0 ? 1 : -1 }
+}
+
+/** The holes of the currents around `x ± reach` (none in flights saved before the biomes). */
+export function holesAround(seed: number, x: number, reach: number, speed: Speed, world: World = WORLD): Hole[] {
+  if (world === 1) return []
+  const holes: Hole[] = []
+  for (const cell of windCellsAround(x, reach)) {
+    const hole = holeOf(rawWind(seed, cell, speed, world))
+    if (hole) holes.push(hole)
+  }
+  return holes
+}
+
+/** How open a hole's wall is at `x` (0 rock … 1 the hole's full depth), curving in at the ends. */
+export function holeDepthIn(hole: Hole, x: number): number {
+  if (x <= hole.from || x >= hole.to) return 0
+  return smooth(clamp01(Math.min(x - hole.from, hole.to - x) / HOLE_RAMP))
+}
+
+/** How open the wall on `side` is at `x` (see `holeDepthIn`). */
+export function holeDepth(seed: number, x: number, side: 1 | -1, speed: Speed, world: World = WORLD): number {
+  let depth = 0
+  for (const hole of holesAround(seed, x, 0, speed, world)) if (hole.side === side) depth = Math.max(depth, holeDepthIn(hole, x))
+  return depth
+}
+
+/** Did a crash at `p` carry the firefly out through a hole (it crossed the line where the wall was)? */
+export function carriedOut(seed: number, p: Point, speed: Speed, world: World = WORLD): 1 | -1 | 0 {
+  const { top, bottom } = caveAt(seed, p.x, speed, world)
+  if (p.y + RADIUS >= bottom && holeDepth(seed, p.x, 1, speed, world) > 0) return 1
+  if (p.y - RADIUS <= top && holeDepth(seed, p.x, -1, speed, world) > 0) return -1
+  return 0
 }
 
 /** Does the firefly at `p` crash (wall or obstacle)? */

@@ -33,6 +33,10 @@ import {
   obstacleIn,
   owlAt,
   trapAt,
+  forestLane,
+  carriedOut,
+  holeDepth,
+  holesAround,
   geyserAt,
   debrisAt,
   riverAt,
@@ -298,27 +302,38 @@ describe('new hazards', () => {
     }
   })
 
-  it('trees, flytraps, branches and owls keep the middle lane free and leave a passage', () => {
+  it('trees, flytraps, branches and owls keep the lane free; it wanders and narrows now and then', () => {
+    const narrowest = PASSAGE - 0.4
     for (const seed of SEEDS) {
       const canopy = [...obstaclesOf('branch', seed, 'normal'), ...obstaclesOf('owl', seed, 'normal')]
       expect(canopy.length).toBeGreaterThan(30)
       // The lowest point of an owl's wave, or a branch's tip.
       const lowest = (o: (typeof canopy)[number]) => (o.kind === 'owl' ? o.mid + o.amp + o.r : o.points[2].y)
-      const lowestCanopy = Math.max(...canopy.map(lowest))
       for (const tree of obstaclesOf('tree', seed, 'normal')) {
-        expect(tree.crown.y - tree.crown.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE)
+        expect(tree.crown.y - tree.crown.r).toBeGreaterThanOrEqual(forestLane(seed, tree.crown.x).bottom - 1e-9)
         expect(hitsObstacle({ x: tree.crown.x, y: tree.crown.y }, RADIUS, tree)).toBe(true)
       }
       for (const trap of obstaclesOf('trap', seed, 'normal')) {
-        expect(trap.peak - trap.r - lowestCanopy).toBeGreaterThanOrEqual(PASSAGE - 1e-9)
+        expect(trap.peak - trap.r).toBeGreaterThanOrEqual(forestLane(seed, trap.x).bottom - 1e-9)
       }
       for (const o of canopy) {
-        const tipY = lowest(o)
         const tipX = o.kind === 'owl' ? o.x : o.points[2].x
-        expect(corridorAt(seed, tipX, 'normal').bottom - tipY).toBeGreaterThanOrEqual(PASSAGE)
+        expect(lowest(o)).toBeLessThanOrEqual(forestLane(seed, tipX).top + 1e-9)
+        expect(corridorAt(seed, tipX, 'normal').bottom - lowest(o)).toBeGreaterThanOrEqual(narrowest)
         expect(o.kind !== 'owl' || hitsObstacle({ x: o.x, y: o.y }, RADIUS, o)).toBe(true)
       }
     }
+    // The lane: never narrower than PASSAGE - 0.4, often narrower than PASSAGE, and not straight.
+    const widths: number[] = []
+    const tops: number[] = []
+    for (let x = 0; x < 2000; x += 0.5) {
+      const lane = forestLane(1, x)
+      widths.push(lane.bottom - lane.top)
+      tops.push(lane.top)
+    }
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(narrowest - 1e-9)
+    expect(widths.filter((w) => w < PASSAGE - 0.2).length).toBeGreaterThan(100)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(1.2)
   })
 
   it('the top band of the forest is never free for more than two slots', () => {
@@ -630,3 +645,90 @@ describe('fairness with biomes', () => {
     60_000,
   )
 })
+
+describe('wind holes', () => {
+  /** The x range of an obstacle and the wall it stands on or hangs from (0: both). */
+  function anchor(o: Obstacle): { from: number; to: number; side: number } {
+    const range = (xs: number[]) => ({ from: Math.min(...xs), to: Math.max(...xs) })
+    switch (o.kind) {
+      case 'spider':
+        return { ...range([o.x - o.r, o.x + o.r]), side: -1 }
+      case 'owl':
+        return { ...range([o.x - o.r, o.x + o.r]), side: -1 }
+      case 'blob':
+      case 'trap':
+        return { ...range([o.x - o.r, o.x + o.r]), side: 1 }
+      case 'geyser':
+        return { ...range([o.x - o.w / 2, o.x + o.w / 2]), side: 1 }
+      case 'pillar':
+        return { ...range([...o.upper, ...o.lower].map((p) => p.x)), side: 0 }
+      case 'tree':
+        return { ...range([...o.points.map((p) => p.x), o.crown.x - o.crown.r, o.crown.x + o.crown.r]), side: 1 }
+      case 'web':
+      case 'icicle':
+        return { ...range(o.points.map((p) => p.x)), side: 0 }
+      case 'root':
+      case 'branch':
+        return { ...range(o.points.map((p) => p.x)), side: -1 }
+      case 'rock':
+        return { ...range(o.points.map((p) => p.x)), side: 1 }
+    }
+  }
+
+  it('every current but a water curtain and a gust from the forest sky blows out of a hole as wide as itself', () => {
+    const sides = new Set<string>()
+    for (const seed of SEEDS) {
+      for (let cell = 0; cell < 600; cell++) {
+        const wind = windIn(seed, cell, 'normal')
+        if (!wind) continue
+        const holes = holesAround(seed, wind.x + wind.length / 2, 0, 'normal')
+        const none = wind.kind === 'water' || (wind.kind === 'gust' && wind.strength > 0)
+        expect(holes.length).toBe(none ? 0 : 1)
+        if (none) continue
+        const hole = holes[0]!
+        expect([hole.from, hole.to]).toEqual([wind.x, wind.x + wind.length])
+        expect(hole.side).toBe(wind.strength < 0 ? 1 : -1)
+        sides.add(`${wind.kind}:${hole.side}`)
+        // Open in the middle, closed at the ends, curving in between.
+        expect(holeDepth(seed, wind.x + wind.length / 2, hole.side, 'normal')).toBe(1)
+        expect(holeDepth(seed, wind.x, hole.side, 'normal')).toBe(0)
+        expect(holeDepth(seed, wind.x + 0.3, hole.side, 'normal')).toBeGreaterThan(0)
+        expect(holeDepth(seed, wind.x + 0.3, hole.side, 'normal')).toBeLessThan(1)
+        // Crossing the line where the wall was still crashes – the firefly is carried out.
+        const x = wind.x + wind.length / 2
+        const { top, bottom } = caveAt(seed, x, 'normal')
+        const edge = { x, y: hole.side > 0 ? bottom - RADIUS + 0.05 : top + RADIUS - 0.05 }
+        expect(crashes(seed, edge, 'normal')).toBe(true)
+        expect(carriedOut(seed, edge, 'normal')).toBe(hole.side)
+      }
+    }
+    expect(sides).toEqual(new Set(['air:1', 'air:-1', 'spray:1', 'draught:1', 'draught:-1', 'heat:1', 'gust:1']))
+    // Flights saved before the biomes have no holes.
+    expect(holesAround(1, 500, 500, 'normal', 1)).toEqual([])
+  })
+
+  it('nothing stands or hangs on the side of a hole, and no spray hole lies in a river', () => {
+    let checked = 0
+    for (const seed of SEEDS) {
+      for (let slot = 0; slot < 1500; slot++) {
+        const o = obstacleIn(seed, slot, 'normal')
+        if (!o) continue
+        const { from, to, side } = anchor(o)
+        for (const hole of holesAround(seed, (from + to) / 2, (to - from) / 2 + 2, 'normal')) {
+          if (hole.to < from || hole.from > to) continue
+          checked++
+          expect(side === 0 || side === hole.side).toBe(false)
+          expect(o.kind === 'web' || o.kind === 'icicle').toBe(false)
+        }
+      }
+      for (let cell = 0; cell < 600; cell++) {
+        const wind = windIn(seed, cell, 'normal')
+        if (wind?.kind !== 'spray') continue
+        for (let x = wind.x; x <= wind.x + wind.length; x += 0.5) expect(riverAt(seed, x, 'normal')).toBeNull()
+      }
+    }
+    // Obstacles on the other side of a hole are still there.
+    expect(checked).toBeGreaterThan(20)
+  })
+})
+

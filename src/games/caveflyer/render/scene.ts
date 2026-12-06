@@ -18,7 +18,7 @@
  * same seeded hashes as the cave, so the world looks the same after a reload.
  */
 import { BIOMES, biomeBlend, weightOf, type Biome, type Blend } from '../logic/biomes'
-import { caveAt, corridorAt, dropsIn, obstacleIn, SLOT, slotsAround, type Obstacle } from '../logic/cave'
+import { carriedOut, caveAt, corridorAt, dropsIn, holeDepthIn, holesAround, obstacleIn, SLOT, slotsAround, type Obstacle } from '../logic/cave'
 import { CAVERN, cavernBack, cavernObstacle, cavernSurface } from './cavern'
 import {
   drawDarkness,
@@ -87,6 +87,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
     fade: 1,
     lights: [],
     hazards: [],
+    holes: holesAround(view.seed, left + visible / 2, visible / 2 + 2, view.speed, view.world),
   }
 
   // --- Background: the sky is CSS; the biomes' far layers fade into each other at a border.
@@ -106,11 +107,15 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
   const xs: number[] = []
   const tops: number[] = []
   const bottoms: number[] = []
+  // A current's hole: the wall curves away to the edge of the screen (and a little past it).
+  const open = (wx: number, side: 1 | -1) => Math.max(0, ...f.holes.filter((h) => h.side === side).map((h) => holeDepthIn(h, wx)))
   for (let wx = left - step; wx <= left + visible + step; wx += step) {
     const { top, bottom } = caveAt(view.seed, wx, view.speed, view.world)
     xs.push(f.toX(wx))
-    tops.push(f.toY(top))
-    bottoms.push(f.toY(bottom))
+    const t = f.toY(top)
+    const b = f.toY(bottom)
+    tops.push(t + (-0.6 * u - t) * open(wx, -1))
+    bottoms.push(b + (height + 0.6 * u - b) * open(wx, 1))
   }
   const slots = slotsAround(left + visible / 2, visible / 2 + 2)
   for (const slot of slots) {
@@ -128,11 +133,14 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
     shown.add(b.a)
     shown.add(b.b)
   }
+  ctx.save()
+  clipHoles(f)
   for (const biome of BIOMES) {
     if (!shown.has(biome)) continue
     ART[biome].surface(f, shown.size === 1 ? () => 1 : (wx) => weightOf(at(wx), biome))
   }
   drawMouths(f)
+  ctx.restore()
   drawWind(f)
   if (view.marker !== undefined) drawMarker(f, view.marker)
 
@@ -161,7 +169,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView): Blend
     glow(ctx, lantern.x, lantern.y, 3 * u, `rgba(${LIGHT}, 0.22)`, `rgba(${LIGHT}, 0.07)`)
     ctx.restore()
   }
-  drawFirefly(f, fx, fy)
+  // Carried out through a hole: it is gone (FlyerField shows it being swept away).
+  if (!view.crashed || carriedOut(view.seed, { x: view.x, y: view.y }, view.speed, view.world) === 0) drawFirefly(f, fx, fy)
 
   // --- Foreground.
   drawFront(f, xs, tops, bottoms)
@@ -196,6 +205,23 @@ function drawCoach(f: Frame, area: NonNullable<SceneView['coach']>): void {
   ctx.lineWidth = Math.max(2.5, 0.07 * u)
   ctx.stroke()
   ctx.restore()
+}
+
+/** Leaves out the holes (and the corridor's half next to them): no moss or grass over the void. */
+function clipHoles(f: Frame): void {
+  if (f.holes.length === 0) return
+  const { ctx, u, view } = f
+  const clip = new Path2D()
+  clip.rect(-u, -u, view.width + 2 * u, view.height + 2 * u)
+  for (const hole of f.holes) {
+    const mid = caveAt(view.seed, (hole.from + hole.to) / 2, view.speed, view.world)
+    const centre = f.toY((Math.max(mid.top, 0) + mid.bottom) / 2)
+    const x0 = f.toX(hole.from + 0.15)
+    const x1 = f.toX(hole.to - 0.15)
+    if (hole.side > 0) clip.rect(x0, centre, x1 - x0, view.height + u - centre)
+    else clip.rect(x0, -u, x1 - x0, centre + u)
+  }
+  ctx.clip(clip, 'evenodd')
 }
 
 /** Where a friend crashed on a shared grotto: a dashed line across the corridor and a little flag. */

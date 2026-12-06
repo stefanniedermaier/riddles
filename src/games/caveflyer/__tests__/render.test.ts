@@ -37,6 +37,7 @@ class FakePath {
   moveTo(): void {}
   lineTo(): void {}
   arc(): void {}
+  rect(): void {}
   ellipse(): void {}
   quadraticCurveTo(): void {}
   bezierCurveTo(): void {}

@@ -132,6 +132,29 @@ function sparkle(worldX: number, worldY: number, firefly: number): void {
   ])
 }
 
+/**
+ * The firefly carried out through a wind current's hole (`side` 1: down through the floor, -1:
+ * up through the ceiling): its light streaks away to the edge of the screen in a jet of sparks.
+ */
+function sweep(worldX: number, worldY: number, side: 1 | -1): void {
+  const at = toScreen(worldX, worldY, worldX)
+  layer.spawn([
+    { shape: 'spark' as const, x: at.x, y: at.y, vx: rand(-20, 20), vy: side * 420, gravity: side * 600, size: 7, life: 0.7, color: '#e6f46a' },
+    ...Array.from({ length: 22 }, () => ({
+      shape: 'spark' as const,
+      x: at.x + rand(-6, 6),
+      y: at.y,
+      vx: rand(-45, 45),
+      vy: side * rand(160, 460),
+      gravity: side * rand(200, 500),
+      drag: 0.1,
+      size: rand(1.5, 3.5),
+      life: rand(0.5, 0.9),
+      color: ['#e6f46a', '#fbffdc', '#cfe9ff'][Math.floor(Math.random() * 3)]!,
+    })),
+  ])
+}
+
 /** A burst of light where the firefly crashed. */
 function burst(worldX: number, worldY: number): void {
   const at = toScreen(worldX, worldY, worldX)
@@ -202,7 +225,7 @@ onBeforeUnmount(() => {
   release()
 })
 
-defineExpose({ draw, sparkle, burst })
+defineExpose({ draw, sparkle, burst, sweep })
 </script>
 
 <template>
