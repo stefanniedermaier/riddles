@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Update notice:** the banner announcing a new version can be closed, so it no longer covers
+  a game's controls (as in Solitaire); the update stays waiting in *Settings* (*Update now*).
 - **Cave Flyer:** more obstacles – the long empty stretches between two of them are gone in
   every biome; where a slot cannot take its own obstacle, a smaller rock or root takes its
   place on the free wall. World 1 (flights saved before the biomes) stays as it was.
