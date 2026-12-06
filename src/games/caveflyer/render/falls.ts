@@ -6,7 +6,7 @@
  * always a spring's) and rivers whose water sinks and rises. The water curtains and the
  * driftwood they carry are drawn with the wind (`wind.ts`).
  */
-import { caveAt, geyserAt, geyserColumn, HEIGHT, isOpen, obstacleIn, riverAt, riverLevel, SLOT, slotsAround, unit, type Obstacle } from '../logic/cave'
+import { caveAt, geyserAt, geyserColumn, HEIGHT, isOpen, obstacleIn, riverAt, riverLevel, riverSurface, crestAt, SLOT, slotsAround, unit, type Obstacle, type River } from '../logic/cave'
 import { alpha, drawDrip, drawHazardBody, drawHazardEdge, drawMotes, drawSpike, glow, items, TAU, type Frame, type Palette } from './common'
 import { drawWeb } from './grotto'
 
@@ -145,9 +145,9 @@ type Geyser = Extract<Obstacle, { kind: 'geyser' }>
 
 /**
  * Rivers: water in a basin in the floor, its surface where it stands now (it sinks and rises
- * as the firefly flies on), ripples drifting along it. The rock it uncovers stays dark and wet
- * up to the high-water line, with a pale line of foam where the water reaches at its highest –
- * so the banks show how high it comes back.
+ * as the firefly flies on) and its wave rolling to and fro, ripples drifting along it. The rock
+ * it uncovers stays dark and wet up to the high-water line, with a pale line of foam where the
+ * water reaches at its highest – so the banks show how high it comes back.
  */
 function drawRivers(f: Frame, weight: (wx: number) => number): void {
   const { ctx, u, view } = f
@@ -191,14 +191,16 @@ function drawRivers(f: Frame, weight: (wx: number) => number): void {
       ctx.lineTo(x + 0.35 * u * step, y + 0.02 * u)
       ctx.stroke()
     }
-    // The water: from its surface down to the rock.
+    // The water: from its surface (and its wave) down to the rock.
+    const surface = xs.map((x) => riverSurface(river, x, view.x))
     const water = new Path2D()
-    water.moveTo(f.toX(xs[0]!), f.toY(level))
-    for (let k = 0; k < xs.length; k++) water.lineTo(f.toX(xs[k]!), f.toY(Math.min(level, floors[k]!)))
+    water.moveTo(f.toX(xs[0]!), f.toY(Math.min(surface[0]!, floors[0]!)))
+    for (let k = 0; k < xs.length; k++) water.lineTo(f.toX(xs[k]!), f.toY(Math.min(surface[k]!, floors[k]!)))
     for (let k = xs.length - 1; k >= 0; k--) water.lineTo(f.toX(xs[k]!), f.toY(floors[k]!))
     water.closePath()
-    const g = ctx.createLinearGradient(0, f.toY(level), 0, f.toY(level + river.depth + river.amp))
-    g.addColorStop(0, 'rgba(70, 190, 180, 0.75)')
+    const g = ctx.createLinearGradient(0, f.toY(river.peak), 0, f.toY(level + river.depth + river.amp))
+    g.addColorStop(0, 'rgba(110, 225, 210, 0.8)')
+    g.addColorStop(0.3, 'rgba(70, 190, 180, 0.75)')
     g.addColorStop(1, 'rgba(10, 60, 60, 0.9)')
     ctx.fillStyle = g
     ctx.fill(water)
@@ -208,8 +210,11 @@ function drawRivers(f: Frame, weight: (wx: number) => number): void {
     ctx.strokeStyle = 'rgba(225, 255, 250, 0.85)'
     ctx.lineWidth = Math.max(1.2, 0.04 * u)
     ctx.beginPath()
-    ctx.moveTo(f.toX(river.from), f.toY(level) + 0.5)
-    ctx.lineTo(f.toX(river.to), f.toY(level) + 0.5)
+    xs.forEach((x, k) => {
+      const y = f.toY(surface[k]!) + 0.5
+      if (k === 0) ctx.moveTo(f.toX(x), y)
+      else ctx.lineTo(f.toX(x), y)
+    })
     ctx.stroke()
     ctx.strokeStyle = 'rgba(200, 255, 245, 0.35)'
     ctx.lineWidth = Math.max(1, 0.025 * u)
@@ -223,7 +228,51 @@ function drawRivers(f: Frame, weight: (wx: number) => number): void {
       ctx.stroke()
     }
     ctx.restore()
+    drawCrest(f, river, xs, surface)
     f.lights.push({ x: f.toX((river.from + river.to) / 2), y: f.toY(level), r: 2.5 * u, color: 'rgba(120, 230, 215, 0.2)', core: 0 })
+  }
+}
+
+/**
+ * The crest of a river's wave: white foam curling over at its top and spray blown off it,
+ * leaning the way it rolls – so it reads as water on the move, and as something to fly over.
+ */
+function drawCrest(f: Frame, river: River, xs: number[], surface: number[]): void {
+  const { ctx, u, view } = f
+  const crest = crestAt(river, view.x)
+  const ahead = crestAt(river, view.x + 0.05) - crest
+  const lean = ahead === 0 ? 0 : Math.sign(ahead)
+  // Foam along the upper part of the wave.
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = 'rgba(240, 255, 252, 0.9)'
+  ctx.lineWidth = Math.max(2, 0.1 * u)
+  ctx.beginPath()
+  let open = false
+  const top = river.peak
+  const level = riverLevel(river, view.x)
+  xs.forEach((x, k) => {
+    const y = surface[k]!
+    const high = y < top + (level - top) * 0.45
+    if (high && !open) ctx.moveTo(f.toX(x), f.toY(y) + 0.04 * u)
+    if (high) ctx.lineTo(f.toX(x), f.toY(y) + 0.04 * u)
+    open = high
+  })
+  ctx.stroke()
+  // The lip curling over the way it rolls.
+  ctx.fillStyle = 'rgba(240, 255, 252, 0.85)'
+  ctx.beginPath()
+  ctx.ellipse(f.toX(crest + lean * 0.35), f.toY(top + 0.08), 0.28 * u, 0.13 * u, lean * 0.4, 0, 2 * Math.PI)
+  ctx.fill()
+  // Spray: drops thrown up and back off the crest.
+  const t = view.motion ? view.time : 0
+  for (let k = 0; k < 6; k++) {
+    const phase = (t * 1.6 + k / 6) % 1
+    const x = crest - lean * (0.2 + phase * 0.9) + (unit(view.seed, 7 + k, river.from) - 0.5) * 0.8
+    const y = top - 0.1 - Math.sin(phase * Math.PI) * (0.35 + 0.25 * unit(view.seed, 13 + k, river.from))
+    ctx.fillStyle = `rgba(225, 255, 250, ${(0.7 * (1 - phase)).toFixed(2)})`
+    ctx.beginPath()
+    ctx.arc(f.toX(x), f.toY(y), Math.max(1, 0.05 * u), 0, 2 * Math.PI)
+    ctx.fill()
   }
 }
 

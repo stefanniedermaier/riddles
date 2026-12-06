@@ -73,6 +73,10 @@ A second finger never counts as input: it pauses the flight.
   firefly crosses it, as a function of the firefly's x (`riverLevel`): high water at both
   ends, lowest in between; the water is solid like the floor (`corridorAt` and `hitsWall` take
   the lower of rock and water), and the passage above high water is at least `PASSAGE` + 0.8.
+  On every river a **wave** rolls back and forth between the banks (`crestAt`: a sine of the
+  firefly's x, one swing every 11–16 m): its crest (2.6 units wide) rises 0.5–1.4 units over
+  the lower rim into the corridor, but always leaves `PASSAGE` + 0.3 under the lowest ceiling
+  (`riverSurface`). The wave is the river's obstacle – nothing else stands or hangs over it.
   About 30 % of its other obstacles are **springs** (`geyser`): a pebble-ringed pool that is
   calm, then boils ever harder, then shoots a column of water up to a seeded height, holds it
   and sinks back (`geyserAt`, `geyserColumn` – the column is the hitbox). About half of the
@@ -127,7 +131,10 @@ regenerates the same grotto, and any stretch can be drawn directly:
   enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
-- **Slots** of 6 m hold one thing: an obstacle or an arc of 3–5 glow drops.
+- **Slots** of 6 m hold one thing: an obstacle or an arc of 3–5 glow drops. From world 2 on
+  the slots fill up (65 % rising to 95 % with the difficulty, world 1: 40–85 %), and where a
+  slot cannot take its own obstacle (a hole, a neighbour too close on the other wall, too
+  little room) it gets a smaller rock or root on the free wall instead of staying empty.
   - **Thorny roots** (from the ceiling) and **rocks** (from the floor) from 120 m.
   - **Spiders** from 350 m: hanging on a silk thread, swinging between just under the ceiling
     and a lowest point that still leaves the passage plus 0.5 units below; one swing every

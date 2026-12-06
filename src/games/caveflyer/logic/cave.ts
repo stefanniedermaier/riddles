@@ -245,7 +245,9 @@ export function corridorAt(seed: number, x: number, speed: Speed, world: World =
  * sinks and rises again – once or twice while the firefly crosses it (`cycles`). It is high at
  * both ends (`high`, just below the lower rim, so it never spills and there is no step), and
  * `amp` lower at its lowest. The water's height is a function of where the firefly is, like
- * every moving thing; what the firefly meets at x is the water when it gets there.
+ * every moving thing; what the firefly meets at x is the water when it gets there. A wave rolls
+ * back and forth on it: its crest rises over the rim into the corridor (`peak`), so the firefly
+ * has to climb over it or slip past while it rolls away – it always leaves the passage.
  */
 export interface River {
   from: number
@@ -256,6 +258,11 @@ export interface River {
   high: number
   amp: number
   cycles: number
+  /** The crest of its wave: how high it reaches (y), how wide it is (half) and how it rolls. */
+  peak: number
+  half: number
+  period: number
+  phase: number
 }
 
 /** A river's banks: the basin deepens over this many units at both ends. */
@@ -294,7 +301,12 @@ function makeRiver(seed: number, pair: number, speed: Speed, world: World): Rive
   const high = Math.max(rockAt(seed, from, speed, world).bottom, rockAt(seed, to, speed, world).bottom) + 0.12
   if (high - ceiling < PASSAGE + 0.8) return null
   const amp = Math.min(1.5, depth * 0.8)
-  return { from, to, depth, high, amp, cycles: unit(seed, CH_FALLS + 1, pair) < 0.5 ? 1 : 2 }
+  // The wave rises over the rim into the corridor, but always leaves the passage (and a little)
+  // under the lowest ceiling.
+  const peak = Math.max(ceiling + PASSAGE + 0.3, high - 0.7 - unit(seed, CH_FALLS + 3, pair) * 0.7)
+  const period = 11 + unit(seed, CH_FALLS + 4, pair) * 5
+  const phase = unit(seed, CH_FALLS + 5, pair) * 2 * Math.PI
+  return { from, to, depth, high, amp, cycles: unit(seed, CH_FALLS + 1, pair) < 0.5 ? 1 : 2, peak, half: 1.3, period, phase }
 }
 
 /** How deep the basin is at `x` (0 at the rims … 1 in the middle). */
@@ -308,10 +320,28 @@ export function riverLevel(river: River, flyerX: number): number {
   return river.high + river.amp * (0.5 - 0.5 * Math.cos(2 * Math.PI * river.cycles * t))
 }
 
+/**
+ * Where the crest of a river's wave is when the firefly is at `flyerX`: it rolls back and forth
+ * between the banks (in the deep part of the basin), on and on as the firefly flies.
+ */
+export function crestAt(river: River, flyerX: number): number {
+  const reach = (river.to - river.from) / 2 - BANK + 0.2
+  return (river.from + river.to) / 2 + reach * Math.sin(river.phase + (2 * Math.PI * flyerX) / river.period)
+}
+
+/** The surface of a river at `x` when the firefly is at `flyerX`: its level, and its wave. */
+export function riverSurface(river: River, x: number, flyerX: number): number {
+  const level = riverLevel(river, flyerX)
+  const d = (x - crestAt(river, flyerX)) / river.half
+  if (Math.abs(d) >= 1) return level
+  const bump = Math.cos((Math.PI / 2) * d) ** 2
+  return level - (level - river.peak) * bump
+}
+
 /** The water's surface at `x` when the firefly is at `flyerX` (`Infinity` where there is no river). */
 export function waterAt(seed: number, x: number, flyerX: number, speed: Speed, world: World = WORLD): number {
   const river = world === 1 ? null : riverAt(seed, x, speed, world)
-  return river ? riverLevel(river, flyerX) : Infinity
+  return river ? riverSurface(river, x, flyerX) : Infinity
 }
 
 /** The narrowest the corridor gets between `from` and `to` (sampled), roughness included. */
@@ -449,7 +479,8 @@ export function spiderY(spider: Extract<Obstacle, { kind: 'spider' }>, flyerX: n
 }
 
 /** Chance that a slot holds an obstacle (grows with the distance). */
-const obstacleChance = (x: number): number => (x < OBSTACLES_FROM ? 0 : lerp(0.4, 0.85, difficulty(x)))
+const obstacleChance = (x: number, world: World): number =>
+  x < OBSTACLES_FROM ? 0 : world === 1 ? lerp(0.4, 0.85, difficulty(x)) : lerp(0.65, 0.95, difficulty(x))
 
 /** The biome of a slot, or `null` when a blend zone touches it (no obstacles there). */
 function slotBiome(seed: number, slot: number, speed: Speed, world: World): Biome | null {
@@ -463,11 +494,24 @@ function slotBiome(seed: number, slot: number, speed: Speed, world: World): Biom
 
 /**
  * The obstacle a slot would have on its own (before the neighbour rule) – none over a wind
- * current's hole on the side of the hole (nothing to stand on or hang from there).
+ * current's hole on the side of the hole (nothing to stand on or hang from there): a root or a
+ * rock from the other wall takes its place.
  */
 function rawObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const obstacle = slotObstacle(seed, slot, speed, world)
-  if (!obstacle || world === 1) return obstacle
+  if (!obstacle || world === 1 || clearOfHoles(seed, obstacle, speed, world)) return obstacle
+  if (FOREST_KINDS.has(obstacle.kind)) return null
+  const side = sideOf(obstacle, seed, speed, world)
+  const r = (n: number): number => unit(seed, CH_SLOT + n, slot)
+  const x = slot * SLOT + 1.6 + r(1) * 2.8
+  const width = 1.1 + r(2) * 0.8
+  const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
+  const other = spike(slot, x, width, span, r, side > 0 ? 'root' : 'rock')
+  return other && clearOfHoles(seed, other, speed, world) ? other : null
+}
+
+/** Does an obstacle keep clear of the holes on its side (webs and icicles of every hole)? */
+function clearOfHoles(seed: number, obstacle: Obstacle, speed: Speed, world: World): boolean {
   const side = sideOf(obstacle, seed, speed, world)
   // Webs and icicles are tied to both walls (threads, a fall to the floor).
   const both = obstacle.kind === 'web' || obstacle.kind === 'icicle' || side === 0
@@ -476,9 +520,9 @@ function rawObstacle(seed: number, slot: number, speed: Speed, world: World): Ob
   const to = right(obstacle) + margin
   for (const hole of holesAround(seed, (from + to) / 2, (to - from) / 2, speed, world)) {
     if (hole.to < from || hole.from > to) continue
-    if (both || hole.side === side) return null
+    if (both || hole.side === side) return false
   }
-  return obstacle
+  return true
 }
 
 function slotObstacle(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
@@ -486,7 +530,7 @@ function slotObstacle(seed: number, slot: number, speed: Speed, world: World): O
   if (biome === null) return null
   if (biome === 'forest') return forestObstacle(seed, slot, speed, world)
   const start = slot * SLOT
-  if (unit(seed, CH_SLOT, slot) >= obstacleChance(start)) return null
+  if (unit(seed, CH_SLOT, slot) >= obstacleChance(start, world)) return null
   const r = (n: number): number => unit(seed, CH_SLOT + n, slot)
   const x = start + 1.6 + r(1) * 2.8
   const width = 1.1 + r(2) * 0.8
@@ -501,9 +545,9 @@ function slotObstacle(seed: number, slot: number, speed: Speed, world: World): O
     case 'lava':
       return lavaObstacle(seed, slot, speed, x, width, span, r, world)
     case 'falls':
-      // Over a river only roots from the ceiling (they leave the passage above the water the
-      // firefly meets); elsewhere springs, roots, rocks and wet webs – no spiders behind the water.
-      if (riverAt(seed, x, speed, world)) return spike(slot, x, width, span, r, 'root')
+      // Over a river its wave is the obstacle (nothing above it); elsewhere springs, roots, rocks
+      // and wet webs – no spiders behind the water.
+      if (riverAt(seed, x, speed, world)) return null
       if (unit(seed, CH_FALLS + 2, slot) < GEYSER_SHARE) return geyser(seed, slot, speed, world, x, span, r)
       if (start >= WEBS_FROM && r(3) < 0.25) return webIn(seed, slot, speed, x, span, r, world)
       return spike(slot, x, width, span, r)
@@ -525,14 +569,18 @@ function slotObstacle(seed: number, slot: number, speed: Speed, world: World): O
   if (webs && kindRoll < (spiders ? 0.36 : 0.18)) {
     return webIn(seed, slot, speed, x, span, r, world, free)
   }
-  return spike(slot, x, width, span, r)
+  return spike(slot, x, width, span, r, undefined, world === 1)
 }
 
 /** A root from the ceiling or a rock from the floor, leaving `PASSAGE`. */
-function spike(slot: number, x: number, width: number, span: Bounds, r: (n: number) => number, side?: 'root' | 'rock'): Obstacle | null {
+function spike(slot: number, x: number, width: number, span: Bounds, r: (n: number) => number, side?: 'root' | 'rock', legacy = false): Obstacle | null {
   const free = span.bottom - span.top
-  const depth = (free - PASSAGE) * (0.45 + r(4) * 0.5)
-  if (depth < 0.7) return null
+  // At least 0.7 long – none where that would not leave the passage (flights saved before the
+  // biomes: none where it would come out shorter).
+  if (free - PASSAGE < 0.7) return null
+  const share = (free - PASSAGE) * (0.45 + r(4) * 0.5)
+  if (legacy && share < 0.7) return null
+  const depth = Math.max(0.7, share)
   const tip = x + (r(5) - 0.5) * width * 0.5
   if (side === 'root' || (side === undefined && r(7) < 0.5)) {
     // From the ceiling: the base hides in the wall.
@@ -569,7 +617,7 @@ function webIn(seed: number, slot: number, speed: Speed, x: number, span: Bounds
  * single stalactites and stalagmites. Pillars may follow each other closely where their gaps
  * overlap enough to fly straight through (see `withNeighbourRule`).
  */
-const PILLAR_SHARE = 0.58
+const PILLAR_SHARE = 0.75
 
 function cavernObstacle(seed: number, slot: number, speed: Speed, x: number, width: number, span: Bounds, r: (n: number) => number): Obstacle | null {
   const free = span.bottom - span.top
@@ -622,7 +670,8 @@ function iceObstacle(seed: number, slot: number, speed: Speed, x: number, width:
   if (r(3) >= 0.65) return spike(slot, x, width, span, r, 'rock')
   const free = span.bottom - span.top
   const len = (free - PASSAGE - BURY - 0.1) * (0.5 + r(4) * 0.35)
-  if (len < 0.8) return null
+  // No room for a falling icicle: a stalagmite instead.
+  if (len < 0.8) return spike(slot, x, width, span, r, 'rock')
   const w = 0.55 + r(2) * 0.35
   const tip = x + (r(5) - 0.5) * 0.15
   const base = span.top - 0.6
@@ -684,7 +733,8 @@ function lavaObstacle(seed: number, slot: number, speed: Speed, x: number, width
   // The highest point leaves `PASSAGE` below the ceiling.
   const highest = span.top + PASSAGE + radius
   const peak = highest + (floor - highest) * r(4) * 0.3
-  if (floor - peak < 1.2) return null
+  // No room for a jump: a basalt spike instead.
+  if (floor - peak < 1.2) return spike(slot, x, width, span, r)
   return { kind: 'blob', slot, x, floor, peak, r: radius, period: scrollSpeed(x, speed) * (1.5 + r(5) * 0.6), phase: r(6) }
 }
 
@@ -928,8 +978,8 @@ function sideOf(obstacle: Obstacle, seed: number, speed: Speed, world: World): n
 
 /**
  * The obstacle of a slot. Two obstacles in a row on opposite sides would need a sharp
- * slalom; the second one is dropped then (only the slot before is looked at, so this stays
- * random access). A pillar counts as both sides: its gap may sit anywhere.
+ * slalom; the second one moves to the wall of the first then (a root or a rock). A pillar
+ * counts as both sides: its gap may sit anywhere.
  */
 export function obstacleIn(seed: number, slot: number, speed: Speed, world: World = WORLD): Obstacle | null {
   const key = `${seed}:${speed}:${world}:${slot}`
@@ -950,15 +1000,24 @@ const FOREST_KINDS = new Set<Obstacle['kind']>(['tree', 'trap', 'branch', 'owl']
 function withNeighbourRule(seed: number, slot: number, speed: Speed, world: World): Obstacle | null {
   const obstacle = rawObstacle(seed, slot, speed, world)
   if (!obstacle || FOREST_KINDS.has(obstacle.kind)) return obstacle
-  const before = rawObstacle(seed, slot - 1, speed, world)
+  // The obstacle the slot before really has (cached; the chain ends at an empty slot) – before
+  // the biomes, the one it would have on its own.
+  const before = world === 1 ? rawObstacle(seed, slot - 1, speed, world) : obstacleIn(seed, slot - 1, speed, world)
   if (!before || FOREST_KINDS.has(before.kind)) return obstacle
   // Two pillars whose gaps overlap well can be flown straight through, however close.
   if (obstacle.kind === 'pillar' && before.kind === 'pillar' && gapOverlap(before, obstacle) >= STRAIGHT_THROUGH) return obstacle
   const sideBefore = sideOf(before, seed, speed, world)
   const side = sideOf(obstacle, seed, speed, world)
-  if (sideBefore !== side || side === 0) {
-    const gapBetween = left(obstacle) - right(before)
-    if (gapBetween < minSlalom(obstacle, speed)) return null
+  if ((sideBefore !== side || side === 0) && left(obstacle) - right(before) < minSlalom(obstacle, speed)) {
+    // Too close for a slalom: a root or a rock on the same wall as the one before instead
+    // (nothing after a pillar – its gap may sit anywhere).
+    if (sideBefore === 0 || world === 1) return null
+    const r = (n: number): number => unit(seed, CH_SLOT + n, slot)
+    const x = slot * SLOT + 1.6 + r(1) * 2.8
+    const width = 1.1 + r(2) * 0.8
+    const span = minGap(seed, x - width / 2 - RADIUS, x + width / 2 + RADIUS, speed, world)
+    const same = spike(slot, x, width, span, r, sideBefore < 0 ? 'root' : 'rock')
+    return same && clearOfHoles(seed, same, speed, world) ? same : null
   }
   return obstacle
 }

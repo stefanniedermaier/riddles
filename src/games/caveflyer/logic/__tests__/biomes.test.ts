@@ -41,6 +41,8 @@ import {
   debrisAt,
   riverAt,
   riverLevel,
+  riverSurface,
+  crestAt,
   waterAt,
   PASSAGE,
   RADIUS,
@@ -176,8 +178,8 @@ describe('corridor with biomes', () => {
           const { top, bottom } = caveAt(seed, x, speed)
           const room = corridorAt(seed, x, speed)
           expect(bottom).toBeLessThan(HEIGHT)
-          // The ember depths are the narrowest (roughness included).
-          expect(room.bottom - room.top).toBeGreaterThan(2.7)
+          // The ember depths are the narrowest (roughness included) – but for a river's wave.
+          expect(room.bottom - room.top).toBeGreaterThan(riverAt(seed, x, speed) ? PASSAGE + 0.25 : 2.7)
           const blend = biomeBlend(seed, x, speed)
           // Open only where the forest is; elsewhere the ceiling stays inside the field.
           expect(isOpen(top) ? blend.a === 'forest' || blend.b === 'forest' : top > 0).toBe(true)
@@ -232,7 +234,7 @@ describe('corridor with biomes', () => {
     expect(kinds.grotto).toEqual(new Set(['root', 'rock', 'spider', 'web']))
     expect(kinds.cavern).toEqual(new Set(['pillar', 'root', 'rock']))
     expect(kinds.falls).toEqual(new Set(['root', 'rock', 'web', 'geyser']))
-    expect(kinds.ice).toEqual(new Set(['icicle', 'rock']))
+    expect(kinds.ice).toEqual(new Set(['icicle', 'rock', 'root']))
     expect(kinds.lava).toEqual(new Set(['blob', 'rock', 'root']))
     expect(kinds.forest).toEqual(new Set(['tree', 'trap', 'branch', 'owl']))
     expect(winds.falls).toEqual(new Set(['water', 'spray']))
@@ -408,7 +410,7 @@ describe('waterfalls', () => {
     expect(under).toBeLessThan(count)
   })
 
-  it('a river sinks and rises, is high at both ends, never spills and always leaves the passage', () => {
+  it('a river sinks and rises, is high at both ends, rolls a wave into the corridor and always leaves the passage', () => {
     const found: { seed: number; from: number }[] = []
     const inWater: boolean[] = []
     for (const seed of SEEDS) {
@@ -431,6 +433,27 @@ describe('waterfalls', () => {
           expect(room.bottom - room.top).toBeGreaterThanOrEqual(PASSAGE)
         }
         expect(lowest - river.high).toBeCloseTo(river.amp)
+        // Its wave rolls back and forth between the banks and rises over the rim into the
+        // corridor, but under the ceiling it always leaves the passage.
+        expect(river.peak).toBeLessThan(river.high - 0.45)
+        const crests = new Set<number>()
+        const rim = Math.max(caveAt(seed, river.from, 'normal').bottom, caveAt(seed, river.to, 'normal').bottom)
+        let over = 0
+        for (let fx = river.from - 20; fx <= river.to + 20; fx += 0.25) {
+          const crest = crestAt(river, fx)
+          crests.add(Math.round(crest))
+          expect(crest - river.half).toBeGreaterThan(river.from + 0.5)
+          expect(crest + river.half).toBeLessThan(river.to - 0.5)
+          expect(riverSurface(river, crest, fx)).toBeCloseTo(river.peak)
+          for (let x = river.from; x <= river.to; x += 0.2) {
+            const surface = riverSurface(river, x, fx)
+            expect(surface).toBeLessThanOrEqual(riverLevel(river, fx) + 1e-9)
+            expect(surface - caveAt(seed, x, 'normal').top).toBeGreaterThanOrEqual(PASSAGE + 0.25)
+            if (surface < rim - 0.3) over++
+          }
+        }
+        expect(crests.size).toBeGreaterThan(4)
+        expect(over).toBeGreaterThan(0)
         // The water is a floor: just in it is a crash, just above it not.
         const mid = (river.from + river.to) / 2
         const level = waterAt(seed, mid, mid, 'normal')

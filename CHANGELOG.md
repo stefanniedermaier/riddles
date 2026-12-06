@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Cave Flyer:** more obstacles – the long empty stretches between two of them are gone in
+  every biome; where a slot cannot take its own obstacle, a smaller rock or root takes its
+  place on the free wall. World 1 (flights saved before the biomes) stays as it was.
+- **Cave Flyer, waterfalls:** a wave rolls back and forth on every river, its foaming crest
+  rising over the rim into the flight corridor – climb over it or slip past while it rolls
+  away. It always leaves room to pass; nothing else hangs over a river any more.
+
 ## [0.22.2] – 2026-12-06
 
 Cave Flyer: wind blows out of real holes, and the night forest gets fuller and twistier.
