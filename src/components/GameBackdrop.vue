@@ -122,6 +122,14 @@ const theme = computed(() => (CARD_GAMES.has(props.game) ? 'cards' : props.game)
     radial-gradient(circle, var(--ink) 2px, transparent 2.5px) 15px 70px / 70px 90px;
 }
 
+/* Crates: a mine wall – rough stones and upright timber props. */
+.game-backdrop[data-theme-game='crates']::after {
+  background:
+    linear-gradient(90deg, var(--ink) 6px, transparent 6px) 0 0 / 120px 100%,
+    radial-gradient(ellipse 14px 10px, var(--ink) 98%, transparent) 30px 24px / 60px 52px,
+    radial-gradient(ellipse 9px 7px, var(--ink) 98%, transparent) 54px 44px / 60px 52px;
+}
+
 /* Card games: a green felt table. */
 .game-backdrop[data-theme-game='cards'] {
   --tint: color-mix(in srgb, #1f7a46 30%, var(--color-bg));

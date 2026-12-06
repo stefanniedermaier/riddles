@@ -72,3 +72,44 @@ export function isRoom(value: unknown): value is Room {
   const crates = new Set(r.crates)
   return crates.size === r.crates.length && !crates.has(r.player)
 }
+
+/** A generated room with what the app keeps about it. */
+export interface CratesPuzzle extends Room {
+  seed: number
+  difficulty: Difficulty
+  /** Push-optimal solution from the start (LURD) – the first hint needs no search. */
+  solution: string
+  rating: number
+}
+
+/** The running game (save slot `crates:current:v1`). Where things stand follows from `moves`. */
+export interface CratesSave {
+  puzzle: CratesPuzzle
+  /** Every move so far (LURD); undo removes the last letters. */
+  moves: string
+  elapsedMs: number
+  hintsUsed: number
+  undos: number
+}
+
+export function isCratesPuzzle(value: unknown): value is CratesPuzzle {
+  if (!isRoom(value)) return false
+  const p = value as Partial<CratesPuzzle>
+  return isInt(p.seed) && isDifficulty(p.difficulty) && isMoveList(p.solution) && typeof p.rating === 'number'
+}
+
+/** Shape only – whether the moves fit the room is checked by replaying them (`parseSave`). */
+export function isCratesSave(value: unknown): value is CratesSave {
+  if (typeof value !== 'object' || value === null) return false
+  const s = value as Partial<CratesSave>
+  return (
+    isCratesPuzzle(s.puzzle) &&
+    isMoveList(s.moves) &&
+    typeof s.elapsedMs === 'number' &&
+    s.elapsedMs >= 0 &&
+    isInt(s.hintsUsed) &&
+    s.hintsUsed >= 0 &&
+    isInt(s.undos) &&
+    s.undos >= 0
+  )
+}
