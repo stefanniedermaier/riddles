@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.23.0] – 2026-12-07
+
+New game **Crates**: push ore crates onto the loading platforms of a mine.
+
 ### Added
 
 - New game **Crates**: push the ore crates onto the loading platforms of a mine – push, never
