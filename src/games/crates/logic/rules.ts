@@ -15,7 +15,8 @@ const dirOf = (letter: MoveLetter): Dir => letter.toLowerCase() as Dir
 
 /**
  * Moves the figure one cell in `dir`: a step onto free floor, or a push if a crate stands
- * there and the cell behind it is free floor. Returns null when the move is blocked.
+ * there and the cell behind it is free floor (never the exit: only the figure goes out there).
+ * Returns null when the move is blocked.
  */
 export function move(room: Room, position: Position, dir: Dir): { position: Position; letter: MoveLetter } | null {
   const next = neighbour(room, position.player, dir)
@@ -23,7 +24,7 @@ export function move(room: Room, position: Position, dir: Dir): { position: Posi
   const crate = position.crates.indexOf(next)
   if (crate < 0) return { position: { player: next, crates: position.crates }, letter: dir }
   const behind = neighbour(room, next, dir)
-  if (!isFloor(room, behind) || position.crates.includes(behind)) return null
+  if (!isFloor(room, behind) || behind === room.exit || position.crates.includes(behind)) return null
   const crates = [...position.crates]
   crates[crate] = behind
   return { position: { player: next, crates }, letter: dir.toUpperCase() as Push }
@@ -68,6 +69,10 @@ export function cratesHome(room: Room, crates: readonly number[]): number {
 }
 
 export const isWon = (room: Room, crates: readonly number[]): boolean => cratesHome(room, crates) === crates.length
+
+/** Whether a position solves the room: every crate home, or – with an exit – the figure out. */
+export const isSolved = (room: Room, position: Position): boolean =>
+  room.exit === undefined ? isWon(room, position.crates) : position.player === room.exit
 
 /**
  * Shortest walk (steps only, never a push) from the figure to `to`, as a move list, or null

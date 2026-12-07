@@ -26,7 +26,8 @@ function solvable(room: Room, moves: string): boolean | null {
   const position = replay(room, moves)
   if (!position) return false
   const info = analyse(room)
-  if (stuckCrates(info, position.crates).length > 0) return false
+  // Stuck crates only matter with platforms; in a *Way out* room a crate may stay anywhere.
+  if (room.exit === undefined && stuckCrates(info, position.crates).length > 0) return false
   const result = solve(room, position, { info, weight: 3, maxNodes: 40_000 })
   return result.status === 'solved' ? true : result.status === 'unsolvable' ? false : null
 }

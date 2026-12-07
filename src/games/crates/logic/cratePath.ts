@@ -11,7 +11,7 @@ import { Walker } from './walker'
 export function cratePath(room: Room, position: Position, crate: number, to: number, maxStates = 5000): string | null {
   if (!position.crates.includes(crate)) return null
   if (crate === to) return ''
-  if (room.walls[to] || position.crates.includes(to)) return null
+  if (room.walls[to] || to === room.exit || position.crates.includes(to)) return null
   const others = position.crates.filter((c) => c !== crate)
   const cells = room.walls.length
   const walker = new Walker(room)
@@ -37,7 +37,7 @@ export function cratePath(room: Room, position: Position, crate: number, to: num
     for (let k = 0; k < 4; k++) {
       const next = walker.next[state.crate * 4 + k]!
       const stand = walker.next[state.crate * 4 + ((k + 2) % 4)]!
-      if (next < 0 || stand < 0 || !walker.reached(stand) || walker.hasCrate(next)) continue
+      if (next < 0 || next === room.exit || stand < 0 || !walker.reached(stand) || walker.hasCrate(next)) continue
       states.push({ crate: next, player: state.crate, parent: i, push: { from: state.crate, dir: DIRS[k]! } })
     }
   }
