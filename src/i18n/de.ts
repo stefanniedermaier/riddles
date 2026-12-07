@@ -8,7 +8,7 @@ const de: Messages<typeof en> = {
   },
   seo: {
     title: 'Riddles – kostenlose Rätselspiele, offline und ohne Werbung',
-    description: 'Sudoku, Nonogramme, Solitär, Minesweeper und 16 weitere Spiele – Rätsel, Kartenspiele und Arcade; kostenlos, offline als App, ohne Werbung, Konto oder Tracking.',
+    description: 'Sudoku, Nonogramme, Solitär, Minesweeper und 17 weitere Spiele – Rätsel, Kartenspiele und Arcade; kostenlos, offline als App, ohne Werbung, Konto oder Tracking.',
     intro: 'Kostenlose Rätselspiele für Handy und Browser. Als App installieren und offline spielen – ohne Werbung, ohne Konto, ohne Tracking. Jedes Rätsel entsteht auf deinem Gerät.',
     gameTitle: '{game} – kostenlos online und offline · Riddles',
     games: 'Alle Spiele',

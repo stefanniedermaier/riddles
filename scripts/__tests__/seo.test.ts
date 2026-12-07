@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
@@ -17,6 +17,16 @@ describe('search engine pages', async () => {
       .map((d) => d.name)
     expect([...gameOrder()].sort()).toEqual(dirs.sort())
     expect(gameOrder()[0]).toBe('sudoku')
+  })
+
+  it('names the right number of games in the hand-written descriptions', async () => {
+    // "Sudoku, Nonograms, Solitaire, Minesweeper and N more": four named, N further games.
+    const others = String(games.length - 4)
+    const { default: en } = await import('../../src/i18n/en.ts')
+    const { default: de } = await import('../../src/i18n/de.ts')
+    expect(en.seo.description).toContain(`and ${others} more games`)
+    expect(de.seo.description).toContain(`und ${others} weitere Spiele`)
+    expect(readFileSync('vite.config.ts', 'utf8')).toContain(`Minesweeper and ${others} more`)
   })
 
   it('has one page per game and app page in both languages, under the game slug', () => {
