@@ -7,10 +7,28 @@ function isDifficulty(value: unknown): value is Difficulty {
   return (DIFFICULTIES as readonly unknown[]).includes(value)
 }
 
-/** Largest room (cols × rows, outline included) – keeps a cell ≥ 32 px on a 360 px screen. */
-/** Crates (and platforms) per difficulty. */
+/**
+ * The two kinds of room: crates onto the loading `platforms`, or a way to the `exit` cleared
+ * of crates (*Way out*).
+ */
+export const MODES = ['platforms', 'exit'] as const
+export type CratesMode = (typeof MODES)[number]
+
+export function isMode(value: unknown): value is CratesMode {
+  return (MODES as readonly unknown[]).includes(value)
+}
+
+/** The kind of a room: with an exit it is a *Way out* room. */
+export const modeOf = (room: { exit?: number }): CratesMode => (room.exit === undefined ? 'platforms' : 'exit')
+
+/** Statistics variant: platform rooms keep the plain difficulty, *Way out* rooms are prefixed. */
+export const statVariant = (mode: CratesMode, difficulty: Difficulty): string =>
+  mode === 'exit' ? `exit-${difficulty}` : difficulty
+
+/** Crates (and platforms) per difficulty of platform rooms. */
 export const CRATE_COUNT: Record<Difficulty, number> = { easy: 2, medium: 3, hard: 4, expert: 5 }
 
+/** Largest room (cols × rows, outline included) – keeps a cell ≥ 32 px on a 360 px screen. */
 export const MAX_COLS = 12
 export const MAX_ROWS = 14
 
@@ -105,7 +123,10 @@ export interface CratesPuzzle extends Room {
   rating: number
 }
 
-/** The running game (save slot `crates:current:v1`). Where things stand follows from `moves`. */
+/**
+ * The running game (save slots `crates:current:v1` and `crates:exit:current:v1`). Where things
+ * stand follows from `moves`.
+ */
 export interface CratesSave {
   puzzle: CratesPuzzle
   /** Every move so far (LURD); undo removes the last letters. */

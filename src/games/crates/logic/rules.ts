@@ -104,3 +104,7 @@ export function walkPath(room: Room, position: Position, to: number): string | n
   }
   return null
 }
+
+/** Whether the figure can walk out of a *Way out* room from here (false without an exit). */
+export const exitOpen = (room: Room, position: Position): boolean =>
+  room.exit !== undefined && walkPath(room, position, room.exit) !== null

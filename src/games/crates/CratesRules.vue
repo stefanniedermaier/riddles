@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { t } from '@/core/i18n'
+import type { CratesMode } from './logic/types'
+
+/** The kind of room whose rules to show. */
+const { mode = 'platforms' } = defineProps<{ mode?: CratesMode }>()
 </script>
 
 <template>
   <ul class="crates-rules">
-    <li>{{ t('crates.rules.goal') }}</li>
+    <li>{{ t(mode === 'exit' ? 'crates.rules.exitGoal' : 'crates.rules.goal') }}</li>
     <li>{{ t('crates.rules.move') }}</li>
     <li>{{ t('crates.rules.push') }}</li>
-    <li>{{ t('crates.rules.tapCrate') }}</li>
+    <li>{{ t(mode === 'exit' ? 'crates.rules.exitTapCrate' : 'crates.rules.tapCrate') }}</li>
     <li>{{ t('crates.rules.undo') }}</li>
   </ul>
 </template>

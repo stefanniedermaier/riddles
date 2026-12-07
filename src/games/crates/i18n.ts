@@ -1,12 +1,20 @@
 /** English texts of the Crates game (namespace `crates`). */
 export const en = {
   name: 'Crates',
-  tagline: 'Push the ore crates onto the loading platforms – you can push, but never pull.',
+  tagline: 'Push the ore crates onto the platforms or clear your way out – you can push, but never pull.',
   /** Search engines and link previews: what the game is, in one or two sentences. */
   seo: {
-    about: 'Crate-pushing puzzle in a mine: push every ore crate onto a loading platform, never pulling. New rooms every game, always solvable, undo and hints.',
+    about: 'Crate-pushing puzzle in a mine: push ore crates onto loading platforms or clear a way out, never pulling. New rooms every game, always solvable, with hints.',
   },
   sizeLabel: '{crates} crates',
+  /** The two kinds of room (lobby switch, daily choices, labels). */
+  modes: {
+    label: 'Kind of room',
+    platforms: 'Platforms',
+    exit: 'Way out',
+  },
+  /** Size of a *Way out* room per difficulty (its crate count varies). */
+  exitSize: { easy: 'small room', medium: 'medium room', hard: 'large room', expert: 'very large room' },
   rules: {
     title: 'How to play',
     goal: 'Push every crate onto a loading platform. When a crate is home, the lantern of its platform lights up.',
@@ -14,6 +22,9 @@ export const en = {
     push: 'Walk into a crate to push it one step. Only one crate at a time, and never pulling – a crate in a corner stays there.',
     tapCrate: 'Tap a crate next to the miner to push it one step away from the miner. Or tap a crate, then a platform: if it can be pushed there, the miner does it.',
     undo: 'Stuck? Undo takes back a step, Undo push takes back the last push with the walk after it. Hint shows a good next push.',
+    /** *Way out* rooms: the goal instead of `goal`. */
+    exitGoal: 'Way out: crates block the gallery to the exit, where daylight falls in. Push them out of the way and walk out into the light.',
+    exitTapCrate: 'Tap a crate next to the miner to push it one step away from the miner. Or tap a crate, then a free spot: if it can be pushed there, the miner does it.',
   },
   play: {
     board: 'Mine room, {cols} by {rows}',
@@ -28,6 +39,7 @@ export const en = {
     thinking: 'Looking for a way …',
     hint: 'Hint',
     hintPush: 'Push the crate at {cell} {dir}.',
+    hintWalkOut: 'The way is clear: walk out into the daylight.',
     noHint: 'No hint found right now – try again after a few moves.',
     deadEnd: 'No way out from here.',
     deadEndUndo: 'Undo to a solvable position',
@@ -44,20 +56,23 @@ export const en = {
       crateStuck: '{cell}: crate, stuck',
       miner: '{cell}: you',
       minerOnPlatform: '{cell}: you, on a platform',
+      exit: 'Exit next to {cell}, daylight',
     },
     announce: {
       push: 'Crate pushed to {cell}.',
       pushHome: 'Crate pushed to {cell} – on a platform, {home} of {total}.',
       blocked: 'Blocked.',
+      wayOpen: 'Crate pushed to {cell} – the way out is open.',
       row: 'Row {row}: {cells}',
     },
   },
   result: {
     solvedText: 'Every crate is on its platform – all lanterns are burning.',
+    exitText: 'Out in the daylight – you cleared the way.',
   },
   settings: {
     showStuck: 'Show stuck crates',
-    showStuckDesc: 'A crate that can never reach a platform any more tilts and darkens.',
+    showStuckDesc: 'In rooms with platforms, a crate that can never reach one any more tilts and darkens.',
     stuckAuto: 'Easy & Medium',
     stuckOn: 'Always',
     stuckOff: 'Never',

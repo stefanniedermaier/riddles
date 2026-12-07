@@ -3,19 +3,27 @@ import { createWorkerClient } from '@/core/worker'
 
 import type { CratesRequest, CratesResponse } from './logic/handler'
 import type { HintResult } from './logic/hints'
-import { isCratesPuzzle, type CratesPuzzle, type Difficulty, type Room } from './logic/types'
+import { isCratesPuzzle, modeOf, type CratesMode, type CratesPuzzle, type Difficulty, type Room } from './logic/types'
 
 const request = createWorkerClient<CratesRequest, CratesResponse>(
   () => new Worker(new URL('./crates.worker.ts', import.meta.url), { type: 'module' }),
   () => import('./logic/handler').then((module) => module.handle),
 )
 
-/** One prefetched room per difficulty, stored under `riddles:crates:pool:v1`. */
-export const cratesPool = createPuzzlePool<Difficulty, CratesPuzzle>({
-  key: 'crates:pool:v1',
-  generate: (difficulty, seed) => request({ kind: 'generate', difficulty, seed }) as Promise<CratesPuzzle>,
-  isValid: isCratesPuzzle,
-})
+const poolFor = (mode: CratesMode, key: string) =>
+  createPuzzlePool<Difficulty, CratesPuzzle>({
+    key,
+    generate: (difficulty, seed) => request({ kind: 'generate', difficulty, seed, mode }) as Promise<CratesPuzzle>,
+    isValid: (value): value is CratesPuzzle => isCratesPuzzle(value) && modeOf(value) === mode,
+  })
+
+/** One prefetched room per difficulty and kind (`riddles:crates:pool:v1`, `riddles:crates:exit:pool:v1`). */
+const POOLS = {
+  platforms: poolFor('platforms', 'crates:pool:v1'),
+  exit: poolFor('exit', 'crates:exit:pool:v1'),
+}
+
+export const poolOf = (mode: CratesMode) => POOLS[mode]
 
 /** The next push from where the player stands, searched in the worker. */
 export function requestHint(room: Room, moves: string): Promise<HintResult> {

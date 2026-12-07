@@ -1,8 +1,9 @@
 # Crates
 
 A crate-pushing puzzle in a mine (plan: [plan/29-crates.md](../../plan/29-crates.md)). The
-miner pushes ore crates onto the loading platforms – one crate at a time, never pulling. Name,
-artwork and rooms are original; every room is generated on the device.
+miner pushes ore crates onto the loading platforms – one crate at a time, never pulling. In
+the second kind of room, **Way out**, there are no platforms: the miner clears the way to the
+exit. Name, artwork and rooms are original; every room is generated on the device.
 
 ## Rules
 
@@ -13,6 +14,19 @@ artwork and rooms are original; every room is generated on the device.
 - Crates are never pulled. A crate pushed into a corner, or against a wall with no platform
   along it, can never reach a platform again.
 - Solved when every crate stands on a platform (its lantern lights up).
+
+### Way out
+
+The lobby's switch (*Platforms* / *Way out*, remembered in `crates:settings`) picks the kind of
+room. A *Way out* room has no platforms and any number of crates. One cell of the outer ring
+of rock is the **exit**: a timbered tunnel mouth with daylight falling in and grass outside.
+Crates block every way to it.
+
+- Moving and pushing work as above; a crate is never pushed onto the exit.
+- Solved when the miner steps onto the exit. Crates may end anywhere, so there are no stuck
+  crates (the setting only applies to platform rooms).
+- The HUD has no *Home* count; the push that opens the way is announced ("the way out is
+  open"); a hint after the last push shows the footprints out.
 
 ## Controls
 
@@ -48,6 +62,15 @@ Settings (*Settings → Game settings → Crates*, or the settings button in the
 
 Rooms are cropped to their floor plus one ring of rock, so most are smaller than the block grid.
 
+*Way out* rooms per difficulty (the crate count varies, the label names the room's size):
+
+| Difficulty | Label           | Shape (3×3 blocks) | Rating band |
+| ---------- | --------------- | ------------------ | ----------- |
+| Easy       | small room      | 2×2                | 6–18        |
+| Medium     | medium room     | 2×3                | 10–30       |
+| Hard       | large room      | 3×3                | 14–45       |
+| Expert     | very large room | 3×4                | 20–60       |
+
 ## Generator, solver and hints (`logic/`)
 
 - **Room shape** (`generator.ts`): 3×3 templates on a coarse grid, rotated and mirrored; dead
@@ -65,6 +88,18 @@ Rooms are cropped to their floor plus one ring of rock, so most are smaller than
   by its smallest cell). **Deadlocks** (`deadlocks.ts`) prune the search: dead cells (a reverse
   pull search from the platforms) and frozen crates (blocked on both axes, not all on
   platforms). `walker.ts` is a fast flood fill with stamped arrays.
+- **Way out** (`generateExitRoom`): a room shape and an exit cell on its edge; crates on
+  about 20 % of the floor (not next to the exit); then random walks of *pulls* backwards from
+  the miner standing on the exit until he has shut himself in – the best rated end becomes the
+  start. Hill climbing then adds, removes or moves single crates and keeps a change if the room
+  stays solvable and its rating rises inside the band (per solve at most four times the nodes
+  of the last solve, 60 000 in all). Deterministic per seed (`hashSeed('crates-exit', seed, n)`).
+  Times in Node: Easy about 30 ms, Medium about 0.2 s, Hard about 0.6 s, Expert about 1.5 s
+  (at most about 2.6 s). Pool: `crates:exit:pool:v1`.
+- **Solver for Way out**: the same A* over pushes; the goal is the miner's region reaching the
+  exit, the bound the fewest crates on any way to the exit (a 0-1 breadth-first search,
+  computed when a state is taken from the queue). No deadlock pruning: a crate may stay
+  anywhere. The walk out is appended to the solution.
 - **Hints** (`hints.ts`, in the worker): the first hint follows the room's stored solution;
   later ones solve from the current position (A*, then weighted A* with a larger budget). If
   the position is unsolvable, it steps back push by push to the last solvable position.
@@ -72,9 +107,10 @@ Rooms are cropped to their floor plus one ring of rock, so most are smaller than
 ## Shared puzzles & daily puzzle
 
 Every room follows from its seed (`seeded` in `index.ts`, generator version 1), so after a win
-the share button sends a link to **the same room**: the friend's lobby offers *Play this
-puzzle*, and their result dialog compares both times. The **daily puzzle** is *Medium*: the
-same for everyone on the same date; the first finished attempt of the day counts towards the
+the share button sends a link to **the same room** (a *Way out* room as variant `exit-<difficulty>`,
+opened with `?mode=exit`): the friend's lobby offers *Play this puzzle*, and their result dialog
+compares both times. The **daily puzzle** is *Medium* with a choice of *Platforms* or *Way out*
+(`dailyChoices`): the same for everyone on the same date; the first finished attempt of the day counts towards the
 daily streak. It sits in the game's menu and – unless switched off with **Daily puzzle on the
 home screen** – under *Today's puzzles* on the home screen. Details:
 [architecture](../architecture.md#shared-puzzles-and-the-daily-puzzle-plan-19).
@@ -82,8 +118,9 @@ home screen** – under *Today's puzzles* on the home screen. Details:
 ## Accessibility
 
 The room is also a grid for screen readers (rows of cells named like "C4: crate on a
-platform"); every push is announced ("Crate pushed to D3 – on a platform, 2 of 3"), *L* reads
-the miner's row. Stuck crates are told apart by their name ("crate, stuck"), not only by their
+platform"); every push is announced ("Crate pushed to D3 – on a platform, 2 of 3"; in *Way
+out* rooms "… – the way out is open" when it opens), *L* reads the miner's row. The exit is
+named after the cell inside it ("Exit next to A3, daylight"). Stuck crates are told apart by their name ("crate, stuck"), not only by their
 look. Larger rooms are tiring to play this way – see [ACCESSIBILITY.md](../../ACCESSIBILITY.md).
 
 ## Tutorial
@@ -112,6 +149,9 @@ Files: `logic/tutorial.ts` (room and script), `CratesTutorial.vue`,
 | ------------------- | ---------------------------------------------------------------- |
 | `crates:current:v1` | room (with its solution), move list (LURD letters), time, hints, undos – saved after the first move; the play view replays the moves and starts the room over if they do not fit |
 | `crates:pool:v1`    | pre-generated rooms per difficulty                               |
-| `crates:settings`   | *Show stuck crates*, *Arrow buttons*, *Walking speed*             |
+| `crates:exit:current:v1` | the running *Way out* game (same shape; the room has an `exit` and no targets) |
+| `crates:exit:pool:v1` | pre-generated *Way out* rooms per difficulty                    |
+| `crates:settings`   | *Show stuck crates*, *Arrow buttons*, *Walking speed*, the lobby's kind of room (`lastMode`) |
 
-Statistics per difficulty (time); a room counts as started with the first move.
+Statistics per difficulty (time), *Way out* apart as `exit-easy` … `exit-expert`; a room counts
+as started with the first move.

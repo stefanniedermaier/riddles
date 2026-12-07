@@ -6,10 +6,10 @@ import { settings } from '@/core/settings'
 import { getVariantStats, resetStats } from '@/core/stats'
 import { playProps } from '@/games/routes'
 import CratesPlay from '../CratesPlay.vue'
-import { saveSlot } from '../index'
+import { saveSlotOf } from '../index'
 import { parseRoom } from '../logic/room'
 import type { CratesPuzzle } from '../logic/types'
-import { cratesPool } from '../pool'
+import { poolOf } from '../pool'
 
 const Empty = { template: '<div />' }
 
@@ -39,10 +39,27 @@ const PUZZLE: CratesPuzzle = {
   rating: 2,
 }
 
+/** A *Way out* room: the crate blocks the gallery to the exit on the right. */
+const EXIT_PUZZLE: CratesPuzzle = {
+  ...parseRoom(`
+#######
+#   ###
+#@ $  E
+#   ###
+#######
+`),
+  seed: 8,
+  difficulty: 'easy',
+  solution: 'urrDrrr',
+  rating: 3,
+}
+
+const saveSlot = saveSlotOf('platforms')
+
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }))
 
 async function mountPlay() {
-  vi.spyOn(cratesPool, 'take').mockResolvedValue(PUZZLE)
+  vi.spyOn(poolOf('platforms'), 'take').mockResolvedValue(PUZZLE)
   const router = makeRouter()
   await router.push('/crates/play?new=easy')
   const wrapper = mount(CratesPlay, { props: playProps(router.currentRoute.value), global: { plugins: [router] }, attachTo: document.body })
@@ -113,6 +130,31 @@ describe('CratesPlay', () => {
     await button(wrapper, 'Apply').trigger('click')
     await flushPromises()
     expect(saveSlot.load()).toMatchObject({ moves: 'rR', hintsUsed: 1 })
+    wrapper.unmount()
+  })
+
+  it('plays a Way out room: the way opens, the miner walks out, the stats count apart', async () => {
+    vi.spyOn(poolOf('exit'), 'take').mockResolvedValue(EXIT_PUZZLE)
+    const router = makeRouter()
+    await router.push('/crates/play?new=easy&mode=exit')
+    const props = { ...playProps(router.currentRoute.value), requestedMode: 'exit' }
+    const wrapper = mount(CratesPlay, { props, global: { plugins: [router] }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.exit').exists()).toBe(true))
+    expect(wrapper.text()).not.toContain('Home')
+    expect(wrapper.text()).toContain('Way out')
+    for (const k of ['ArrowUp', 'ArrowRight', 'ArrowRight']) key(k)
+    await flushPromises()
+    expect(saveSlotOf('exit').load()?.moves).toBe('urr')
+    expect(saveSlot.load()).toBeNull()
+    key('ArrowDown')
+    await flushPromises()
+    expect(wrapper.text()).toContain('the way out is open')
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight']) key(k)
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Solved!'))
+    expect(document.body.textContent).toContain('Out in the daylight')
+    expect(saveSlotOf('exit').load()).toBeNull()
+    expect(getVariantStats('crates', 'exit-easy').finished).toBe(1)
+    expect(getVariantStats('crates', 'easy').started).toBe(0)
     wrapper.unmount()
   })
 

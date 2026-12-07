@@ -4,11 +4,17 @@ import type { en } from './i18n'
 
 export const de: Messages<typeof en> = {
   name: 'Crates',
-  tagline: 'Schiebe die Erzkisten auf die Ladeplattformen – schieben geht, ziehen nie.',
+  tagline: 'Schiebe die Erzkisten auf die Plattformen oder räum dir den Ausweg frei – schieben geht, ziehen nie.',
   seo: {
-    about: 'Kisten-Schieberätsel im Bergwerk: Schiebe jede Erzkiste auf eine Ladeplattform, ziehen geht nie. Immer neue Räume, immer lösbar, mit Zurück und Tipps.',
+    about: 'Kisten-Schieberätsel im Bergwerk: Erzkisten auf Ladeplattformen schieben oder einen Ausweg freiräumen, ziehen geht nie. Immer neue Räume, lösbar, mit Tipps.',
   },
   sizeLabel: '{crates} Kisten',
+  modes: {
+    label: 'Art des Raums',
+    platforms: 'Plattformen',
+    exit: 'Ausweg',
+  },
+  exitSize: { easy: 'kleiner Raum', medium: 'mittlerer Raum', hard: 'großer Raum', expert: 'sehr großer Raum' },
   rules: {
     title: 'So wird gespielt',
     goal: 'Schiebe jede Kiste auf eine Ladeplattform. Steht eine Kiste darauf, leuchtet die Laterne der Plattform auf.',
@@ -16,6 +22,8 @@ export const de: Messages<typeof en> = {
     push: 'Lauf gegen eine Kiste, um sie ein Feld weiterzuschieben. Immer nur eine Kiste und nie ziehen – eine Kiste in einer Ecke bleibt dort.',
     tapCrate: 'Tippe eine Kiste neben dem Bergmann an, um sie von ihm wegzuschieben. Oder tippe eine Kiste und dann eine Plattform an: Lässt sie sich dorthin schieben, erledigt das der Bergmann.',
     undo: 'Festgefahren? „Zurück“ nimmt einen Schritt zurück, „Schub zurück“ den letzten Schub mit dem Weg danach. Der Tipp zeigt einen guten nächsten Schub.',
+    exitGoal: 'Ausweg: Kisten versperren den Stollen zum Ausgang, durch den Tageslicht fällt. Schiebe sie aus dem Weg und geh hinaus ins Licht.',
+    exitTapCrate: 'Tippe eine Kiste neben dem Bergmann an, um sie von ihm wegzuschieben. Oder tippe eine Kiste und dann ein freies Feld an: Lässt sie sich dorthin schieben, erledigt das der Bergmann.',
   },
   play: {
     board: 'Stollen, {cols} mal {rows}',
@@ -30,6 +38,7 @@ export const de: Messages<typeof en> = {
     thinking: 'Suche einen Weg …',
     hint: 'Tipp',
     hintPush: 'Schiebe die Kiste auf {cell} nach {dir}.',
+    hintWalkOut: 'Der Weg ist frei: Geh hinaus ins Tageslicht.',
     noHint: 'Gerade kein Tipp gefunden – versuch es nach ein paar Zügen noch einmal.',
     deadEnd: 'Von hier gibt es keinen Ausweg mehr.',
     deadEndUndo: 'Zurück bis es wieder lösbar ist',
@@ -45,20 +54,23 @@ export const de: Messages<typeof en> = {
       crateStuck: '{cell}: Kiste, festgefahren',
       miner: '{cell}: du',
       minerOnPlatform: '{cell}: du, auf einer Plattform',
+      exit: 'Ausgang neben {cell}, Tageslicht',
     },
     announce: {
       push: 'Kiste auf {cell} geschoben.',
       pushHome: 'Kiste auf {cell} geschoben – auf einer Plattform, {home} von {total}.',
       blocked: 'Versperrt.',
+      wayOpen: 'Kiste auf {cell} geschoben – der Weg nach draußen ist frei.',
       row: 'Reihe {row}: {cells}',
     },
   },
   result: {
     solvedText: 'Jede Kiste steht auf ihrer Plattform – alle Laternen brennen.',
+    exitText: 'Draußen im Tageslicht – du hast dir den Weg freigeräumt.',
   },
   settings: {
     showStuck: 'Festgefahrene Kisten zeigen',
-    showStuckDesc: 'Eine Kiste, die keine Plattform mehr erreichen kann, verkantet sich und wird dunkler.',
+    showStuckDesc: 'In Räumen mit Plattformen verkantet sich eine Kiste, die keine mehr erreichen kann, und wird dunkler.',
     stuckAuto: 'Leicht & Mittel',
     stuckOn: 'Immer',
     stuckOff: 'Nie',
