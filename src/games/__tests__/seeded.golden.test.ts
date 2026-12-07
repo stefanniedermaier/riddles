@@ -53,7 +53,7 @@ const GENERATE: Record<string, (seed: number) => unknown> = {
   mines: (seed) => mines({ difficulty: 'medium', seed }),
   pipes: (seed) => pipes('medium', seed),
   watersort: (seed) => watersort('medium', seed),
-  crates: (seed) => crates('medium', seed),
+  crates: (seed) => [crates('medium', seed), crates('medium', seed, 'exit')],
   codebreaker: (seed) => codebreaker('medium', seed),
   // Card games: the solvable deal a seed grows into (the daily), the deal itself follows from it.
   solitaire: (seed) => solitaire({ kind: 'deal', variant: 'draw1', seed }),
@@ -91,7 +91,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   mines: { version: 1, hash: 833279658 },
   pipes: { version: 1, hash: 2731638352 },
   watersort: { version: 1, hash: 322531528 },
-  crates: { version: 1, hash: 3890028554 },
+  crates: { version: 1, hash: 3995165908 },
   codebreaker: { version: 1, hash: 384763366 },
   solitaire: { version: 1, hash: 3937207623 },
   spider: { version: 1, hash: 2470275381 },

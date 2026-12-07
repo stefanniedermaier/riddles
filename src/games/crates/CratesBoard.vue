@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useId } from 'vue'
 
 import { t } from '@/core/i18n'
 import { swipeDirection } from '@/core/input'
-import { describeCell, rowCells } from './cells'
+import { describeCell, readerRows } from './cells'
 import type { Dir, Position, Room } from './logic/types'
 
 /**
@@ -95,6 +95,22 @@ const pebbles = computed(() =>
       .map((k) => ({ cx: x(cell) + 14 + hash(cell, k + 10) * 72, cy: y(cell) + 14 + hash(cell, k + 20) * 72, r: 2.5 + hash(cell, k + 30) * 3 })),
   ),
 )
+
+/**
+ * The exit of a *Way out* room: a tunnel mouth in the outer ring, turned so that the daylight
+ * comes from outside the room (its angle points outwards).
+ */
+const exitView = computed(() => {
+  const { exit, cols, rows } = props.room
+  if (exit === undefined) return null
+  const col = exit % cols
+  const row = Math.floor(exit / cols)
+  let angle = 0
+  if (col === 0) angle = 180
+  else if (row === 0) angle = 270
+  else if (row === rows - 1) angle = 90
+  return { cx: x(exit) + S / 2, cy: y(exit) + S / 2, angle }
+})
 
 const crateSet = computed(() => new Set(props.position.crates))
 const targetSet = computed(() => new Set(props.room.targets))
@@ -188,7 +204,7 @@ onBeforeUnmount(stopRepeat)
 const cellLabel = (cell: number): string => describeCell(props.room, props.position, stuckSet.value, cell)
 
 /** Rows of the room without the outer ring of rock. */
-const srRows = computed(() => Array.from({ length: props.room.rows - 2 }, (_, r) => rowCells(props.room, r + 1)))
+const srRows = computed(() => readerRows(props.room))
 </script>
 
 <template>
@@ -233,6 +249,15 @@ const srRows = computed(() => Array.from({ length: props.room.rows - 2 }, (_, r)
           <stop offset="0" stop-color="#fff3c4" stop-opacity=".75" />
           <stop offset="1" stop-color="#fff3c4" stop-opacity="0" />
         </linearGradient>
+        <linearGradient :id="id('day')" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffe9a8" stop-opacity=".35" />
+          <stop offset=".5" stop-color="#fff2c6" stop-opacity=".9" />
+          <stop offset="1" stop-color="#fffdf2" />
+        </linearGradient>
+        <linearGradient :id="id('spill')" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#fff0b8" stop-opacity=".7" />
+          <stop offset="1" stop-color="#fff0b8" stop-opacity="0" />
+        </linearGradient>
         <radialGradient :id="id('body')" cx=".36" cy=".3" r=".8">
           <stop offset="0" stop-color="color-mix(in srgb, var(--game-crates) 55%, #fff)" />
           <stop offset=".6" stop-color="var(--game-crates)" />
@@ -270,6 +295,21 @@ const srRows = computed(() => Array.from({ length: props.room.rows - 2 }, (_, r)
           <rect :x="x(cell) + 36" :y="y(cell) + 2" width="28" :height="S - 4" rx="4" />
           <rect class="timber__cap" :x="x(cell) + 26" :y="y(cell) + 4" width="48" height="14" rx="3" />
         </g>
+      </g>
+
+      <!-- The way out: a timbered tunnel mouth, daylight falling in, grass outside. -->
+      <g
+        v-if="exitView"
+        class="exit"
+        :transform="`translate(${exitView.cx} ${exitView.cy}) rotate(${exitView.angle})`"
+      >
+        <path class="exit__spill" d="M-44 -40L-190 -70L-190 70L-44 40z" :fill="`url(#${id('spill')})`" />
+        <rect x="-50" y="-50" width="100" height="100" :fill="`url(#${id('day')})`" />
+        <path class="exit__ground" d="M22 -50q-8 25 0 50t0 50H50V-50z" />
+        <path class="exit__grass" d="M30 -38l7 -9M36 -38l2 -10M28 -14l8 -8M34 -14l3 -10M30 10l7 -8M36 10l2 -10M28 34l8 -9M34 34l3 -10" />
+        <rect class="exit__post" x="-48" y="-54" width="20" height="20" rx="3" />
+        <rect class="exit__post" x="-48" y="34" width="20" height="20" rx="3" />
+        <rect class="exit__lintel" x="-46" y="-48" width="16" height="96" rx="3" />
       </g>
 
       <!-- Loading platforms with a lantern on a post. -->
@@ -448,6 +488,44 @@ const srRows = computed(() => Array.from({ length: props.room.rows - 2 }, (_, r)
 
 .timber .timber__cap {
   fill: var(--timber-cap);
+}
+
+.exit__ground {
+  fill: #b9d98a;
+  opacity: 0.8;
+}
+
+:root[data-theme='dark'] .exit__ground {
+  fill: #6f8f45;
+}
+
+.exit__grass {
+  fill: none;
+  stroke: #6f9a3c;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.exit__post,
+.exit__lintel {
+  fill: var(--timber);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.exit__lintel {
+  fill: var(--timber-cap);
+  opacity: 0.9;
+}
+
+.crates-board--won .exit__spill {
+  animation: daylight 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes daylight {
+  to {
+    opacity: 0.6;
+  }
 }
 
 .platform__frame {
@@ -680,7 +758,8 @@ const srRows = computed(() => Array.from({ length: props.room.rows - 2 }, (_, r)
 
 :root[data-motion='reduced'] .crate__inner,
 :root[data-motion='reduced'] .miner,
-:root[data-motion='reduced'] .platform__glow {
+:root[data-motion='reduced'] .platform__glow,
+:root[data-motion='reduced'] .exit__spill {
   animation: none;
 }
 </style>

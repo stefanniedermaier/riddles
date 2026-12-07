@@ -6,6 +6,24 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.24.0] – 2026-12-07
+
+Crates gets a second kind of room: **Way out**.
+
+### Added
+
+- **Crates: Way out** – a second kind of room, chosen with a switch in the lobby. There are no
+  platforms: crates block the gallery to the exit, where daylight falls into the mine. Push
+  them out of the way and walk out. Four difficulties (small to very large rooms), rooms
+  generated on the device and always solvable, hints that lead out, its own running game,
+  statistics, shared rooms and a second choice for the daily room.
+
+### Fixed
+
+- Crates: Ctrl/⌘+Z took back two steps instead of one.
+- Search and app descriptions counted 20 games instead of 21; a test now ties the number to
+  the games.
+
 ## [0.23.0] – 2026-12-07
 
 New game **Crates**: push ore crates onto the loading platforms of a mine.

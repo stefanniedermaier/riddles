@@ -88,7 +88,9 @@ tested, the known limitations and how to report a barrier.
   Nonogram cells name their state and clues. Decorative art is hidden from screen readers.
 - **Merge** reads the rows and the score after every move.
 - **Crates** names every cell ("C4: crate on a platform", "crate, stuck"), announces every
-  push and how many crates are home; *L* reads the miner's row.
+  push and how many crates are home (in *Way out* rooms: when the way out opens); *L* reads
+  the miner's row. The exit of a *Way out* room is named after the cell inside it ("Exit next
+  to A3, daylight").
 - Page titles name the game and the mode (e.g. "Snake · Classic").
 - Accessible names start with the visible label (Sudoku's digit pad, Water Sort's tubes), so
   voice control ("click 5") works; language names in the settings carry their own language.

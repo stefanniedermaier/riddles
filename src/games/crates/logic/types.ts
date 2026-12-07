@@ -7,10 +7,28 @@ function isDifficulty(value: unknown): value is Difficulty {
   return (DIFFICULTIES as readonly unknown[]).includes(value)
 }
 
-/** Largest room (cols × rows, outline included) – keeps a cell ≥ 32 px on a 360 px screen. */
-/** Crates (and platforms) per difficulty. */
+/**
+ * The two kinds of room: crates onto the loading `platforms`, or a way to the `exit` cleared
+ * of crates (*Way out*).
+ */
+export const MODES = ['platforms', 'exit'] as const
+export type CratesMode = (typeof MODES)[number]
+
+export function isMode(value: unknown): value is CratesMode {
+  return (MODES as readonly unknown[]).includes(value)
+}
+
+/** The kind of a room: with an exit it is a *Way out* room. */
+export const modeOf = (room: { exit?: number }): CratesMode => (room.exit === undefined ? 'platforms' : 'exit')
+
+/** Statistics variant: platform rooms keep the plain difficulty, *Way out* rooms are prefixed. */
+export const statVariant = (mode: CratesMode, difficulty: Difficulty): string =>
+  mode === 'exit' ? `exit-${difficulty}` : difficulty
+
+/** Crates (and platforms) per difficulty of platform rooms. */
 export const CRATE_COUNT: Record<Difficulty, number> = { easy: 2, medium: 3, hard: 4, expert: 5 }
 
+/** Largest room (cols × rows, outline included) – keeps a cell ≥ 32 px on a 360 px screen. */
 export const MAX_COLS = 12
 export const MAX_ROWS = 14
 
@@ -30,6 +48,11 @@ export interface Room {
   crates: number[]
   /** Start cell of the figure. */
   player: number
+  /**
+   * *Way out* rooms only: the exit, a cell in the rock edge that only the figure can enter.
+   * Such rooms have no targets – the way to the exit has to be cleared.
+   */
+  exit?: number
 }
 
 /** Where the figure and the crates stand. The crates keep their order (one index per crate). */
@@ -53,8 +76,9 @@ function isCellList(value: unknown, cells: number): value is number[] {
 }
 
 /**
- * Validates a room from storage: sizes in range, walls only 0/1, as many targets as crates,
- * and targets, crates and the figure on distinct floor cells (crates on targets allowed).
+ * Validates a room from storage: sizes in range, walls only 0/1, as many targets as crates
+ * (none with an exit), and targets, crates and the figure on distinct floor cells (crates on
+ * targets allowed); an exit lies on the room's edge.
  */
 export function isRoom(value: unknown): value is Room {
   if (typeof value !== 'object' || value === null) return false
@@ -66,14 +90,28 @@ export function isRoom(value: unknown): value is Room {
     return false
   }
   if (!isCellList(r.targets, cells) || !isCellList(r.crates, cells)) return false
-  if (r.crates.length === 0 || r.targets.length !== r.crates.length) return false
+  if (r.crates.length === 0) return false
+  if (r.exit === undefined ? r.targets.length !== r.crates.length : r.targets.length > 0) return false
   if (!isInt(r.player) || r.player < 0 || r.player >= cells) return false
   const walls = r.walls
   const onFloor = (c: number) => walls[c] === 0
+  if (r.exit !== undefined && !isExit(r.cols, r.rows, walls, r.exit, r.player)) return false
   if (!r.targets.every(onFloor) || !r.crates.every(onFloor) || !onFloor(r.player)) return false
   if (new Set(r.targets).size !== r.targets.length) return false
   const crates = new Set(r.crates)
   return crates.size === r.crates.length && !crates.has(r.player)
+}
+
+/** An exit: a floor cell on the edge, not a corner, with one floor neighbour inside. */
+function isExit(cols: number, rows: number, walls: number[], exit: unknown, player: number): boolean {
+  if (!isInt(exit) || exit < 0 || exit >= cols * rows || walls[exit] !== 0 || exit === player) return false
+  const col = exit % cols
+  const row = Math.floor(exit / cols)
+  const edgeCol = col === 0 || col === cols - 1
+  const edgeRow = row === 0 || row === rows - 1
+  if (edgeCol === edgeRow) return false
+  const inside = edgeCol ? exit + (col === 0 ? 1 : -1) : exit + (row === 0 ? cols : -cols)
+  return walls[inside] === 0
 }
 
 /** A generated room with what the app keeps about it. */
@@ -85,7 +123,10 @@ export interface CratesPuzzle extends Room {
   rating: number
 }
 
-/** The running game (save slot `crates:current:v1`). Where things stand follows from `moves`. */
+/**
+ * The running game (save slots `crates:current:v1` and `crates:exit:current:v1`). Where things
+ * stand follows from `moves`.
+ */
 export interface CratesSave {
   puzzle: CratesPuzzle
   /** Every move so far (LURD); undo removes the last letters. */

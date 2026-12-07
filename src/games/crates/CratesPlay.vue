@@ -17,14 +17,15 @@ import { usePuzzleSession } from '@/core/usePuzzleSession'
 import CratesBoard from './CratesBoard.vue'
 import CratesRules from './CratesRules.vue'
 import { cellName, describeCell, rowCells } from './cells'
-import { descriptor, DIFFICULTIES, saveSlot, sizeLabel } from './index'
+import { descriptor, DIFFICULTIES, modePrefix, saveSlotOf, sizeLabel } from './index'
 import { cratePath } from './logic/cratePath'
 import { analyse, stuckCrates } from './logic/deadlocks'
 import { neighbour } from './logic/room'
 import {
   countPushes,
   cratesHome,
-  isWon,
+  exitOpen,
+  isSolved,
   MAX_MOVES,
   move,
   replay,
@@ -33,12 +34,25 @@ import {
   undoPushLength,
   walkPath,
 } from './logic/rules'
-import { DIRS, type CratesPuzzle, type CratesSave, type Dir, type MoveLetter, type Position } from './logic/types'
-import { cratesPool, requestHint } from './pool'
+import {
+  DIRS,
+  isMode,
+  statVariant,
+  type CratesMode,
+  type CratesPuzzle,
+  type CratesSave,
+  type Dir,
+  type MoveLetter,
+  type Position,
+} from './logic/types'
+import { poolOf, requestHint } from './pool'
 import { cratesSettings, showsStuck, stepMs } from './settings'
 import type { PlayRouteProps } from '../routes'
 
-const props = defineProps<PlayRouteProps>()
+const props = defineProps<PlayRouteProps & { requestedMode?: string }>()
+
+/** Kind of room requested by the route (`?mode=exit`, the `requestedMode` prop); platforms otherwise. */
+const mode = computed<CratesMode>(() => (isMode(props.requestedMode) ? props.requestedMode : 'platforms'))
 
 const position = shallowRef<Position>({ player: 0, crates: [] })
 const facing = ref<Dir>('d')
@@ -64,15 +78,19 @@ const dirOf = (letter: string) => letter.toLowerCase() as Dir
 
 const session = usePuzzleSession({
   gameId: 'crates',
-  slot: saveSlot,
+  slot: () => saveSlotOf(mode.value),
   variants: DIFFICULTIES,
   newGame: () => props.newGame,
   seed: () => props.seed,
   seedOf: (save) => save.puzzle.seed,
   version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
-  create: async (difficulty, seed) =>
-    fresh(await (seed === undefined ? cratesPool.take(difficulty) : cratesPool.make(difficulty, seed))),
+  statsVariantOf: (save) => statVariant(mode.value, save.puzzle.difficulty),
+  playQuery: (): Record<string, string> => (mode.value === 'exit' ? { mode: 'exit' } : {}),
+  create: async (difficulty, seed) => {
+    const pool = poolOf(mode.value)
+    return fresh(await (seed === undefined ? pool.take(difficulty) : pool.make(difficulty, seed)))
+  },
   onShow: (save) => {
     cancelWalk()
     const replayed = replay(save.puzzle, save.moves)
@@ -95,12 +113,17 @@ const info = computed(() => (puzzle.value ? analyse(puzzle.value) : null))
 const total = computed(() => puzzle.value?.crates.length ?? 0)
 const home = computed(() => (puzzle.value ? cratesHome(puzzle.value, position.value.crates) : 0))
 const pushes = computed(() => countPushes(game.value?.moves ?? ''))
+/** Stuck crates only matter in platform rooms: in a *Way out* room any crate may stay anywhere. */
 const stuck = computed(() =>
-  puzzle.value && info.value && showsStuck(puzzle.value.difficulty) ? stuckCrates(info.value, position.value.crates) : [],
+  mode.value === 'platforms' && puzzle.value && info.value && showsStuck(puzzle.value.difficulty)
+    ? stuckCrates(info.value, position.value.crates)
+    : [],
 )
 const levelLabel = computed(() =>
   puzzle.value
-    ? t('common.variantLabel', { difficulty: t(`difficulty.${puzzle.value.difficulty}`), size: sizeLabel(puzzle.value.difficulty) })
+    ? mode.value === 'exit'
+      ? modePrefix('exit', t(`difficulty.${puzzle.value.difficulty}`))
+      : t('common.variantLabel', { difficulty: t(`difficulty.${puzzle.value.difficulty}`), size: sizeLabel(puzzle.value.difficulty) })
     : '',
 )
 const playing = computed(() => status.value === 'playing')
@@ -130,6 +153,7 @@ function step(dir: Dir): boolean {
     return false
   }
   markStarted()
+  const wayWasOpen = exitOpen(g.puzzle, position.value)
   g.moves += done.letter
   position.value = done.position
   // Following the plan keeps it; anything else drops it.
@@ -142,14 +166,16 @@ function step(dir: Dir): boolean {
     selected.value = null
     const pushedTo = neighbour(g.puzzle, done.position.player, dir)
     const onTarget = g.puzzle.targets.includes(pushedTo)
-    announcement.value = onTarget
-      ? t('crates.play.announce.pushHome', { cell: cellName(g.puzzle, pushedTo), home: home.value, total: total.value })
-      : t('crates.play.announce.push', { cell: cellName(g.puzzle, pushedTo) })
-    if (isWon(g.puzzle, done.position.crates)) {
-      cancelWalk()
-      session.win()
-      return true
-    }
+    const cell = cellName(g.puzzle, pushedTo)
+    if (onTarget) announcement.value = t('crates.play.announce.pushHome', { cell, home: home.value, total: total.value })
+    else if (!wayWasOpen && exitOpen(g.puzzle, done.position)) {
+      announcement.value = t('crates.play.announce.wayOpen', { cell })
+    } else announcement.value = t('crates.play.announce.push', { cell })
+  }
+  if (isSolved(g.puzzle, done.position)) {
+    cancelWalk()
+    session.win()
+    return true
   }
   if (!plan.value) hintShown.value = false
   return true
@@ -274,14 +300,16 @@ function undoPush(): void {
 const hintView = computed(() => {
   const g = game.value
   if (!g || !hintShown.value || !plan.value) return null
-  const at = plan.value.search(/[LURD]/)
-  if (at < 0) return null
+  const found = plan.value.search(/[LURD]/)
+  // No push left (a *Way out* room with the way clear): the footprints lead out, no crate.
+  const at = found < 0 ? plan.value.length : found
   const walk: number[] = []
   let cell = position.value.player
   for (const letter of plan.value.slice(0, at)) {
     cell = neighbour(g.puzzle, cell, dirOf(letter))
     walk.push(cell)
   }
+  if (found < 0) return { walk, crate: -1, dir: dirOf(plan.value[at - 1]!), moves: plan.value }
   const dir = dirOf(plan.value[at]!)
   return { walk, crate: neighbour(g.puzzle, cell, dir), dir, moves: plan.value.slice(0, at + 1) }
 })
@@ -325,6 +353,7 @@ function applyHint(): void {
 const hintText = computed(() => {
   const h = hintView.value
   if (!h || !puzzle.value) return ''
+  if (h.crate < 0) return t('crates.play.hintWalkOut')
   return t('crates.play.hintPush', { cell: cellName(puzzle.value, h.crate), dir: t(`crates.play.dirs.${h.dir}`) })
 })
 
@@ -340,14 +369,9 @@ function readRow(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (isTypingTarget(event.target) || !playing.value || dialogOpen.value || showRules.value) return
-  // Ctrl/⌘+Z undoes, like in the other games.
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'z') {
-    event.preventDefault()
-    undo()
-    return
-  }
+  // Ctrl/⌘+Z is the session's (`onUndo`).
   if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (isTypingTarget(event.target) || !playing.value || dialogOpen.value || showRules.value) return
   const direction = directionFromKey(event.key)
   if (direction) {
     event.preventDefault()
@@ -390,7 +414,8 @@ const resultRows = computed(() => {
   if (!g || !result.value) return []
   return [
     { label: t('common.difficulty'), value: t(`difficulty.${g.puzzle.difficulty}`) },
-    { label: t('common.size'), value: sizeLabel(g.puzzle.difficulty) },
+    ...(mode.value === 'exit' ? [{ label: t('crates.modes.label'), value: t('crates.modes.exit') }] : []),
+    { label: t('common.size'), value: sizeLabel(g.puzzle.difficulty, mode.value) },
     { label: t('common.time'), value: formatDuration(result.value.timeMs), highlight: result.value.newBest },
     { label: t('crates.play.moves'), value: String(g.moves.length) },
     { label: t('crates.play.pushes'), value: String(pushes.value) },
@@ -411,7 +436,7 @@ session.init()
     :rules-title="t('crates.rules.title')"
     :tutorial="{ name: 'crates-tutorial' }"
   >
-    <CratesRules />
+    <CratesRules :mode="mode" />
   </PlayBar>
 
   <main v-if="game && puzzle" class="puzzle-play" :class="{ 'play--pad': cratesSettings.pad }">
@@ -435,7 +460,7 @@ session.init()
           <span class="hud__label">{{ t('crates.play.pushes') }}</span>
           <span class="hud__value">{{ pushes }}</span>
         </div>
-        <div class="hud__item">
+        <div v-if="mode === 'platforms'" class="hud__item">
           <span class="hud__label">{{ t('crates.play.home') }}</span>
           <span class="hud__value">{{ home }} / {{ total }}</span>
         </div>
@@ -507,8 +532,8 @@ session.init()
     :on-home="session.goHome"
     :open="showResult"
     :title="t('common.solved')"
-    :share="result && game ? { game: 'crates', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
-    :subtitle="t('crates.result.solvedText')"
+    :share="result && game ? { game: 'crates', variant: statVariant(mode, game.puzzle.difficulty), seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
+    :subtitle="t(mode === 'exit' ? 'crates.result.exitText' : 'crates.result.solvedText')"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
   >

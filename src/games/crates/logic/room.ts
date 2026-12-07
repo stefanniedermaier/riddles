@@ -3,7 +3,7 @@
  *
  * Text format, one character per cell:
  *   `#` wall · ` ` or `-` floor · `.` target · `$` crate · `*` crate on a target
- *   `@` figure · `+` figure on a target
+ *   `@` figure · `+` figure on a target · `E` exit (*Way out* rooms, on the edge)
  * Floor that the figure cannot reach (outside the outline) becomes wall.
  */
 import type { Dir, Position, Room } from './types'
@@ -39,11 +39,16 @@ export function parseRoom(text: string): Room {
   const targets: number[] = []
   const crates: number[] = []
   let player = -1
+  let exit: number | undefined
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const ch = lines[row]![col] ?? ' '
       const cell = row * cols + col
-      if (!'# -.$*@+'.includes(ch)) throw new Error(`Unknown room character "${ch}"`)
+      if (!'# -.$*@+E'.includes(ch)) throw new Error(`Unknown room character "${ch}"`)
+      if (ch === 'E') {
+        if (exit !== undefined) throw new Error('More than one exit')
+        exit = cell
+      }
       walls.push(ch === '#' ? 1 : 0)
       if (ch === '.' || ch === '*' || ch === '+') targets.push(cell)
       if (ch === '$' || ch === '*') crates.push(cell)
@@ -54,8 +59,15 @@ export function parseRoom(text: string): Room {
     }
   }
   if (player < 0) throw new Error('No figure')
-  if (targets.length !== crates.length) throw new Error('Targets and crates differ in number')
-  const room: Room = { cols, rows, walls, targets, crates, player }
+  if (exit === undefined ? targets.length !== crates.length : targets.length > 0) {
+    throw new Error(exit === undefined ? 'Targets and crates differ in number' : 'An exit room has no targets')
+  }
+  const room: Room = { cols, rows, walls, targets, crates, player, ...(exit === undefined ? {} : { exit }) }
+  if (exit !== undefined) {
+    const col = exit % cols
+    const row = Math.floor(exit / cols)
+    if ((col === 0 || col === cols - 1) === (row === 0 || row === rows - 1)) throw new Error('The exit lies on an edge, not in a corner')
+  }
   // Floor the figure cannot reach (walking through crates) lies outside the room.
   const inside = reachable(room, player, () => false)
   for (let cell = 0; cell < walls.length; cell++) if (!inside[cell]) walls[cell] = 1
@@ -73,6 +85,7 @@ export function formatRoom(room: Room, position: Position = room): string {
       const cell = row * room.cols + col
       const target = targets.has(cell)
       if (room.walls[cell]) line += '#'
+      else if (cell === room.exit && cell !== position.player) line += 'E'
       else if (cell === position.player) line += target ? '+' : '@'
       else if (crates.has(cell)) line += target ? '*' : '$'
       else line += target ? '.' : ' '

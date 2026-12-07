@@ -298,3 +298,175 @@ export function generateRoom(difficulty: Difficulty, seed: number, params = PARA
     if (room) return room
   }
 }
+
+// --- Way out --------------------------------------------------------------------------------
+
+export interface ExitParams {
+  /** Coarse grid of 3 × 3 templates, as for platform rooms. */
+  blocks: readonly [number, number]
+  /** Crates as a share of the floor (not counting the cells next to the exit). */
+  crates: number
+  minFloor: number
+  maxOpen: number
+  /** Reverse walks per room shape; each one that closes the way is solved and rated. */
+  walks: number
+  /** Pulls per reverse walk. */
+  walkLength: number
+  /** Hill-climbing steps on the best walk's room … */
+  climb: number
+  /** … and the solver states they may expand in all (keeps an attempt within a second or so). */
+  climbNodes: number
+  /** Most crates, as a share of the floor. */
+  maxCrates: number
+  /** States the solver may expand per candidate. */
+  maxNodes: number
+  /** Rating band of the chosen start. */
+  rating: readonly [number, number]
+}
+
+export const EXIT_PARAMS: Record<Difficulty, ExitParams> = {
+  easy: { blocks: [2, 2], crates: 0.2, minFloor: 0.5, maxOpen: 1, walks: 20, walkLength: 40, climb: 150, climbNodes: 60_000, maxCrates: 0.3, maxNodes: 4_000, rating: [6, 18] },
+  medium: { blocks: [2, 3], crates: 0.2, minFloor: 0.45, maxOpen: 1, walks: 20, walkLength: 40, climb: 200, climbNodes: 60_000, maxCrates: 0.3, maxNodes: 8_000, rating: [10, 30] },
+  hard: { blocks: [3, 3], crates: 0.2, minFloor: 0.42, maxOpen: 2, walks: 20, walkLength: 40, climb: 300, climbNodes: 60_000, maxCrates: 0.3, maxNodes: 15_000, rating: [14, 45] },
+  expert: { blocks: [3, 4], crates: 0.2, minFloor: 0.4, maxOpen: 2, walks: 20, walkLength: 40, climb: 400, climbNodes: 60_000, maxCrates: 0.3, maxNodes: 25_000, rating: [20, 60] },
+}
+
+/** Exit candidates: edge cells (no corners) whose neighbour inside is floor. */
+function exitCells(room: Room): number[] {
+  const { cols, rows, walls } = room
+  const cells: number[] = []
+  for (let col = 1; col < cols - 1; col++) {
+    if (!walls[cols + col]) cells.push(col)
+    if (!walls[(rows - 2) * cols + col]) cells.push((rows - 1) * cols + col)
+  }
+  for (let row = 1; row < rows - 1; row++) {
+    if (!walls[row * cols + 1]) cells.push(row * cols)
+    if (!walls[row * cols + cols - 2]) cells.push(row * cols + cols - 1)
+  }
+  return cells
+}
+
+/** Walking distance from `from` to every floor cell (−1: unreachable). */
+function distances(room: Room, from: number): Int32Array {
+  const dist = new Int32Array(room.walls.length).fill(-1)
+  dist[from] = 0
+  const queue = [from]
+  for (let i = 0; i < queue.length; i++) {
+    const cell = queue[i]!
+    for (const d of DIRS) {
+      const n = neighbour(room, cell, d)
+      if (!isFloor(room, n) || dist[n]! >= 0) continue
+      dist[n] = dist[cell]! + 1
+      queue.push(n)
+    }
+  }
+  return dist
+}
+
+/**
+ * One *Way out* attempt with a room shape; null if it ends below the band.
+ *
+ * 1. Backwards: crates stand somewhere, the figure at the exit. Random walks of pulls lead it
+ *    into the mine, pulling crates after it, until it has shut itself in. Every such end can
+ *    be solved (by pushing the crates back); the hardest one is the starting point.
+ * 2. Hill climbing: add, remove or move one crate and solve again (push-optimal); the change
+ *    stays if the room is still solvable and at least as hard. This piles up blockades along
+ *    the way out.
+ */
+function exitAttempt(rng: Rng, params: ExitParams): GeneratedRoom | null {
+  const shape = roomShape(rng, { ...params, onTarget: 0, reverseNodes: 0, candidates: 0 })
+  if (!shape) return null
+  const exits = exitCells(shape)
+  if (exits.length === 0) return null
+  const exit = rng.pick(exits)
+  const base: Room = { ...shape, walls: shape.walls.map((w, c) => (c === exit ? 0 : w)), exit }
+  const dist = distances(base, exit)
+  const floor: number[] = []
+  for (let c = 0; c < dist.length; c++) if (dist[c]! > 1) floor.push(c)
+  if (floor.length < 12) return null
+
+  const crates = rng.shuffle([...floor]).slice(0, Math.max(2, Math.round(floor.length * params.crates))).sort((a, b) => a - b)
+  const walker = new Walker(base)
+  // Reverse walks: the figure walks in from the exit, pulling crates after it; the end of a
+  // walk with the way out closed is a candidate.
+  const picks: { crates: number[]; player: number }[] = []
+  const pulls: number[] = []
+  for (let w = 0; w < params.walks; w++) {
+    let state = { crates: [...crates], player: exit }
+    for (let step = 0; step < params.walkLength; step++) {
+      walker.setCrates(state.crates)
+      walker.fill(state.player)
+      pulls.length = 0
+      for (const crate of state.crates) {
+        for (let k = 0; k < 4; k++) {
+          const stand = walker.next[crate * 4 + k]!
+          if (stand < 0 || stand === exit || !walker.reached(stand)) continue
+          const back = walker.next[stand * 4 + k]!
+          if (back >= 0 && !walker.hasCrate(back)) pulls.push(crate, stand, back)
+        }
+      }
+      if (pulls.length === 0) break
+      // Of two random pulls, the one that leads further in.
+      let p = rng.int(pulls.length / 3) * 3
+      const q = rng.int(pulls.length / 3) * 3
+      if (dist[pulls[q + 2]!]! > dist[pulls[p + 2]!]!) p = q
+      const [crate, stand, back] = [pulls[p]!, pulls[p + 1]!, pulls[p + 2]!]
+      state = { crates: state.crates.map((c) => (c === crate ? stand : c)), player: back }
+    }
+    walker.setCrates(state.crates)
+    walker.fill(state.player)
+    if (!walker.reached(exit)) picks.push({ crates: [...state.crates].sort((a, b) => a - b), player: state.player })
+  }
+  if (picks.length === 0) return null
+
+  // The best end of a walk …
+  let best: { room: GeneratedRoom; nodes: number } | null = null
+  for (const state of picks) {
+    // The figure starts at the far end of its region.
+    walker.setCrates(state.crates)
+    walker.fill(state.player)
+    let player = state.player
+    for (let c = 0; c < dist.length; c++) if (walker.reached(c) && dist[c]! > dist[player]!) player = c
+    const rated = rate({ ...base, crates: state.crates, player }, params.maxNodes)
+    if (rated && (!best || rated.room.rating > best.room.rating)) best = rated
+  }
+  if (!best) return null
+
+  // … then hill climbing: add, remove or move one crate; keep it if the room stays solvable
+  // and is at least as hard (equal ratings let the search wander across plateaus).
+  const most = Math.round(floor.length * params.maxCrates)
+  let spent = 0
+  for (let step = 0; step < params.climb && spent < params.climbNodes && best.room.rating < params.rating[1]; step++) {
+    // Halfway and still far below the band: this room will not get there.
+    if (step === params.climb >> 1 && best.room.rating * 3 < params.rating[0] * 2) return null
+    const current = best.room
+    const free = floor.filter((c) => c !== current.player && !current.crates.includes(c))
+    const kind = rng.int(3)
+    const one = rng.int(current.crates.length)
+    let next: number[]
+    if (kind === 0 && current.crates.length < most) next = [...current.crates, rng.pick(free)]
+    else if (kind === 1 && current.crates.length > 2) next = current.crates.filter((_, i) => i !== one)
+    else next = current.crates.map((c, i) => (i === one ? rng.pick(free) : c))
+    // A mutation that takes far longer to solve than the current room is dropped early.
+    const budget = Math.min(params.maxNodes, Math.max(1_500, best.nodes * 4))
+    const rated = rate({ ...base, crates: next.sort((a, b) => a - b), player: current.player }, budget, (n) => (spent += n))
+    if (rated && rated.room.rating >= current.rating && rated.room.rating <= params.rating[1]) best = rated
+  }
+  return best.room.rating < params.rating[0] ? null : best.room
+}
+
+/** Solves a *Way out* room and rates it; null if it is open from the start or not solved. */
+function rate(room: Room, maxNodes: number, spend?: (nodes: number) => void): { room: GeneratedRoom; nodes: number } | null {
+  const result = solve(room, room, { maxNodes })
+  spend?.(result.nodes)
+  if (result.status !== 'solved' || result.pushes === 0) return null
+  return { room: { ...room, solution: result.moves, rating: ratingOf(solutionStats(room, result.moves)) }, nodes: result.nodes }
+}
+
+/** A *Way out* room for `difficulty`, the same for the same seed. */
+export function generateExitRoom(difficulty: Difficulty, seed: number, params = EXIT_PARAMS[difficulty]): GeneratedRoom {
+  for (let n = 0; ; n++) {
+    const room = exitAttempt(createRng(hashSeed('crates-exit', seed, n)), params)
+    if (room) return room
+  }
+}

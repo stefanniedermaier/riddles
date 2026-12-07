@@ -21,6 +21,7 @@ Items can move to GitHub issues later; until then this file is the list.
 | ---- | ------ |
 | Cave Flyer: performance on a low-end Android phone. | Plan 26 |
 | Crates: swipe feel and step speed on a real phone; are Hard and Expert rooms hard enough (rating bands)? | Plan 29 |
+| Crates *Way out*: does the tunnel mouth read as the exit on a phone, and are the rooms (many crates on Medium and up) fun rather than busy? | Plan 29 |
 | Tilt Maze: tuning on a real phone (tilt feel, speed, how hard the traps of v0.20.1 are). The debug page for tuning (§12 step 1) and HTTPS for the dev server (`@vitejs/plugin-basic-ssl`) were not built; device tests run on a deployed version. | Plan 27 |
 
 ## Code

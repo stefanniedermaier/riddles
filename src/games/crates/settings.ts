@@ -11,12 +11,14 @@ export const cratesSettings = useGameSettings('crates', {
   pad: false,
   /** Walking speed of the animation: `normal` or `fast`. */
   walk: 'normal',
+  /** The kind of room chosen last in the lobby: `platforms` or `exit` (*Way out*). */
+  lastMode: 'platforms',
 })
 
 export const STUCK_OPTIONS = ['auto', 'on', 'off'] as const
 export const WALK_OPTIONS = ['normal', 'fast'] as const
 
-/** Whether stuck crates are shown for a difficulty. */
+/** Whether stuck crates are shown for a difficulty (platform rooms only). */
 export function showsStuck(difficulty: Difficulty): boolean {
   const value = cratesSettings.value.showStuck
   return value === 'on' || (value === 'auto' && (difficulty === 'easy' || difficulty === 'medium'))

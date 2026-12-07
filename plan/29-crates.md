@@ -342,3 +342,22 @@ Implemented on 2026-12-06. Where the code differs from the plan above:
   e2e run (keyboard, save, resume, solve).
 - **Open:** a check on a real phone and the name check in TMview / DPMA –
   [open items](../docs/open-items.md).
+
+### Way out (added 2026-12-07)
+
+A second kind of room: no platforms, an exit in the outer ring, crates blocking the way.
+
+- **Rules:** `Room.exit` (text format `E`, an edge cell that is no corner); exit rooms have no
+  targets. A crate is never pushed onto the exit; solved when the miner stands on it
+  (`isSolved`).
+- **Solver:** goal = the miner's region contains the exit; admissible, consistent bound = fewest
+  crates on a way to the exit (0-1 BFS), computed lazily when a node is popped. No deadlocks.
+- **Generator:** a forward placement search never found good rooms and a full reverse BFS was
+  too slow and shallow; what works is random crates (20 % of the floor), reverse random walks
+  of pulls from the exit until the miner is shut in, then hill climbing on single crates with
+  an adaptive solve budget (60 000 nodes in all). Bands: Easy 6–18, Medium 10–30, Hard 14–45,
+  Expert 20–60.
+- **Integration** like Sudoku's mini grid: own save slot and pool, statistics variants
+  `exit-*`, `?mode=exit`, a lobby switch remembered as `lastMode`, a second daily choice.
+- **Look:** the exit is a timbered tunnel mouth with daylight falling in and grass outside – no
+  marker on top of the room ([natural cues](../docs/games/crates.md#way-out)).
