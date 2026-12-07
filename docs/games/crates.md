@@ -107,7 +107,7 @@ Rooms are cropped to their floor plus one ring of rock, so most are smaller than
 
 ## Shared puzzles & daily puzzle
 
-Every room follows from its seed (`seeded` in `index.ts`, generator version 2: since 0.24.0 no crate starts on a platform), so after a win
+Every room follows from its seed (`seeded` in `index.ts`, generator version 2: since 0.24.1 no crate starts on a platform), so after a win
 the share button sends a link to **the same room** (a *Way out* room as variant `exit-<difficulty>`,
 opened with `?mode=exit`): the friend's lobby offers *Play this puzzle*, and their result dialog
 compares both times. The **daily puzzle** is *Medium* with a choice of *Platforms* or *Way out*

@@ -14,7 +14,7 @@ const poolFor = (mode: CratesMode, key: string) =>
   createPuzzlePool<Difficulty, CratesPuzzle>({
     key,
     generate: (difficulty, seed) => request({ kind: 'generate', difficulty, seed, mode }) as Promise<CratesPuzzle>,
-    // Rooms prepared before 0.24.0 could start with a crate on a platform: they are made anew.
+    // Rooms prepared before 0.24.1 could start with a crate on a platform: they are made anew.
     isValid: (value): value is CratesPuzzle =>
       isCratesPuzzle(value) && modeOf(value) === mode && !value.crates.some((c) => value.targets.includes(c)),
   })

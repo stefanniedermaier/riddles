@@ -20,15 +20,21 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.24.1',
+    date: '2026-12-07',
+    en: ['Crates: no crate starts on a platform any more – you bring every one of them home yourself.'],
+    de: ['Crates: Keine Kiste steht mehr zu Beginn auf einer Plattform – du bringst jede selbst ans Ziel.'],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-07',
     en: [
       'Crates: new Way out rooms. There are no platforms – crates block the gallery to the exit, where daylight falls into the mine. Push them out of the way and walk out into the light. Switch between Platforms and Way out in the lobby; the daily room offers both.',
-      'Crates: every crate now starts away from the platforms – you bring each one home yourself. Ctrl/⌘+Z takes back one step, not two.',
+      'Crates: Ctrl/⌘+Z now takes back one step, not two.',
     ],
     de: [
       'Crates: neue Ausweg-Räume. Hier gibt es keine Plattformen – Kisten versperren den Stollen zum Ausgang, durch den Tageslicht ins Bergwerk fällt. Schiebe sie aus dem Weg und geh hinaus ins Licht. In der Lobby wechselst du zwischen Plattformen und Ausweg; das Tagesrätsel gibt es in beiden Arten.',
-      'Crates: Keine Kiste steht mehr zu Beginn auf einer Plattform – du bringst jede selbst ans Ziel. Strg/⌘+Z nimmt einen Schritt zurück statt zwei.',
+      'Crates: Strg/⌘+Z nimmt jetzt einen Schritt zurück statt zwei.',
     ],
   },
   {

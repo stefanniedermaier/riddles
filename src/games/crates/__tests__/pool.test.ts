@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseRoom } from '../logic/room'
 import type { CratesPuzzle } from '../logic/types'
 
-/** A room as rooms were prepared before 0.24.0: one crate already on its platform. */
+/** A room as rooms were prepared before 0.24.1: one crate already on its platform. */
 const OLD: CratesPuzzle = {
   ...parseRoom(`
 ########
