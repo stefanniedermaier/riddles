@@ -80,7 +80,7 @@ describe('crates generator', () => {
       const room = generateRoom(difficulty, seed)
       expect(isRoom(room)).toBe(true)
       expect(room.crates).toHaveLength(params.crates)
-      expect(cratesHome(room, room.crates)).toBeLessThanOrEqual(params.onTarget)
+      expect(cratesHome(room, room.crates)).toBe(0) // no crate starts on a platform
       const end = replay(room, room.solution)
       expect(end && isWon(room, end.crates)).toBe(true)
       expect(room.rating).toBe(ratingOf(solutionStats(room, room.solution)))

@@ -91,7 +91,7 @@ const GOLDEN: Record<string, { version: number; hash: number }> = {
   mines: { version: 1, hash: 833279658 },
   pipes: { version: 1, hash: 2731638352 },
   watersort: { version: 1, hash: 322531528 },
-  crates: { version: 1, hash: 3995165908 },
+  crates: { version: 2, hash: 3340877008 },
   codebreaker: { version: 1, hash: 384763366 },
   solitaire: { version: 1, hash: 3937207623 },
   spider: { version: 1, hash: 2470275381 },
