@@ -18,6 +18,11 @@ Crates gets a second kind of room: **Way out**.
   generated on the device and always solvable, hints that lead out, its own running game,
   statistics, shared rooms and a second choice for the daily room.
 
+### Changed
+
+- Crates: no crate starts on a platform any more (Medium, Hard and Expert used to start with
+  one); generator version 2, so shared Crates links from 0.23 offer a new room.
+
 ### Fixed
 
 - Crates: Ctrl/⌘+Z took back two steps instead of one.

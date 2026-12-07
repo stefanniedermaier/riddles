@@ -77,8 +77,9 @@ Rooms are cropped to their floor plus one ring of rock, so most are smaller than
   ends are filled, the largest floor area is kept, and few fully open 3×3 squares are allowed
   (open halls make dull rooms).
 - **Reverse play**: crates start on the platforms; a breadth-first search over *pulls* finds
-  the positions farthest from the solved room (budget 6 000–25 000 states). Every room is
-  solvable by construction.
+  the positions farthest from the solved room (budget 6 000–25 000 states), keeping only those
+  with no crate left on a platform: every crate has to be brought home. Every room is solvable
+  by construction.
 - **Rating**: the best candidates are solved forwards and rated
   `pushes + 3 · crate changes + turns`; a room is kept only inside its difficulty's band.
   Deterministic per seed (`hashSeed('crates', seed, n)`). Expert takes about 0.5 s (at most
@@ -106,7 +107,7 @@ Rooms are cropped to their floor plus one ring of rock, so most are smaller than
 
 ## Shared puzzles & daily puzzle
 
-Every room follows from its seed (`seeded` in `index.ts`, generator version 1), so after a win
+Every room follows from its seed (`seeded` in `index.ts`, generator version 2: since 0.24.0 no crate starts on a platform), so after a win
 the share button sends a link to **the same room** (a *Way out* room as variant `exit-<difficulty>`,
 opened with `?mode=exit`): the friend's lobby offers *Play this puzzle*, and their result dialog
 compares both times. The **daily puzzle** is *Medium* with a choice of *Platforms* or *Way out*

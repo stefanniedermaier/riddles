@@ -57,7 +57,7 @@ export const descriptor: GameDescriptor = {
   statKind: 'time',
   // A *Way out* room's variant is `exit-<difficulty>`: the play view takes `?mode=exit&new=<difficulty>`.
   seeded: {
-    version: 1,
+    version: 2,
     daily: 'medium',
     dailyChoices: [
       { variant: 'medium', label: () => t('crates.modes.platforms') },

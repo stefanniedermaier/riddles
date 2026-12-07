@@ -24,8 +24,6 @@ export interface GeneratorParams {
   /** Coarse grid of 3 × 3 templates (cols × rows); the inner area is three times that. */
   blocks: readonly [number, number]
   crates: number
-  /** Crates allowed to start on a target. */
-  onTarget: number
   /** Fewest floor cells, as a share of the inner area. */
   minFloor: number
   /** Most fully open 3 × 3 squares. */
@@ -39,10 +37,10 @@ export interface GeneratorParams {
 }
 
 export const PARAMS: Record<Difficulty, GeneratorParams> = {
-  easy: { blocks: [2, 2], crates: CRATE_COUNT.easy, onTarget: 0, minFloor: 0.5, maxOpen: 1, reverseNodes: 6_000, candidates: 4, rating: [8, 22] },
-  medium: { blocks: [2, 3], crates: CRATE_COUNT.medium, onTarget: 1, minFloor: 0.45, maxOpen: 1, reverseNodes: 20_000, candidates: 5, rating: [18, 40] },
-  hard: { blocks: [3, 3], crates: CRATE_COUNT.hard, onTarget: 1, minFloor: 0.42, maxOpen: 2, reverseNodes: 20_000, candidates: 6, rating: [28, 70] },
-  expert: { blocks: [3, 4], crates: CRATE_COUNT.expert, onTarget: 1, minFloor: 0.4, maxOpen: 2, reverseNodes: 25_000, candidates: 6, rating: [42, 120] },
+  easy: { blocks: [2, 2], crates: CRATE_COUNT.easy, minFloor: 0.5, maxOpen: 1, reverseNodes: 6_000, candidates: 4, rating: [8, 22] },
+  medium: { blocks: [2, 3], crates: CRATE_COUNT.medium, minFloor: 0.45, maxOpen: 1, reverseNodes: 20_000, candidates: 5, rating: [18, 40] },
+  hard: { blocks: [3, 3], crates: CRATE_COUNT.hard, minFloor: 0.42, maxOpen: 2, reverseNodes: 20_000, candidates: 6, rating: [28, 70] },
+  expert: { blocks: [3, 4], crates: CRATE_COUNT.expert, minFloor: 0.4, maxOpen: 2, reverseNodes: 25_000, candidates: 6, rating: [42, 120] },
 }
 
 /** 3 × 3 templates: `#` wall, space floor. Each is used rotated and mirrored as well. */
@@ -251,9 +249,8 @@ function attempt(rng: Rng, params: GeneratorParams, stats?: AttemptStats): Gener
 
   const states = reverseSearch(base, params.reverseNodes)
   const targetSet = new Set(targets)
-  const fits = states.filter(
-    (s) => s.depth > 0 && s.crates.filter((c) => targetSet.has(c)).length <= params.onTarget,
-  )
+  // No crate starts on a platform: every one of them has to be brought home.
+  const fits = states.filter((s) => s.depth > 0 && !s.crates.some((c) => targetSet.has(c)))
   if (fits.length === 0) return count('shallow')
   const maxDepth = fits[fits.length - 1]!.depth
   // A rating is at least the number of pushes; too shallow rooms cannot reach the band.
@@ -374,7 +371,7 @@ function distances(room: Room, from: number): Int32Array {
  *    the way out.
  */
 function exitAttempt(rng: Rng, params: ExitParams): GeneratedRoom | null {
-  const shape = roomShape(rng, { ...params, onTarget: 0, reverseNodes: 0, candidates: 0 })
+  const shape = roomShape(rng, { ...params, reverseNodes: 0, candidates: 0 })
   if (!shape) return null
   const exits = exitCells(shape)
   if (exits.length === 0) return null
