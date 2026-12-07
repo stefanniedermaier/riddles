@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.24.0',
+    date: '2026-12-07',
+    en: [
+      'Crates: new Way out rooms. There are no platforms – crates block the gallery to the exit, where daylight falls into the mine. Push them out of the way and walk out into the light. Switch between Platforms and Way out in the lobby; the daily room offers both.',
+      'Crates: Ctrl/⌘+Z now takes back one step, not two.',
+    ],
+    de: [
+      'Crates: neue Ausweg-Räume. Hier gibt es keine Plattformen – Kisten versperren den Stollen zum Ausgang, durch den Tageslicht ins Bergwerk fällt. Schiebe sie aus dem Weg und geh hinaus ins Licht. In der Lobby wechselst du zwischen Plattformen und Ausweg; das Tagesrätsel gibt es in beiden Arten.',
+      'Crates: Strg/⌘+Z nimmt jetzt einen Schritt zurück statt zwei.',
+    ],
+  },
+  {
     version: '0.23.0',
     date: '2026-12-07',
     en: [

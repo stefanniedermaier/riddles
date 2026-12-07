@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.24.0] – 2026-12-07
+
+Crates gets a second kind of room: **Way out**.
+
 ### Added
 
 - **Crates: Way out** – a second kind of room, chosen with a switch in the lobby. There are no
@@ -17,6 +21,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Crates: Ctrl/⌘+Z took back two steps instead of one.
+- Search and app descriptions counted 20 games instead of 21; a test now ties the number to
+  the games.
 
 ## [0.23.0] – 2026-12-07
 
