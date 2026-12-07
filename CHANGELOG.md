@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.24.1] – 2026-12-07
+
+Ships 0.24.0, whose deployment stopped at a network error of the code analysis, together with
+a change to Crates that missed it.
+
+### Changed
+
+- Crates: no crate starts on a platform any more (Medium, Hard and Expert used to start with
+  one); generator version 2, so shared Crates links from 0.23 offer a new room. Rooms already
+  prepared on the device that start with a crate home are made anew.
+
 ## [0.24.0] – 2026-12-07
 
 Crates gets a second kind of room: **Way out**.

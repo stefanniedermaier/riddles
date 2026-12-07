@@ -20,6 +20,12 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.24.1',
+    date: '2026-12-07',
+    en: ['Crates: no crate starts on a platform any more – you bring every one of them home yourself.'],
+    de: ['Crates: Keine Kiste steht mehr zu Beginn auf einer Plattform – du bringst jede selbst ans Ziel.'],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-07',
     en: [

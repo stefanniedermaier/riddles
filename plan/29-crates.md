@@ -328,7 +328,8 @@ Implemented on 2026-12-06. Where the code differs from the plan above:
   smaller. At most one fully open 3×3 square for Easy and Medium, two for Hard and Expert.
 - **Rating:** `pushes + 3 · crate changes + turns` of the optimal solution, kept inside a band
   per difficulty: Easy 8–22, Medium 18–40, Hard 28–70, Expert 42–120. Easy starts with no crate
-  on a platform, the others with one. Reverse-play budgets: 6 000 (Easy) to 25 000 (Expert)
+  on a platform, the others with one (since 0.24.1, generator version 2: no crate starts on a
+  platform at any difficulty). Reverse-play budgets: 6 000 (Easy) to 25 000 (Expert)
   states, 4–6 candidates per shape. Expert takes about 0.5 s (at most about 1.5 s) in the
   worker; a pool keeps rooms ready.
 - **Speed:** `logic/walker.ts` – a flood fill over precomputed neighbours with stamped
