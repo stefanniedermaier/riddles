@@ -443,7 +443,7 @@ session.init()
     </div>
     <p class="visually-hidden" aria-live="polite">{{ hintView ? hintText : announcement }}</p>
 
-    <div class="board-wrap" tabindex="0" :aria-label="t('crates.play.board', { cols: puzzle.cols - 2, rows: puzzle.rows - 2 })">
+    <div class="board-wrap">
       <CratesBoard
         :room="puzzle"
         :position="position"
@@ -547,10 +547,5 @@ session.init()
   min-height: 0;
   max-width: 560px;
   border-radius: var(--radius-sm, 4px);
-}
-
-.board-wrap:focus-visible {
-  outline: 3px solid var(--game-crates);
-  outline-offset: 2px;
 }
 </style>
