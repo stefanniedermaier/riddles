@@ -319,7 +319,8 @@ Implemented on 2026-12-06. Where the code differs from the plan above:
 
 - **Save:** `CratesSave` is `{ puzzle, moves, elapsedMs, hintsUsed, undos }`. The puzzle keeps
   its **solution** (it is a few dozen letters): the first hint follows it, so a hint costs no
-  search. `parseSave` replays the moves; a save that does not replay is dropped.
+  search. The play view replays the moves; a save whose moves do not fit its room starts the
+  room over (the replay is kept out of the start bundle).
 - **Undo** does not count as a move; it has its own counter (`undos`), shown in the result.
   Keys: Z or Ctrl/⌘+Z undo, X *Undo push*, H hint, L reads the miner's row, R restart.
 - **Sizes:** rooms are built from 3×3 blocks – 2×2, 2×3, 3×3 and 3×4 blocks (6×6, 6×9, 9×9 and

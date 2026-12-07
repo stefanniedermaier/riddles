@@ -115,9 +115,19 @@ describe('CratesPlay', () => {
     const wrapper = mount(CratesPlay, { props: playProps(router.currentRoute.value), global: { plugins: [router] }, attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.find('.crates-board__svg').exists()).toBe(true))
     expect(wrapper.text()).toContain('Moves2')
-    // A save whose moves do not fit its room counts as no game.
-    saveSlot.save({ puzzle: PUZZLE, moves: 'L', elapsedMs: 0, hintsUsed: 0, undos: 0 })
-    expect(saveSlot.load()).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('starts the room over when the saved moves do not fit it', async () => {
+    saveSlot.save({ puzzle: PUZZLE, moves: 'L', elapsedMs: 3000, hintsUsed: 0, undos: 0 })
+    const router = makeRouter()
+    await router.push('/crates/play')
+    const wrapper = mount(CratesPlay, { props: playProps(router.currentRoute.value), global: { plugins: [router] }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.crates-board__svg').exists()).toBe(true))
+    expect(wrapper.text()).toContain('Moves0')
+    key('ArrowRight')
+    await flushPromises()
+    expect(saveSlot.load()?.moves).toBe('r')
     wrapper.unmount()
   })
 })

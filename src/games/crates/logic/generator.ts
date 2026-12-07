@@ -17,7 +17,7 @@ import { analyse } from './deadlocks'
 import { ratingOf, solutionStats } from './rating'
 import { isFloor, neighbour } from './room'
 import { solve, stateKey, walkRegion } from './solver'
-import { DIRS, type Difficulty, type Room } from './types'
+import { CRATE_COUNT, DIRS, type Difficulty, type Room } from './types'
 import { Walker } from './walker'
 
 export interface GeneratorParams {
@@ -39,10 +39,10 @@ export interface GeneratorParams {
 }
 
 export const PARAMS: Record<Difficulty, GeneratorParams> = {
-  easy: { blocks: [2, 2], crates: 2, onTarget: 0, minFloor: 0.5, maxOpen: 1, reverseNodes: 6_000, candidates: 4, rating: [8, 22] },
-  medium: { blocks: [2, 3], crates: 3, onTarget: 1, minFloor: 0.45, maxOpen: 1, reverseNodes: 20_000, candidates: 5, rating: [18, 40] },
-  hard: { blocks: [3, 3], crates: 4, onTarget: 1, minFloor: 0.42, maxOpen: 2, reverseNodes: 20_000, candidates: 6, rating: [28, 70] },
-  expert: { blocks: [3, 4], crates: 5, onTarget: 1, minFloor: 0.4, maxOpen: 2, reverseNodes: 25_000, candidates: 6, rating: [42, 120] },
+  easy: { blocks: [2, 2], crates: CRATE_COUNT.easy, onTarget: 0, minFloor: 0.5, maxOpen: 1, reverseNodes: 6_000, candidates: 4, rating: [8, 22] },
+  medium: { blocks: [2, 3], crates: CRATE_COUNT.medium, onTarget: 1, minFloor: 0.45, maxOpen: 1, reverseNodes: 20_000, candidates: 5, rating: [18, 40] },
+  hard: { blocks: [3, 3], crates: CRATE_COUNT.hard, onTarget: 1, minFloor: 0.42, maxOpen: 2, reverseNodes: 20_000, candidates: 6, rating: [28, 70] },
+  expert: { blocks: [3, 4], crates: CRATE_COUNT.expert, onTarget: 1, minFloor: 0.4, maxOpen: 2, reverseNodes: 25_000, candidates: 6, rating: [42, 120] },
 }
 
 /** 3 × 3 templates: `#` wall, space floor. Each is used rotated and mirrored as well. */

@@ -110,7 +110,7 @@ Files: `logic/tutorial.ts` (room and script), `CratesTutorial.vue`,
 
 | Key                 | Content                                                          |
 | ------------------- | ---------------------------------------------------------------- |
-| `crates:current:v1` | room (with its solution), move list (LURD letters), time, hints, undos – saved after the first move; checked by replaying the moves |
+| `crates:current:v1` | room (with its solution), move list (LURD letters), time, hints, undos – saved after the first move; the play view replays the moves and starts the room over if they do not fit |
 | `crates:pool:v1`    | pre-generated rooms per difficulty                               |
 | `crates:settings`   | *Show stuck crates*, *Arrow buttons*, *Walking speed*             |
 

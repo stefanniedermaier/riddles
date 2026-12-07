@@ -8,6 +8,9 @@ function isDifficulty(value: unknown): value is Difficulty {
 }
 
 /** Largest room (cols × rows, outline included) – keeps a cell ≥ 32 px on a 360 px screen. */
+/** Crates (and platforms) per difficulty. */
+export const CRATE_COUNT: Record<Difficulty, number> = { easy: 2, medium: 3, hard: 4, expert: 5 }
+
 export const MAX_COLS = 12
 export const MAX_ROWS = 14
 

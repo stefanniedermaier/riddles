@@ -41,9 +41,11 @@ const BUDGET_KB = {
    * Merge's direction buttons and announcements – partly offset by the shared arcade code),
    * and to 560 kB for the tutorials of all 20 games (plan 28, about 91 kB: 20 tutorial views
    * with their scripts and positions, about 55 kB; texts in both languages, about 14 kB; boards
-   * and renderers split into chunks shared by play and tutorial views).
+   * and renderers split into chunks shared by play and tutorial views), and to 590 kB for
+   * Crates (plan 29, about 29 kB: room generator and push solver in the worker and again in the
+   * tutorial, the mine board, play and tutorial views, and texts in both languages).
    */
-  total: 560,
+  total: 590,
 }
 
 /** The build directory: `dist`, or the argument – which must lie inside the project. */

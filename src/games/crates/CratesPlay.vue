@@ -75,8 +75,11 @@ const session = usePuzzleSession({
     fresh(await (seed === undefined ? cratesPool.take(difficulty) : cratesPool.make(difficulty, seed))),
   onShow: (save) => {
     cancelWalk()
-    position.value = replay(save.puzzle, save.moves) ?? startPosition(save.puzzle)
-    facing.value = save.moves ? dirOf(save.moves[save.moves.length - 1]!) : 'd'
+    const replayed = replay(save.puzzle, save.moves)
+    // Moves that do not fit the room (a damaged save): the room starts over.
+    if (!replayed) game.value = { ...save, moves: '' }
+    position.value = replayed ?? startPosition(save.puzzle)
+    facing.value = replayed && save.moves ? dirOf(save.moves[save.moves.length - 1]!) : 'd'
     selected.value = null
     resetHint()
     announcement.value = ''
