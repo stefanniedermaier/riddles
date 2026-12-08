@@ -31,6 +31,8 @@ export default defineConfigWithVueTs(
       'vue/html-closing-bracket-newline': 'off',
       'vue/multiline-html-element-content-newline': 'off',
       'vue/multi-word-component-names': 'off',
+      // Not in the presets (eslint-plugin-vue 10.13): no <marquee>, <center> and the like.
+      'vue/no-deprecated-html-elements': 'error',
 
       // False positives for unconstrained generics (`S | null`) and component instance types.
       '@typescript-eslint/no-redundant-type-constituents': 'off',
