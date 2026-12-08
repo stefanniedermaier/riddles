@@ -20,6 +20,36 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.24.1',
+    date: '2026-12-07',
+    en: ['Crates: no crate starts on a platform any more – you bring every one of them home yourself.'],
+    de: ['Crates: Keine Kiste steht mehr zu Beginn auf einer Plattform – du bringst jede selbst ans Ziel.'],
+  },
+  {
+    version: '0.24.0',
+    date: '2026-12-07',
+    en: [
+      'Crates: new Way out rooms. There are no platforms – crates block the gallery to the exit, where daylight falls into the mine. Push them out of the way and walk out into the light. Switch between Platforms and Way out in the lobby; the daily room offers both.',
+      'Crates: Ctrl/⌘+Z now takes back one step, not two.',
+    ],
+    de: [
+      'Crates: neue Ausweg-Räume. Hier gibt es keine Plattformen – Kisten versperren den Stollen zum Ausgang, durch den Tageslicht ins Bergwerk fällt. Schiebe sie aus dem Weg und geh hinaus ins Licht. In der Lobby wechselst du zwischen Plattformen und Ausweg; das Tagesrätsel gibt es in beiden Arten.',
+      'Crates: Strg/⌘+Z nimmt jetzt einen Schritt zurück statt zwei.',
+    ],
+  },
+  {
+    version: '0.23.0',
+    date: '2026-12-07',
+    en: [
+      'New game: Crates. Push the ore crates onto the loading platforms of a mine – you can push, but never pull. Four difficulties with 2 to 5 crates, a new room every game, always solvable, and a daily room.',
+      'Walk by swiping, with the arrow keys or by tapping a spot. Tap a crate and then a platform to push it there. Undo, Undo push and hints help you out of a dead end; a short tutorial shows how it works.',
+    ],
+    de: [
+      'Neues Spiel: Crates. Schiebe die Erzkisten im Bergwerk auf die Ladeplattformen – schieben geht, ziehen nie. Vier Schwierigkeitsstufen mit 2 bis 5 Kisten, jedes Spiel ein neuer Raum, immer lösbar, und ein Tagesrätsel.',
+      'Du läufst per Wischen, mit den Pfeiltasten oder durch Antippen eines Felds. Tippe eine Kiste und dann eine Plattform an, um sie dorthin zu schieben. Rückgängig, Schub zurück und Tipps helfen aus Sackgassen; ein kurzes Tutorial zeigt, wie es geht.',
+    ],
+  },
+  {
     version: '0.22.2',
     date: '2026-12-06',
     en: [

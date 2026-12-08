@@ -8,6 +8,7 @@ import { en as arrows } from '@/games/arrows/i18n'
 import { en as blocks } from '@/games/blocks/i18n'
 import { en as bubbles } from '@/games/bubbles/i18n'
 import { en as caveflyer } from '@/games/caveflyer/i18n'
+import { en as crates } from '@/games/crates/i18n'
 import { en as codebreaker } from '@/games/codebreaker/i18n'
 import { en as crowns } from '@/games/crowns/i18n'
 import { en as freecell } from '@/games/freecell/i18n'
@@ -32,6 +33,7 @@ export default {
   bubbles,
   caveflyer,
   codebreaker,
+  crates,
   crowns,
   freecell,
   links,

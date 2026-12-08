@@ -311,6 +311,7 @@ incompatible format change instead of crashing the app.
 | `mines:current:v1`           | Running Mines game (pool: `mines:pool:v1`, settings: `mines:settings`) |
 | `pipes:current:v1`           | Running Pipes game                          |
 | `watersort:current:v1`       | Running Water Sort game (settings: `watersort:settings`) |
+| `crates:current:v1`          | Running Crates game: room with its solution and the move list (pool: `crates:pool:v1`, settings: `crates:settings`); *Way out* rooms: `crates:exit:current:v1` (pool: `crates:exit:pool:v1`) |
 | `codebreaker:current:v1`     | Running Code Breaker game (settings: `codebreaker:settings`) |
 | `<card game>:current:v1`     | Running Solitaire / Spider / FreeCell / TriPeaks game: seed, variant, moves (pool: `<game>:pool:v1`, settings: `<game>:settings`) |
 | `shapes:current:levels:v3`   | Running Shapes level (other modes: `shapes:current:<mode>:v1`, settings: `shapes:settings`) |

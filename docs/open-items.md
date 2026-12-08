@@ -12,6 +12,7 @@ Items can move to GitHub issues later; until then this file is the list.
 | Check link previews in WhatsApp, Signal, Telegram, Slack and Mastodon, with a challenge link and the app link. | Plan 21, 5.2 |
 | Rich results test and Schema validator for home and two game pages. | Plan 21, 5.3 |
 | After 4–8 weeks in the Search Console: impressions per page and queries; adjust descriptions and taglines. | Plan 21, 5.4 |
+| Crates: check the name in TMview / DPMA (classes 9, 28, 41) before a wider release – "Crates" is a descriptive word, and there is an app called "Crates!". | Plan 29 |
 | GitHub repository description and topics with the game names and "offline puzzle games PWA". | Plan 21, 6.1 |
 
 ## Checks on real devices
@@ -19,6 +20,8 @@ Items can move to GitHub issues later; until then this file is the list.
 | Item | Source |
 | ---- | ------ |
 | Cave Flyer: performance on a low-end Android phone. | Plan 26 |
+| Crates: swipe feel and step speed on a real phone; are Hard and Expert rooms hard enough (rating bands)? | Plan 29 |
+| Crates *Way out*: does the tunnel mouth read as the exit on a phone, and are the rooms (many crates on Medium and up) fun rather than busy? | Plan 29 |
 | Tilt Maze: tuning on a real phone (tilt feel, speed, how hard the traps of v0.20.1 are). The debug page for tuning (§12 step 1) and HTTPS for the dev server (`@vitejs/plugin-basic-ssl`) were not built; device tests run on a deployed version. | Plan 27 |
 
 ## Code

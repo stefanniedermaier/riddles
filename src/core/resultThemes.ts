@@ -216,6 +216,12 @@ const THEMES: Record<GameId, ResultTheme> = {
     medal: GOLD,
     confetti: ['#ffcf3f', '#9a5b13', '#e3a857', '#dfe5ea', '#8a96a3', '#2f9e44'],
   },
+  crates: {
+    style: 'banner',
+    tile: tile(60, 60, `<g fill="#fff" fill-opacity=".3"><rect x="8" y="10" width="16" height="16" rx="2"/><rect x="36" y="36" width="14" height="14" rx="2"/></g><g stroke="#fff" stroke-opacity=".35" stroke-width="2"><path d="M8 15h16M8 21h16M36 40.5h14M36 45.5h14"/></g><circle cx="44" cy="16" r="3" fill="#fff" fill-opacity=".5"/>`),
+    medal: GOLD,
+    confetti: ['#ffd34d', '#c98a4b', '#7a4a1f', '#b9bec6', '#55606e', '#ffb43a'],
+  },
   watersort: {
     style: 'banner',
     tile: tile(64, 64, `<g fill="none" stroke="#fff" stroke-width="1.6"><circle cx="14" cy="16" r="7" stroke-opacity=".38"/><circle cx="44" cy="40" r="10" stroke-opacity=".26"/><circle cx="26" cy="52" r="4" stroke-opacity=".32"/></g><g fill="#fff" fill-opacity=".45"><circle cx="11.5" cy="13.5" r="1.6"/><circle cx="40" cy="36" r="2"/></g>`),

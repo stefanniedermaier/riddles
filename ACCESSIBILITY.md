@@ -15,7 +15,8 @@ tested, the known limitations and how to report a barrier.
 - **Colour is never the only cue:** every Shapes piece has its own silhouette and texture
   (rockets and dynamite too), Water Sort layers carry symbols, Code Breaker pegs have
   shapes, hint cells in Mines show "✓" / "!"; in Snake head, body, fruit and stones differ
-  in shape and brightness.
+  in shape and brightness; in Crates a crate on a platform lights its lantern, and a stuck
+  crate tilts and gathers dust.
 - **Dark mode:** follows the system or can be set in *Settings*.
 - **Zoom:** the page can be zoomed with two fingers – also on the game boards; a
   two-finger gesture never counts as a move. At 320 px width no page scrolls sideways; a
@@ -73,6 +74,9 @@ tested, the known limitations and how to report a barrier.
   screen turning) and only rolls on after a tap or a key. Vibration can be switched off.
   Ball, walls, holes and the goal differ in brightness and shape; reaching a flag or falling
   into a hole is announced in a polite live region.
+- **Crates** has no time pressure and unlimited undo. The miner walks by swipe, the arrow
+  keys, a tap on the target cell or optional arrow buttons (*Settings → Game settings →
+  Crates*); a crate can be pushed by tapping it, or moved by tapping it and then its target.
 - **Mines:** the long-press action can be switched off (*Settings → Game settings → Mines*).
 
 ### Screen readers
@@ -83,6 +87,10 @@ tested, the known limitations and how to report a barrier.
   the keyboard cursor is announced as it moves (`aria-activedescendant` or real focus);
   Nonogram cells name their state and clues. Decorative art is hidden from screen readers.
 - **Merge** reads the rows and the score after every move.
+- **Crates** names every cell ("C4: crate on a platform", "crate, stuck"), announces every
+  push and how many crates are home (in *Way out* rooms: when the way out opens); *L* reads
+  the miner's row. The exit of a *Way out* room is named after the cell inside it ("Exit next
+  to A3, daylight").
 - Page titles name the game and the mode (e.g. "Snake · Classic").
 - Accessible names start with the visible label (Sudoku's digit pad, Water Sort's tubes), so
   voice control ("click 5") works; language names in the settings carry their own language.
@@ -112,6 +120,8 @@ Automated tools find only part of all barriers – reports from real use are ver
 - Snake in real time cannot be played with a screen reader – it moves faster than a reader
   can announce. The *Calm* speed announces the length and where the fruit is after every
   step.
+- Crates can be played with a screen reader and the arrow keys, but the room has to be
+  kept in mind; Hard and Expert rooms are tiring that way. Hints help.
 - Bubbles needs aiming at an angle, which is not practical with a screen reader; the
   keyboard works (arrow keys in 2° or 0.5° steps), and every shot is summarised.
 - Cave Flyer cannot be played with a screen reader – the flight is a continuous reaction

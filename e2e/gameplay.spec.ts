@@ -16,7 +16,7 @@ function savedGame(page: Page, game: string, version = 1): Promise<unknown> {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('riddles:tutorial:done') === null) {
-      localStorage.setItem('riddles:tutorial:done', JSON.stringify(['links', 'crowns', 'snake', 'bubbles', 'tiltmaze']))
+      localStorage.setItem('riddles:tutorial:done', JSON.stringify(['links', 'crowns', 'snake', 'bubbles', 'tiltmaze', 'crates']))
       // Stored data without a seen version would look like an update and open *What's new*.
       localStorage.setItem('riddles:app:seenVersion', JSON.stringify('999.0.0'))
     }
@@ -204,6 +204,49 @@ test('Bubbles: the clock starts with the first shot and pauses when the page is 
   const clock = await page.locator('.hud__value').nth(1).textContent()
   await page.waitForTimeout(1200)
   expect(await page.locator('.hud__value').nth(1).textContent()).toBe(clock)
+})
+
+test('Crates: arrow keys walk and push, the room is saved, resumes from the lobby and can be solved', async ({ page }) => {
+  await page.goto('./crates/')
+  await openInApp(page, 'crates/play?new=easy&seed=e2e')
+  // The room is generated in the worker, after the rooms the lobby prepares.
+  await expect(page.locator('.crates-board__svg')).toBeVisible({ timeout: 15_000 })
+  expect(await savedGame(page, 'crates')).toBeNull() // opening alone saves nothing
+  const KEYS = { l: 'ArrowLeft', u: 'ArrowUp', r: 'ArrowRight', d: 'ArrowDown' } as const
+  // Some moves in any direction: at least one of them is open.
+  for (const key of Object.values(KEYS)) await page.keyboard.press(key)
+  await expect.poll(() => savedGame(page, 'crates')).not.toBeNull()
+  const saved = (await savedGame(page, 'crates')) as { moves: string; puzzle: { solution: string } } | null
+  expect(saved?.moves.length).toBeGreaterThan(0)
+  await page.goto('./crates/')
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await expect(page).toHaveURL(/\/crates\/play$/)
+  await expectAccessible(page)
+  // Back to the start, then the stored solution by key.
+  for (let i = 0; i < saved!.moves.length; i++) await page.keyboard.press('z')
+  for (const letter of saved!.puzzle.solution) await page.keyboard.press(KEYS[letter.toLowerCase() as keyof typeof KEYS])
+  await expect(page.getByText('Solved!')).toBeVisible()
+  expect(await savedGame(page, 'crates')).toBeNull()
+})
+
+test('Crates Way out: a Way out room is won by walking out; the lobby switch shows its rooms', async ({ page }) => {
+  await page.goto('./crates/')
+  await openInApp(page, 'crates/play?mode=exit&new=easy&seed=e2e')
+  await expect(page.locator('.crates-board .exit')).toBeAttached({ timeout: 15_000 })
+  await expect(page.getByText('Way out · Easy')).toBeVisible()
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('riddles:crates:exit:current:v1') ?? 'null') as unknown)
+  const KEYS = { l: 'ArrowLeft', u: 'ArrowUp', r: 'ArrowRight', d: 'ArrowDown' } as const
+  for (const key of Object.values(KEYS)) await page.keyboard.press(key)
+  await expect.poll(read).not.toBeNull()
+  expect(await savedGame(page, 'crates')).toBeNull() // the platform rooms' slot stays apart
+  const saved = (await read()) as { moves: string; puzzle: { solution: string } }
+  for (let i = 0; i < saved.moves.length; i++) await page.keyboard.press('z')
+  for (const letter of saved.puzzle.solution) await page.keyboard.press(KEYS[letter.toLowerCase() as keyof typeof KEYS])
+  await expect(page.getByText('Out in the daylight')).toBeVisible()
+  expect(await read()).toBeNull()
+  await page.goto('./crates/')
+  await page.getByRole('radio', { name: 'Way out' }).click()
+  await expect(page.getByText('small room')).toBeVisible()
 })
 
 test('Tilt Maze: the arrow keys roll the ball; the game is saved and resumes from the lobby', async ({ page }) => {

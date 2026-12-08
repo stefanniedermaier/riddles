@@ -1,0 +1,97 @@
+/** English texts of the Crates game (namespace `crates`). */
+export const en = {
+  name: 'Crates',
+  tagline: 'Push the ore crates onto the platforms or clear your way out – you can push, but never pull.',
+  /** Search engines and link previews: what the game is, in one or two sentences. */
+  seo: {
+    about: 'Crate-pushing puzzle in a mine: push ore crates onto loading platforms or clear a way out, never pulling. New rooms every game, always solvable, with hints.',
+  },
+  sizeLabel: '{crates} crates',
+  /** The two kinds of room (lobby switch, daily choices, labels). */
+  modes: {
+    label: 'Kind of room',
+    platforms: 'Platforms',
+    exit: 'Way out',
+  },
+  /** Size of a *Way out* room per difficulty (its crate count varies). */
+  exitSize: { easy: 'small room', medium: 'medium room', hard: 'large room', expert: 'very large room' },
+  rules: {
+    title: 'How to play',
+    goal: 'Push every crate onto a loading platform. When a crate is home, the lantern of its platform lights up.',
+    move: 'Swipe, or use the arrow keys, to walk one step. Tap a free spot and the miner walks there without pushing anything.',
+    push: 'Walk into a crate to push it one step. Only one crate at a time, and never pulling – a crate in a corner stays there.',
+    tapCrate: 'Tap a crate next to the miner to push it one step away from the miner. Or tap a crate, then a platform: if it can be pushed there, the miner does it.',
+    undo: 'Stuck? Undo takes back a step, Undo push takes back the last push with the walk after it. Hint shows a good next push.',
+    /** *Way out* rooms: the goal instead of `goal`. */
+    exitGoal: 'Way out: crates block the gallery to the exit, where daylight falls in. Push them out of the way and walk out into the light.',
+    exitTapCrate: 'Tap a crate next to the miner to push it one step away from the miner. Or tap a crate, then a free spot: if it can be pushed there, the miner does it.',
+  },
+  play: {
+    board: 'Mine room, {cols} by {rows}',
+    moves: 'Moves',
+    pushes: 'Pushes',
+    home: 'Home',
+    undo: 'Undo',
+    undoPush: 'Undo push',
+    restart: 'Restart',
+    restartConfirm: 'Start this room again from the beginning?',
+    toMenu: 'Crates menu',
+    thinking: 'Looking for a way …',
+    hint: 'Hint',
+    hintPush: 'Push the crate at {cell} {dir}.',
+    hintWalkOut: 'The way is clear: walk out into the daylight.',
+    noHint: 'No hint found right now – try again after a few moves.',
+    deadEnd: 'No way out from here.',
+    deadEndUndo: 'Undo to a solvable position',
+    selectedCrate: 'Crate at {cell} chosen – tap where it should go.',
+    cantReach: 'The crate cannot be pushed there in one go.',
+    dirs: { l: 'left', u: 'up', r: 'right', d: 'down' },
+    /** Cell names: column letter and row number, as in "C4". */
+    cells: {
+      wall: '{cell}: rock',
+      floor: '{cell}: floor',
+      platform: '{cell}: loading platform',
+      crate: '{cell}: crate',
+      crateHome: '{cell}: crate on a platform',
+      crateStuck: '{cell}: crate, stuck',
+      miner: '{cell}: you',
+      minerOnPlatform: '{cell}: you, on a platform',
+      exit: 'Exit next to {cell}, daylight',
+    },
+    announce: {
+      push: 'Crate pushed to {cell}.',
+      pushHome: 'Crate pushed to {cell} – on a platform, {home} of {total}.',
+      blocked: 'Blocked.',
+      wayOpen: 'Crate pushed to {cell} – the way out is open.',
+      row: 'Row {row}: {cells}',
+    },
+  },
+  result: {
+    solvedText: 'Every crate is on its platform – all lanterns are burning.',
+    exitText: 'Out in the daylight – you cleared the way.',
+  },
+  settings: {
+    showStuck: 'Show stuck crates',
+    showStuckDesc: 'In rooms with platforms, a crate that can never reach one any more tilts and darkens.',
+    stuckAuto: 'Easy & Medium',
+    stuckOn: 'Always',
+    stuckOff: 'Never',
+    pad: 'Arrow buttons',
+    padDesc: 'Four buttons below the room, as an alternative to swiping.',
+    walk: 'Walking speed',
+    walkNormal: 'Normal',
+    walkFast: 'Fast',
+  },
+  /** The tutorial (plan 28). */
+  tutorial: {
+    goal: 'Push every crate onto a loading platform. Let us start with one.',
+    walk: 'Walk to the crate: swipe right, use the arrow key, or tap the marked spot.',
+    push: 'Walk into the crate to push it onto the platform – watch its lantern.',
+    noPull: 'You can only push, never pull. Try to walk away from the crate: it stays where it is.',
+    corner: 'A crate in a corner can never come out again. Walk round and push the lower crate left into the corner …',
+    undoPush: '… and take the push back with Undo push.',
+    order: 'Now bring the lower crate home to the last platform yourself. Undo, Undo push and Hint help you.',
+    blocked: 'Blocked – there is rock or a second crate behind it.',
+    done: 'Done! Real rooms have 2 to 5 crates. Undo and Hint are always there.',
+  },
+}

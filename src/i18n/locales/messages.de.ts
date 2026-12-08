@@ -6,6 +6,7 @@ import { de as arrows } from '@/games/arrows/i18n.de'
 import { de as blocks } from '@/games/blocks/i18n.de'
 import { de as bubbles } from '@/games/bubbles/i18n.de'
 import { de as caveflyer } from '@/games/caveflyer/i18n.de'
+import { de as crates } from '@/games/crates/i18n.de'
 import { de as codebreaker } from '@/games/codebreaker/i18n.de'
 import { de as crowns } from '@/games/crowns/i18n.de'
 import { de as freecell } from '@/games/freecell/i18n.de'
@@ -30,6 +31,7 @@ const de: Messages<typeof en> = {
   bubbles,
   caveflyer,
   codebreaker,
+  crates,
   crowns,
   freecell,
   links,

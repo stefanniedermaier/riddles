@@ -21,9 +21,11 @@ const BUDGET_KB = {
   /**
    * JavaScript and CSS referenced by index.html (needed before the first paint).
    * Raised from 100 to 106 kB for the tutorials (plan 28, about 9 kB: their texts in the
-   * language chunk and the lobby's tutorial offer).
+   * language chunk and the lobby's tutorial offer), and to 107 kB for Crates' *Way out* rooms
+   * (about 0.7 kB: the texts of the second kind of room in the language chunk, its save slot
+   * and daily choice in the game descriptor).
    */
-  initial: 106,
+  initial: 107,
   /**
    * All JavaScript and CSS, including lazily loaded games (precached for offline use).
    * Raised from 280 to 360 kB for the four card games on a shared engine (plan 17), and to
@@ -41,9 +43,13 @@ const BUDGET_KB = {
    * Merge's direction buttons and announcements – partly offset by the shared arcade code),
    * and to 560 kB for the tutorials of all 20 games (plan 28, about 91 kB: 20 tutorial views
    * with their scripts and positions, about 55 kB; texts in both languages, about 14 kB; boards
-   * and renderers split into chunks shared by play and tutorial views).
+   * and renderers split into chunks shared by play and tutorial views), and to 590 kB for
+   * Crates (plan 29, about 29 kB: room generator and push solver in the worker and again in the
+   * tutorial, the mine board, play and tutorial views, and texts in both languages), and to
+   * 595 kB for its *Way out* rooms (about 3 kB: their generator and solver branch, the exit's
+   * artwork, the lobby's switch and texts).
    */
-  total: 560,
+  total: 595,
 }
 
 /** The build directory: `dist`, or the argument – which must lie inside the project. */

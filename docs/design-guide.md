@@ -110,7 +110,7 @@ Every lobby uses the same building blocks, in this order:
 
 1. `GameBackdrop` (via `LobbyHero`) – page background in the game colour with a motif:
    grid (Sudoku, Nonogram, Blocks, Merge), dots (Stars, Links, Code Breaker), stripes
-   (Arrows), scales (Snake), fireflies (Cave Flyer), maze walls (Tilt Maze), meadow (Mines), pipe runs (Pipes), bubbles (Water Sort), green felt (card
+   (Arrows), scales (Snake), fireflies (Cave Flyer), maze walls (Tilt Maze), meadow (Mines), pipe runs (Pipes), bubbles (Water Sort), timber props and lanterns (Crates), green felt (card
    games). Shapes uses its garden scene instead (`tint=false` + `GardenBackdrop`).
 2. `LobbyHero` – banner in the game colour: logo on a white tile, name, tagline, a few
    faded copies of the logo. **No animation.**
@@ -161,6 +161,11 @@ definitions (`pieceDefs.ts`) or ids from `useId()` (`ObstacleArt`, `StarGlyph`,
 - **Water Sort:** test tubes with a lip and a vertical reflection; liquid with a horizontal
   light band (`shade()` in `palette.ts`), wavy moving borders between colours, no rounded
   layer corners – the bottom layer fills the round bottom; a few scattered bubbles.
+- **Crates:** a mine room – floor with pebbles, rock with cracks and timber props; loading
+  platforms of planks with a lantern that lights up (with a glow) when a crate stands on
+  it; banded wooden ore crates; the miner with a helmet lamp whose light cone shows where
+  they face. A stuck crate tilts, darkens and gathers dust; hints are footprints. Dark
+  gallery in the dark theme, light sandstone in the light one.
 
 ### Logos (`components/GameArt.vue`)
 
@@ -203,6 +208,7 @@ Line icons in `src/components/icons.ts`: 24 × 24, 2 px stroke, round caps and j
 | Cascade         | praise: Good! → Great! → Amazing! → Incredible!                           |
 | Obstacle breaks | splinters / chain links / soil clods                                      |
 | Level lost      | pieces hop and tumble off the board before the dialog                     |
+| Crates push    | crate slides one cell with the miner (85 ms, 45 ms *Fast*); lantern lights up on a platform; walking into rock: the miner bumps |
 | Water Sort pour | tube flies over, tilts, stream; several layers fill **one after the other** from the bottom (300 ms each); finished tube gets a cork |
 
 ### End of a game (`ResultDialog`, all games)

@@ -6,6 +6,50 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.24.1] – 2026-12-07
+
+Ships 0.24.0, whose deployment stopped at a network error of the code analysis, together with
+a change to Crates that missed it.
+
+### Changed
+
+- Crates: no crate starts on a platform any more (Medium, Hard and Expert used to start with
+  one); generator version 2, so shared Crates links from 0.23 offer a new room. Rooms already
+  prepared on the device that start with a crate home are made anew.
+
+## [0.24.0] – 2026-12-07
+
+Crates gets a second kind of room: **Way out**.
+
+### Added
+
+- **Crates: Way out** – a second kind of room, chosen with a switch in the lobby. There are no
+  platforms: crates block the gallery to the exit, where daylight falls into the mine. Push
+  them out of the way and walk out. Four difficulties (small to very large rooms), rooms
+  generated on the device and always solvable, hints that lead out, its own running game,
+  statistics, shared rooms and a second choice for the daily room.
+
+### Fixed
+
+- Crates: Ctrl/⌘+Z took back two steps instead of one.
+- Search and app descriptions counted 20 games instead of 21; a test now ties the number to
+  the games.
+
+## [0.23.0] – 2026-12-07
+
+New game **Crates**: push ore crates onto the loading platforms of a mine.
+
+### Added
+
+- New game **Crates**: push the ore crates onto the loading platforms of a mine – push, never
+  pull. Four difficulties (2–5 crates), rooms generated on the device by playing backwards from
+  the solved room (always solvable, rated by a solver), daily room and shared rooms. Walk by
+  swipe, arrow keys, a tap on the floor or optional arrow buttons; tap a crate and then a
+  platform to push it there. Unlimited undo, *Undo push*, hints with footprints that also find
+  the way back from a dead end. Stuck crates tilt and gather dust (setting: Easy & Medium,
+  always, never). A tutorial, a screen-reader grid with cell names and push announcements, and
+  a dark-gallery and a sandstone look.
+
 ## [0.22.2] – 2026-12-06
 
 Cave Flyer: wind blows out of real holes, and the night forest gets fuller and twistier.
