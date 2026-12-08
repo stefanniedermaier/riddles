@@ -13,16 +13,17 @@
  * stretch (`biomeBlend`); no obstacles and no wind there.
  *
  * Worlds: `1` is the grotto-only cave of the first version (runs saved before biomes existed
- * keep it), `2` the cave with biomes.
+ * keep it), `2` the cave with biomes, `3` the same with a corridor that strays further up and
+ * down and ledges at the wind currents' holes (`cave.ts`).
  */
 import type { Speed } from './types'
 
 export const BIOMES = ['grotto', 'cavern', 'falls', 'ice', 'lava', 'forest'] as const
 export type Biome = (typeof BIOMES)[number]
 
-export type World = 1 | 2
+export type World = 1 | 2 | 3
 /** The world of new flights. */
-export const WORLD: World = 2
+export const WORLD: World = 3
 
 /** Length of a stretch (s of flight), and of the blend at its start. */
 export const BIOME_TIME = 40

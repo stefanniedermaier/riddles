@@ -29,7 +29,7 @@ export interface SceneView {
   height: number
   seed: number
   speed: Speed
-  /** The cave's version (1: grotto only, 2: with biomes). */
+  /** The cave's version (1: grotto only, 2: with biomes, 3: with ledges). */
   world: World
   /** Firefly position (world units) and vertical speed. */
   x: number

@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Cave Flyer: the corridor strays further up and down instead of keeping to the middle, and
+  at many holes of the up and down currents the wall steps to another level behind the hole –
+  an edge the current helps over. New flights only (cave version 3); flights in progress keep
+  their cave. Generator version 5, so shared Cave Flyer links from 0.24 offer a new grotto.
+
 ## [0.24.1] – 2026-12-07
 
 Ships 0.24.0, whose deployment stopped at a network error of the code analysis, together with
