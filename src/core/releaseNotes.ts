@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-09',
+    en: [
+      'Cave Flyer: the corridor now strays far up and down instead of keeping to the middle.',
+      'Cave Flyer: behind many holes of the up and down currents the wall steps to a new level – let the current carry you over the edge.',
+    ],
+    de: [
+      'Cave Flyer: Der Gang weicht jetzt weit nach oben und unten aus, statt in der Mitte zu bleiben.',
+      'Cave Flyer: Hinter vielen Löchern der Auf- und Abwinde springt die Wand auf eine neue Höhe – lass dich von der Strömung über die Kante tragen.',
+    ],
+  },
+  {
     version: '0.24.1',
     date: '2026-12-07',
     en: ['Crates: no crate starts on a platform any more – you bring every one of them home yourself.'],
