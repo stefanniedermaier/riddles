@@ -37,6 +37,8 @@ import {
   carriedOut,
   holeDepth,
   holesAround,
+  ledgeRise,
+  ledgesAround,
   geyserAt,
   debrisAt,
   riverAt,
@@ -596,11 +598,13 @@ describe('engine with biomes', () => {
 
   it('keeps flights saved before biomes in the grotto-only cave', () => {
     const run = newRun(5, 'normal')
-    expect(run.world).toBe(2)
+    expect(run.world).toBe(3)
     const old: Partial<FlyerRun> = JSON.parse(JSON.stringify(run))
     delete old.world
     expect(parseRun(old)?.world).toBe(1)
+    // Flights saved before the ledges keep the cave of the biomes.
     expect(parseRun({ ...run, world: 2 })?.world).toBe(2)
+    expect(parseRun({ ...run, world: 3 })?.world).toBe(3)
     expect(parseRun({ ...run, world: 7 })?.world).toBe(1)
   })
 
@@ -732,3 +736,57 @@ describe('wind holes', () => {
   })
 })
 
+describe('ledges and a corridor that strays (world 3)', () => {
+  it('strays further from the middle than the cave of the biomes (world 2)', () => {
+    const offset = (world: 2 | 3) => {
+      let sum = 0
+      let n = 0
+      for (const seed of SEEDS) {
+        for (let x = 100; x < 3000; x += 0.5) {
+          const { top, bottom } = caveAt(seed, x, 'normal', world)
+          sum += Math.abs((Math.max(top, 0) + bottom) / 2 - HEIGHT / 2)
+          n++
+        }
+      }
+      return sum / n
+    }
+    expect(offset(3)).toBeGreaterThan(offset(2) * 1.4)
+  })
+
+  it('the wall steps at a hole – with the current – and eases back behind it', () => {
+    const sides = new Set<number>()
+    let count = 0
+    for (const seed of SEEDS) {
+      const seen = new Set<number>()
+      for (let x = 0; x < 6000; x += 4) {
+        for (const ledge of ledgesAround(seed, x, 0, 'normal')) {
+          if (seen.has(ledge.from)) continue
+          seen.add(ledge.from)
+          count++
+          sides.add(ledge.side)
+          // At a hole of its own, in the floor (blowing up) or the ceiling (blowing down).
+          expect(holesAround(seed, (ledge.from + ledge.to) / 2, 0, 'normal')).toContainEqual({ from: ledge.from, to: ledge.to, side: ledge.side })
+          expect(windAt(seed, (ledge.from + ledge.to) / 2, 'normal') * ledge.side).toBeLessThan(0)
+          expect(biomeBlend(seed, ledge.from, 'normal').b).not.toBe('forest')
+          expect(ledge.step).toBeGreaterThanOrEqual(0.6)
+          // Across the hole to the new level, held behind it, then back.
+          expect(ledgeRise(ledge, ledge.from)).toBe(0)
+          expect(ledgeRise(ledge, ledge.to)).toBe(1)
+          expect(ledgeRise(ledge, ledge.to + 3.9)).toBe(1)
+          expect(ledgeRise(ledge, ledge.to + 20)).toBe(0)
+          // Nothing stands or hangs at its edge.
+          for (let slot = Math.floor(ledge.from / SLOT) - 1; slot <= Math.floor((ledge.to + 3) / SLOT) + 1; slot++) {
+            const o = obstacleIn(seed, slot, 'normal')
+            if (!o) continue
+            const xs = 'points' in o ? o.points.map((p) => p.x) : 'x' in o ? [o.x] : [...o.upper, ...o.lower].map((p) => p.x)
+            expect(Math.max(...xs) < ledge.from || Math.min(...xs) > ledge.to + 3).toBe(true)
+          }
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(20)
+    expect(sides).toEqual(new Set([1, -1]))
+    // Flights saved before world 3 have none.
+    expect(ledgesAround(1, 2000, 2000, 'normal', 2)).toEqual([])
+  })
+})

@@ -127,6 +127,10 @@ regenerates the same grotto, and any stretch can be drawn directly:
   enough for the slow vertical speeds) (cosine interpolation between
   hashed lattice points), a gap that narrows with the distance, and a little roughness per
   wall. The first 40 m are a wide, straight entry tunnel that blends into the cave.
+  From world 3 (v0.25) a slow third octave (47 m) joins them and the sum is pushed away from
+  the middle (`strayOf`), so the corridor keeps to the upper or the lower part of the field for
+  a while instead of hugging the middle (about 1.5 times as far from it on average); the walls
+  still never come down faster than the firefly can sink.
 - **Slots** of 6 m hold one thing: an obstacle or an arc of 3–5 glow drops.
   - **Thorny roots** (from the ceiling) and **rocks** (from the floor) from 120 m.
   - **Spiders** from 350 m: hanging on a silk thread, swinging between just under the ceiling
@@ -154,6 +158,13 @@ regenerates the same grotto, and any stretch can be drawn directly:
   streams through it and out over the current's whole length. Water curtains pour from a
   cleft in the ceiling, the forest's down gusts from its open sky: no hole. Flights saved
   before the biomes have no holes.
+- **Ledges** (world 3, `ledgesAround`): at about two thirds of the holes the wall on the hole's
+  side lies on another level behind it – higher behind a hole in the floor, lower behind one in
+  the ceiling, so the current helps over (or under) the edge. The line where the wall was moves
+  to the new level across the hole, so the edge stands at the hole's far rim; the new level
+  holds for 4 m and eases back over 9 m. A ledge steps 0.6–1.8 units and always leaves
+  3.05 units of corridor; nothing stands or hangs from the hole to 3 m behind the edge. None
+  near a river and none in the night forest (its lane keeps its height).
 - Obstacles are cached (they are pure); collision: the firefly is a circle against the walls
   (sampled across its width), triangles (roots, rocks), convex polygons (webs) and circles
   (spiders).

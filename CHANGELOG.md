@@ -6,6 +6,25 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.0] – 2026-12-09
+
+Cave Flyer gets a livelier grotto: a corridor that strays up and down, and ledges at the wind
+currents.
+
+### Changed
+
+- Cave Flyer: the corridor strays further up and down instead of keeping to the middle, and
+  at many holes of the up and down currents the wall steps to another level behind the hole –
+  an edge the current helps over. New flights only (cave version 3); flights in progress keep
+  their cave. Generator version 5, so shared Cave Flyer links from 0.24 offer a new grotto.
+- Lint: `vue/no-deprecated-html-elements` is on (no `<marquee>`, `<center>` and the like; not
+  in the presets of eslint-plugin-vue 10.13).
+
+### Security
+
+- Dependencies: vue-router 5.5.3, Vite 8.4.0, ESLint 10.16.0, eslint-plugin-vue 10.13.0, knip
+  6.49.0, @axe-core/playwright 4.14.1, @types/node 26.6.11, CodeQL Action 4.39.5 (Dependabot).
+
 ## [0.24.1] – 2026-12-07
 
 Ships 0.24.0, whose deployment stopped at a network error of the code analysis, together with

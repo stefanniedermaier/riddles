@@ -118,6 +118,9 @@ const CH_FALLS = 90
 /** Noise channels of the forest's lane. */
 const CH_LANE = 5
 const CH_LANE_PINCH = 6
+/** The slow level of the corridor (world 3) and the ledges at the holes. */
+const CH_LEVEL = 7
+const CH_LEDGE = 80
 
 // ---------------------------------------------------------------------------
 // Corridor shape per biome
@@ -187,11 +190,26 @@ export function gapAt(x: number, speed: Speed, seed = 0, world: World = 1): numb
   return shapedGap(x, speed, shapeAt(seed, x, speed, world))
 }
 
+/**
+ * How far the centre line strays from the middle (-1 … 1). Two octaves of noise mostly stay
+ * near the middle; from world 3 on a slow level joins them and the sum is pushed outwards, so
+ * the corridor keeps to the upper or the lower part of the field for a while.
+ */
+function strayOf(seed: number, x: number, world: World): number {
+  const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10)
+  if (world < 3) return n
+  const m = Math.max(-1, Math.min(1, 0.4 * n + 0.8 * noise(seed, CH_LEVEL, x / 47)))
+  return Math.max(-1, Math.min(1, STRAY * m * (1.5 - 0.5 * Math.abs(m))))
+}
+
+/** How strongly the corridor is pushed away from the middle (world 3). */
+const STRAY = 1.15
+
 /** Centre line of the gap at `x`. */
-function centreOf(seed: number, x: number, speed: Speed, shape: Shape): number {
+function centreOf(seed: number, x: number, speed: Speed, shape: Shape, world: World): number {
   const gap = shapedGap(x, speed, shape)
   const room = HEIGHT / 2 - gap / 2 - MARGIN
-  const n = 0.75 * noise(seed, CH_CENTRE, x / 20) + 0.25 * noise(seed, CH_CENTRE_FINE, x / 10)
+  const n = strayOf(seed, x, world)
   // In the forest the floor wanders with the lane (`forestLane`).
   const swing = shape.shift + room * n * shape.amp + shape.open * LANE_SWING * noise(seed, CH_LANE, x / 24)
   return HEIGHT / 2 + Math.max(-room, Math.min(room, swing)) * blend(x)
@@ -212,10 +230,22 @@ export function caveAt(seed: number, x: number, speed: Speed, world: World = WOR
   return { top: rock.top, bottom: rock.bottom + river.depth * basin(river, x) }
 }
 
-/** Ceiling and floor at `x` without a river's basin. */
+/** Ceiling and floor at `x` without a river's basin, a ledge at a hole included. */
 function rockAt(seed: number, x: number, speed: Speed, world: World): Bounds {
+  const rock = plainRockAt(seed, x, speed, world)
+  if (world < 3) return rock
+  for (const ledge of ledgesAround(seed, x, 0, speed, world)) {
+    const lift = ledge.step * ledgeRise(ledge, x)
+    if (ledge.side > 0) rock.bottom -= lift
+    else rock.top += lift
+  }
+  return rock
+}
+
+/** Ceiling and floor at `x` without a river's basin and without ledges. */
+function plainRockAt(seed: number, x: number, speed: Speed, world: World): Bounds {
   const shape = shapeAt(seed, x, speed, world)
-  const centre = centreOf(seed, x, speed, shape)
+  const centre = centreOf(seed, x, speed, shape, world)
   const half = shapedGap(x, speed, shape) / 2
   const roughTop = ((noise(seed, CH_TOP, x / 1.7) + 1) / 2) * ROUGH * shape.rough
   const roughBottom = ((noise(seed, CH_BOTTOM, x / 1.9) + 1) / 2) * ROUGH * shape.rough
@@ -285,13 +315,13 @@ function makeRiver(seed: number, pair: number, speed: Speed, world: World): Rive
   let lowest = -Infinity
   let ceiling = -Infinity
   for (let x = from; x <= to; x += 0.25) {
-    const rock = rockAt(seed, x, speed, world)
+    const rock = plainRockAt(seed, x, speed, world)
     lowest = Math.max(lowest, rock.bottom)
     ceiling = Math.max(ceiling, rock.top)
   }
   const depth = Math.min(1.8, HEIGHT - 0.3 - lowest)
   if (depth < 1.1) return null
-  const high = Math.max(rockAt(seed, from, speed, world).bottom, rockAt(seed, to, speed, world).bottom) + 0.12
+  const high = Math.max(plainRockAt(seed, from, speed, world).bottom, plainRockAt(seed, to, speed, world).bottom) + 0.12
   if (high - ceiling < PASSAGE + 0.8) return null
   const amp = Math.min(1.5, depth * 0.8)
   return { from, to, depth, high, amp, cycles: unit(seed, CH_FALLS + 1, pair) < 0.5 ? 1 : 2 }
@@ -477,6 +507,10 @@ function rawObstacle(seed: number, slot: number, speed: Speed, world: World): Ob
   for (const hole of holesAround(seed, (from + to) / 2, (to - from) / 2, speed, world)) {
     if (hole.to < from || hole.from > to) continue
     if (both || hole.side === side) return null
+  }
+  // Nothing on either side where the firefly has to get over (or under) a ledge's edge.
+  for (const ledge of ledgesAround(seed, (from + to) / 2, (to - from) / 2, speed, world)) {
+    if (ledge.from < to && ledge.to + LEDGE_CLEAR > from) return null
   }
   return obstacle
 }
@@ -922,7 +956,7 @@ function sideOf(obstacle: Obstacle, seed: number, speed: Speed, world: World): n
     case 'icicle':
       return obstacle.early ? 1 : -1
     case 'web':
-      return obstacle.hub.y < centreOf(seed, obstacle.hub.x, speed, shapeAt(seed, obstacle.hub.x, speed, world)) ? -1 : 1
+      return obstacle.hub.y < centreOf(seed, obstacle.hub.x, speed, shapeAt(seed, obstacle.hub.x, speed, world), world) ? -1 : 1
   }
 }
 
@@ -1363,3 +1397,79 @@ export function crashes(seed: number, p: Point, speed: Speed, r = RADIUS, world:
 /** The weight of the forest's open sky at `x` (0 … 1), for drawing the cave mouths. */
 export const openness = (seed: number, x: number, speed: Speed, world: World = WORLD): number =>
   world === 1 ? 0 : weightOf(biomeBlend(seed, x, speed, world), 'forest')
+
+// --- Ledges: the wall steps at a hole -------------------------------------------------------
+
+/**
+ * From world 3 on, the wall on a hole's side may lie on another level behind the hole – a ledge
+ * the current helps over: higher behind a hole in the floor (it blows up), lower behind a hole in
+ * the ceiling (it blows down). Across the hole the line where the wall was moves to the new level
+ * (the hole hides it), so the ledge's edge stands at the hole's far rim; the wall keeps the new
+ * level for `LEDGE_HOLD` units and then eases back over `LEDGE_EASE`. A ledge leaves at least
+ * `LEDGE_ROOM` of the corridor; none where a river lies, and none in the night forest.
+ */
+export interface Ledge extends Hole {
+  /** How far the wall steps into the corridor (world units). */
+  step: number
+}
+
+const LEDGE_SHARE = 0.65
+const LEDGE_STEP = 1.8
+const LEDGE_MIN = 0.6
+const LEDGE_HOLD = 4
+const LEDGE_EASE = 9
+const LEDGE_ROOM = PASSAGE + 1.3
+/** No obstacle stands this far behind a ledge's edge. */
+const LEDGE_CLEAR = 3
+
+const ledges = new Map<string, Ledge | null>()
+
+/** The ledge at the hole of a wind cell, if it has one (cached: it is pure). */
+function ledgeIn(seed: number, cell: number, speed: Speed, world: World): Ledge | null {
+  const key = `${seed}:${speed}:${world}:${cell}`
+  const cached = ledges.get(key)
+  if (cached !== undefined) return cached
+  const ledge = makeLedge(seed, cell, speed, world)
+  if (ledges.size >= CACHE_SIZE) ledges.clear()
+  ledges.set(key, ledge)
+  return ledge
+}
+
+function makeLedge(seed: number, cell: number, speed: Speed, world: World): Ledge | null {
+  const wind = rawWind(seed, cell, speed, world)
+  const hole = holeOf(wind)
+  // Not in the night forest: its lane keeps to the same height there.
+  if (!hole || wind?.kind === 'gust' || unit(seed, CH_LEDGE, cell) >= LEDGE_SHARE) return null
+  const end = hole.to + LEDGE_HOLD + LEDGE_EASE
+  // The narrowest the corridor is behind the hole, without the ledge.
+  let room = Infinity
+  for (let x = hole.from; x <= end; x += 0.25) {
+    if (riverAt(seed, x, speed, world)) return null
+    const rock = plainRockAt(seed, x, speed, world)
+    room = Math.min(room, rock.bottom - Math.max(rock.top, SKY))
+  }
+  const step = Math.min(LEDGE_STEP * (0.6 + 0.4 * unit(seed, CH_LEDGE + 1, cell)), room - LEDGE_ROOM)
+  return step < LEDGE_MIN ? null : { ...hole, step }
+}
+
+/** How far a ledge has stepped at `x` (0 … 1): across the hole, held, then easing back. */
+export function ledgeRise(ledge: Ledge, x: number): number {
+  if (x <= ledge.from) return 0
+  if (x < ledge.to) return smooth((x - ledge.from) / (ledge.to - ledge.from))
+  const past = x - ledge.to - LEDGE_HOLD
+  if (past <= 0) return 1
+  return past >= LEDGE_EASE ? 0 : 1 - smooth(past / LEDGE_EASE)
+}
+
+/** The ledges whose stretch (from `LEDGE_CLEAR` before the hole to the end of the slope) reaches `x ± reach` – none before world 3. */
+export function ledgesAround(seed: number, x: number, reach: number, speed: Speed, world: World = WORLD): Ledge[] {
+  if (world < 3) return []
+  const from = x - reach - LEDGE_HOLD - LEDGE_EASE - WIND_CELL
+  const to = x + reach + LEDGE_CLEAR
+  const found: Ledge[] = []
+  for (const cell of windCellsAround((from + to) / 2, (to - from) / 2)) {
+    const ledge = ledgeIn(seed, cell, speed, world)
+    if (ledge && x + reach > ledge.from - LEDGE_CLEAR && x - reach < ledge.to + LEDGE_HOLD + LEDGE_EASE) found.push(ledge)
+  }
+  return found
+}

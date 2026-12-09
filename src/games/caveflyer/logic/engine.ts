@@ -164,8 +164,8 @@ export function parseRun(raw: unknown, variant: Variant = 'endless'): FlyerRun |
     variant,
     speed: run.speed,
     seed: run.seed,
-    // Flights saved before biomes existed keep their grotto-only cave.
-    world: run.world === 2 ? 2 : 1,
+    // Flights saved before biomes (or before the ledges) keep the cave they started in.
+    world: run.world === 3 || run.world === 2 ? run.world : 1,
     x: run.x,
     y: run.y,
     vy: run.vy,
