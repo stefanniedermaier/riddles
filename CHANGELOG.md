@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.26.0] – 2026-12-27
+
+Nonogram gets a picture mode: 100 hand-drawn pictures to uncover.
+
 ### Added
 
 - Nonogram: **Pictures**, a fourth entry in the menu – 10 × 10 puzzles that each hide one of
