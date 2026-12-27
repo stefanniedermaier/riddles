@@ -73,7 +73,7 @@ export interface NonogramSave {
   undo: UndoStep[]
 }
 
-export function isVariant(value: unknown): value is Variant {
+function isVariant(value: unknown): value is Variant {
   return (VARIANTS as readonly unknown[]).includes(value)
 }
 

@@ -2,9 +2,9 @@ import { t } from '@/core/i18n'
 import { defineSaveSlot } from '@/core/saveSlot'
 import { seededPlay } from '../routes'
 import type { GameDescriptor } from '../types'
-import { DIFFICULTIES, SIZES, VARIANTS, type Difficulty, type Variant, isNonogramSave } from './logic/types'
+import { DIFFICULTIES, SIZES, VARIANTS, type Variant, isNonogramSave } from './logic/types'
 
-export { DIFFICULTIES, VARIANTS, type Difficulty, type Variant }
+export { DIFFICULTIES, VARIANTS, type Variant }
 
 /** Storage key of the running game. */
 export const SAVE_KEY = 'nonogram:current:v1'
