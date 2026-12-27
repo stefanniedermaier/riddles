@@ -16,6 +16,25 @@ has exactly one solution and can be solved by logic alone.
 Grids are at most 10 columns wide: with 15 or more columns plus row clues the cells on a
 360 px wide phone become too small to tap reliably. Hard is therefore portrait.
 
+## Pictures
+
+The fourth entry of the menu, **Pictures** (10 × 10), is not generated: every puzzle is one of
+100 hand-drawn motifs (`logic/pictures.ts` – animals, food, things, weather, vehicles …),
+each drawn as ten rows of `#` and `.` so the file shows the pictures. Every picture is solved
+by line logic alone, so it has exactly one solution and needs no guessing (checked by a test,
+which also wants each picture different and 20–80 cells filled). A picture's name (English
+and German) stays hidden while it is played; the result dialog names it ("You uncovered
+“Snail” – 8 of 100 pictures found").
+
+- A new picture game picks a picture that has not been found yet (any picture once all
+  are); the solved ones are kept in `nonogram:pictures:v1`, and the lobby shows how many have
+  been found.
+- The seed of a picture puzzle is its place in the list, counted round (`pictureIndexOf`),
+  so sharing a picture works like any shared puzzle. Pictures are made on demand – nothing is
+  prefetched – and only the play view (and the worker) load them, names included.
+- *Pictures* is a statistics variant of its own (`pictures`); the stored game's `difficulty`
+  says `pictures`, and its puzzle carries the picture's `id`.
+
 ## Controls
 
 | Action              | Effect                                                                 |
@@ -108,8 +127,9 @@ Files: `logic/tutorial.ts` (position and script), `NonogramTutorial.vue`,
 | ------------------------- | ------------------------------------------------------------------------ |
 | `nonogram:current:v1`     | running game (saved after the first action): puzzle, marks (0 unknown, 1 filled, 2 cross), elapsed time, hints, mistakes, undo history (changed cells per step) |
 | `nonogram:pool:v1`        | one prefetched puzzle per difficulty                                      |
+| `nonogram:pictures:v1`    | ids of the pictures solved in *Pictures*                                  |
 | `nonogram:settings`       | `instantMistakes`, `highlightLines`                                         |
-| `stats:v1` → `nonogram`   | statistics per difficulty (started, solved, best/total time)              |
+| `stats:v1` → `nonogram`   | statistics per difficulty and for `pictures` (started, solved, best/total time) |
 
 The running game is saved after every change, every few seconds, and when the app goes to
 the background.
@@ -118,8 +138,8 @@ the background.
 
 ```
 games/nonogram/
-  index.ts  routes.ts  i18n.ts  settings.ts  pool.ts  generator.worker.ts
+  index.ts  routes.ts  i18n.ts  settings.ts  pool.ts  album.ts  generator.worker.ts
   NonogramLobby.vue  NonogramPlay.vue  NonogramBoard.vue  NonogramRules.vue  NonogramSettings.vue
-  logic/ types.ts lines.ts lineSolver.ts solver.ts generator.ts rules.ts history.ts hints.ts
+  logic/ types.ts lines.ts lineSolver.ts solver.ts generator.ts pictures.ts rules.ts hints.ts
   logic/__tests__/  __tests__/
 ```

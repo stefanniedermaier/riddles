@@ -1,15 +1,27 @@
 import { isCellHistory, type CellUndoStep } from '@/core/history'
+/** The generated puzzles, by difficulty. */
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
+
+/**
+ * Every kind of puzzle: the generated difficulties and *Pictures* – hand-drawn 10 × 10 motifs
+ * (`pictures.ts`). Each is a statistics variant of its own.
+ */
+export const VARIANTS = [...DIFFICULTIES, 'pictures'] as const
+export type Variant = (typeof VARIANTS)[number]
+
+/** How many pictures *Pictures* has (the same as `PICTURES.length`, kept here for the lobby). */
+export const PICTURE_COUNT = 100
 
 /**
  * Grid size per difficulty (columns × rows). At most 10 columns, Hard is portrait (10 × 15):
  * wider grids plus clues leave cells on a 360 px wide phone too small to tap reliably.
  */
-export const SIZES: Record<Difficulty, { width: number; height: number }> = {
+export const SIZES: Record<Variant, { width: number; height: number }> = {
   easy: { width: 5, height: 5 },
   medium: { width: 10, height: 10 },
   hard: { width: 10, height: 15 },
+  pictures: { width: 10, height: 10 },
 }
 
 /** Inclusive range of the share of filled cells per difficulty. */
@@ -32,7 +44,8 @@ export type Tool = 'fill' | 'cross'
 
 export interface NonogramPuzzle {
   seed: number
-  difficulty: Difficulty
+  /** The kind of puzzle (named `difficulty` since before *Pictures*, for the stored games). */
+  difficulty: Variant
   width: number
   height: number
   /** Row-major, 1 = filled. */
@@ -41,6 +54,8 @@ export interface NonogramPuzzle {
   colClues: number[][]
   /** Propagation passes the line solver needed (rough difficulty measure). */
   passes: number
+  /** *Pictures* only: the id of the picture (`pictures.ts`). */
+  picture?: string
 }
 
 /** One undo step: the changed cells with their previous marks. */
@@ -58,8 +73,8 @@ export interface NonogramSave {
   undo: UndoStep[]
 }
 
-function isDifficulty(value: unknown): value is Difficulty {
-  return (DIFFICULTIES as readonly unknown[]).includes(value)
+function isVariant(value: unknown): value is Variant {
+  return (VARIANTS as readonly unknown[]).includes(value)
 }
 
 function isClueList(value: unknown, count: number, max: number): value is number[][] {
@@ -76,9 +91,12 @@ function isClueList(value: unknown, count: number, max: number): value is number
 export function isNonogramPuzzle(value: unknown): value is NonogramPuzzle {
   if (typeof value !== 'object' || value === null) return false
   const p = value as Partial<NonogramPuzzle>
-  if (!isDifficulty(p.difficulty) || typeof p.seed !== 'number' || typeof p.passes !== 'number') {
+  if (!isVariant(p.difficulty) || typeof p.seed !== 'number' || typeof p.passes !== 'number') {
     return false
   }
+  // A picture has an id (checked against the pictures by the play view, which loads them).
+  const picture = p.difficulty === 'pictures'
+  if (picture ? typeof p.picture !== 'string' || !/^[a-z]+$/.test(p.picture) : p.picture !== undefined) return false
   const { width, height } = SIZES[p.difficulty]
   return (
     p.width === width &&

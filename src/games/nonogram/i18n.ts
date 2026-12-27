@@ -7,10 +7,14 @@ export const en = {
     about: 'Nonograms, also called Hanjie or paint by numbers: fill the grid by the number clues. 5×5 to 15×20, unique and solvable by logic.',
   },
   sizeLabel: '{width}×{height}',
+  /** The picture mode: hand-drawn 10 × 10 pictures (`logic/pictures.ts`). */
+  pictureMode: 'Pictures',
+  picturesFound: '{found} of {total} found',
   rules: {
     title: 'How to play',
     goal: 'The numbers next to each row and above each column tell you the lengths of the filled blocks in that line, in order.',
     gaps: 'Blocks are separated by at least one empty cell. Every puzzle can be solved by logic alone.',
+    pictures: 'In Pictures every puzzle hides one of {total} hand-drawn pictures – a new game picks one you have not found yet.',
     controls:
       'Choose Fill or Cross, then tap a cell – or drag along a row or column to mark several. Tapping a marked cell again clears it.',
   },
@@ -50,6 +54,8 @@ export const en = {
   },
   result: {
     solvedText: 'Every clue is satisfied.',
+    picture: 'Picture',
+    pictureText: 'You uncovered “{name}” – {found} of {total} pictures found.',
     mistakes: 'Mistakes',
   },
   settings: {

@@ -20,6 +20,16 @@ export interface ReleaseNote {
 
 export const releaseNotes: readonly ReleaseNote[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-27',
+    en: [
+      'Nonogram: new mode Pictures – every puzzle hides one of 100 hand-drawn pictures. Solve it to find out what it shows, and collect them all.',
+    ],
+    de: [
+      'Nonogram: neuer Modus Bilder – in jedem Rätsel steckt eines von 100 gemalten Bildern. Löse es, um zu sehen, was es zeigt, und sammle sie alle.',
+    ],
+  },
+  {
     version: '0.25.0',
     date: '2026-12-09',
     en: [

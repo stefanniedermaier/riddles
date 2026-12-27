@@ -34,6 +34,8 @@ const props = withDefaults(
     save: SaveSlot<S>
     /** Text of the continue button for the stored game. */
     savedLabel: (saved: S) => string
+    /** Name of a variant, if it is not a difficulty (Nonogram: *Pictures*). */
+    variantName?: (variant: V) => string
     /** Second line of a variant (board size etc.); gets the variant's best time. */
     variantDetail: (variant: V, bestMs: number | undefined) => string
     /** Show the best time at the end of a variant's row (off if `variantDetail` shows it). */
@@ -47,7 +49,7 @@ const props = withDefaults(
     /** Called once the lobby is shown, e.g. to prefetch puzzles. */
     warm?: () => void
   }>(),
-  { bestMeta: true, statsVariant: undefined, playQuery: undefined, highlight: undefined, warm: undefined },
+  { variantName: undefined, bestMeta: true, statsVariant: undefined, playQuery: undefined, highlight: undefined, warm: undefined },
 )
 
 /** `continue` replaces the continue button (Sudoku: one per grid, above the grid switch). */
@@ -74,7 +76,7 @@ const items = computed(() =>
     const best = getVariantStats(props.game, props.statsVariant?.(variant) ?? variant).bestTimeMs
     return {
       id: variant,
-      label: t(`difficulty.${variant}` as 'difficulty.easy'),
+      label: props.variantName?.(variant) ?? t(`difficulty.${variant}` as 'difficulty.easy'),
       detail: props.variantDetail(variant, best),
       meta: props.bestMeta && best !== undefined ? `${t('common.best')} ${formatDuration(best)}` : undefined,
     }

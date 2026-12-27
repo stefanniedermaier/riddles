@@ -25,9 +25,9 @@ describe('NonogramLobby', () => {
     settings.value.locale = 'en'
   })
 
-  it('lists the difficulties with sizes and shows the rules first for new players', async () => {
+  it('lists the difficulties and the pictures with sizes and shows the rules first for new players', async () => {
     const { wrapper } = await mountLobby()
-    expect(wrapper.findAll('.choice')).toHaveLength(3)
+    expect(wrapper.findAll('.choice')).toHaveLength(4)
     expect(wrapper.text()).toContain('5×5')
     expect(wrapper.text()).toContain('10×15')
     expect(wrapper.text()).not.toContain('15×15')
@@ -40,10 +40,25 @@ describe('NonogramLobby', () => {
     expect(wrapper.find('.rules--bottom').exists()).toBe(true)
   })
 
+  it('shows how many pictures have been found', async () => {
+    localStorage.setItem('riddles:nonogram:pictures:v1', JSON.stringify(['heart', 'star']))
+    const { wrapper } = await mountLobby()
+    const pictures = wrapper.findAll('.choice')[3]!
+    expect(pictures.text()).toContain('Pictures')
+    expect(pictures.text()).toContain('10×10 · 2 of 100 found')
+  })
+
   it('starts a new game for the chosen difficulty', async () => {
     const { router, wrapper } = await mountLobby()
     await wrapper.findAll('.choice')[2]!.trigger('click')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/nonogram/play?new=hard')
+  })
+
+  it('starts a picture game', async () => {
+    const { router, wrapper } = await mountLobby()
+    await wrapper.findAll('.choice')[3]!.trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/nonogram/play?new=pictures')
   })
 })

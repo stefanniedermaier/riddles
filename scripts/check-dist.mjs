@@ -47,9 +47,11 @@ const BUDGET_KB = {
    * Crates (plan 29, about 29 kB: room generator and push solver in the worker and again in the
    * tutorial, the mine board, play and tutorial views, and texts in both languages), and to
    * 595 kB for its *Way out* rooms (about 3 kB: their generator and solver branch, the exit's
-   * artwork, the lobby's switch and texts).
+   * artwork, the lobby's switch and texts), and to 600 kB for Nonogram's *Pictures* (about
+   * 3 kB: 100 hand-drawn pictures with their names, in the play view and again in the worker
+   * and its fallback, the album and texts).
    */
-  total: 595,
+  total: 600,
 }
 
 /** The build directory: `dist`, or the argument – which must lie inside the project. */
