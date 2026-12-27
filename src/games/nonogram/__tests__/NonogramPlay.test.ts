@@ -8,7 +8,9 @@ import { load } from '@/core/storage'
 import { toasts } from '@/core/toast'
 import { playProps } from '@/games/routes'
 import { SAVE_KEY } from '../index'
-import { generatePuzzle } from '../logic/generator'
+import { solvedPictures } from '../album'
+import { generatePuzzle, picturePuzzle } from '../logic/generator'
+import { PICTURES } from '../logic/pictures'
 import { isNonogramSave, type NonogramPuzzle } from '../logic/types'
 import NonogramPlay from '../NonogramPlay.vue'
 import { nonogramPool } from '../pool'
@@ -73,6 +75,33 @@ describe('NonogramPlay', () => {
     expect(document.body.querySelector('button[aria-label="Home"]')).not.toBeNull()
     expect(saved()).toBeNull()
     expect(getVariantStats('nonogram', 'easy').finished).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('picks a picture not found yet, names it once it is solved and counts it found', async () => {
+    // All but the fish have been found: the new game is the fish.
+    const fish = PICTURES.findIndex((p) => p.id === 'fish')
+    localStorage.setItem('riddles:nonogram:pictures:v1', JSON.stringify(PICTURES.filter((p) => p.id !== 'fish').map((p) => p.id)))
+    const make = vi.spyOn(nonogramPool, 'make').mockImplementation((_, seed) => Promise.resolve(picturePuzzle(seed)))
+    const router = makeRouter()
+    await router.push('/nonogram/play?new=pictures')
+    const wrapper = mount(NonogramPlay, { props: playProps(router.currentRoute.value), global: { plugins: [router] }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('.cell')).toHaveLength(100))
+    expect(make).toHaveBeenCalledWith('pictures', fish)
+    expect(wrapper.find('.hud__level').text()).toBe('Pictures · 10×10')
+    // The name stays hidden while it is played.
+    expect(document.body.textContent).not.toContain('Fish')
+
+    for (let i = 0; i < 80 && !document.body.textContent?.includes('Solved!'); i++) {
+      await wrapper.find('.toolbar button[aria-label="Hint"]').trigger('click')
+      await flushPromises()
+      await wrapper.findAll('.toolbar button').find((b) => b.text() === 'Apply')!.trigger('click')
+      await flushPromises()
+    }
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Solved!'))
+    expect(document.body.textContent).toContain('You uncovered “Fish” – 100 of 100 pictures found.')
+    expect(solvedPictures().has('fish')).toBe(true)
+    expect(getVariantStats('nonogram', 'pictures').finished).toBe(1)
     wrapper.unmount()
   })
 

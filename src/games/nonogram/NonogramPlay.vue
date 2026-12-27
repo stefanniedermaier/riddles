@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
 import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -12,10 +12,11 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import { checkMessage } from '@/core/check'
 import { formatDuration } from '@/core/format'
 import { diffCells, dropLastStep, pushStep, revertStep } from '@/core/history'
-import { t } from '@/core/i18n'
+import { locale, t } from '@/core/i18n'
 import { showToast } from '@/core/toast'
 import { usePuzzleSession } from '@/core/usePuzzleSession'
-import { descriptor, DIFFICULTIES, saveSlot } from './index'
+import { markPictureSolved, solvedPictures } from './album'
+import { descriptor, saveSlot, VARIANTS, variantName } from './index'
 import { applyHint, getHint, type Hint } from './logic/hints'
 import type { LineRef } from './logic/lines'
 import {
@@ -30,7 +31,7 @@ import {
   wrongCells,
   type Stroke,
 } from './logic/rules'
-import { UNKNOWN, type CellMark, type NonogramSave, type Tool } from './logic/types'
+import { PICTURE_COUNT, UNKNOWN, type CellMark, type NonogramSave, type Tool } from './logic/types'
 import NonogramBoard from './NonogramBoard.vue'
 import NonogramRules from './NonogramRules.vue'
 import { nonogramPool } from './pool'
@@ -51,13 +52,15 @@ const props = defineProps<PlayRouteProps>()
 const session = usePuzzleSession({
   gameId: 'nonogram',
   slot: saveSlot,
-  variants: DIFFICULTIES,
+  variants: VARIANTS,
   newGame: () => props.newGame,
   seed: () => props.seed,
   seedOf: (save) => save.puzzle.seed,
   version: descriptor.seeded?.version,
   variantOf: (save) => save.puzzle.difficulty,
   create: async (difficulty, seed): Promise<NonogramSave> => {
+    // A new picture: one that has not been found yet (its seed is its place in the list).
+    if (difficulty === 'pictures') seed ??= await unsolvedPictureSeed()
     const next = await (seed === undefined ? nonogramPool.take(difficulty) : nonogramPool.make(difficulty, seed))
     return {
       puzzle: next,
@@ -76,6 +79,29 @@ const session = usePuzzleSession({
   onUndo: () => undo(),
 })
 const { status, game, stopwatch, result, showResult, showRules, saveProgress } = session
+
+/** The seed of a picture not found yet – of any picture once all have been found. */
+async function unsolvedPictureSeed(): Promise<number> {
+  const { PICTURES } = await import('./logic/pictures')
+  const solved = solvedPictures()
+  const all = PICTURES.map((_, index) => index)
+  const open = all.filter((index) => !solved.has(PICTURES[index]!.id))
+  const choice = open.length > 0 ? open : all
+  return choice[Math.floor(Math.random() * choice.length)]!
+}
+
+/** *Pictures*: how many have been found, and the picture's names (shown once it is solved). */
+const picturesFound = ref(0)
+const pictureNames = shallowRef<Record<string, string> | null>(null)
+watch(
+  () => game.value?.puzzle.picture,
+  (id) => {
+    pictureNames.value = null
+    if (id) void import('./logic/pictures').then(({ pictureById }) => (pictureNames.value = pictureById(id)?.name ?? null))
+  },
+  { immediate: true },
+)
+const pictureName = computed(() => pictureNames.value?.[locale.value] ?? '')
 
 const puzzle = computed(() => game.value?.puzzle ?? null)
 
@@ -113,7 +139,7 @@ const progress = computed(() => (puzzle.value ? progressPercent(puzzle.value, sh
 const title = computed(() => t('nonogram.name'))
 const levelLabel = computed(() =>
   puzzle.value
-    ? `${t(`difficulty.${puzzle.value.difficulty}`)} · ${t('nonogram.sizeLabel', { width: puzzle.value.width, height: puzzle.value.height })}`
+    ? `${variantName(puzzle.value.difficulty)} · ${t('nonogram.sizeLabel', { width: puzzle.value.width, height: puzzle.value.height })}`
     : '',
 )
 
@@ -270,15 +296,25 @@ function checkWin(): void {
   if (!game.value || !isSolved(game.value.puzzle, game.value.cells)) return
   hint.value = null
   focusCell.value = null
+  const picture = game.value.puzzle.picture
+  if (picture) picturesFound.value = markPictureSolved(picture)
   // Show the finished picture before the dialog covers it.
   session.win()
 }
+
+const resultText = computed(() =>
+  game.value?.puzzle.picture
+    ? t('nonogram.result.pictureText', { name: pictureName.value, found: picturesFound.value, total: PICTURE_COUNT })
+    : t('nonogram.result.solvedText'),
+)
 
 const resultRows = computed(() => {
   if (!game.value || !result.value) return []
   const p = game.value.puzzle
   return [
-    { label: t('common.difficulty'), value: t(`difficulty.${p.difficulty}`) },
+    p.picture
+      ? { label: t('nonogram.result.picture'), value: pictureName.value }
+      : { label: t('common.difficulty'), value: variantName(p.difficulty) },
     { label: t('common.size'), value: t('nonogram.sizeLabel', { width: p.width, height: p.height }) },
     { label: t('common.time'), value: formatDuration(result.value.timeMs), highlight: result.value.newBest },
     { label: t('nonogram.result.mistakes'), value: String(game.value.mistakes) },
@@ -417,7 +453,7 @@ session.init()
     :open="showResult"
     :title="t('common.solved')"
     :share="result && game ? { game: 'nonogram', variant: game.puzzle.difficulty, seed: game.puzzle.seed, result: formatDuration(result.timeMs), kind: 'time', newBest: result.newBest } : undefined"
-    :subtitle="t('nonogram.result.solvedText')"
+    :subtitle="resultText"
     :rows="resultRows"
     :badge="result?.newBest ? t('common.newBest') : undefined"
   >

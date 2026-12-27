@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { t } from '@/core/i18n'
+import { PICTURE_COUNT } from './logic/types'
 </script>
 
 <template>
   <ul class="nonogram-rules">
     <li>{{ t('nonogram.rules.goal') }}</li>
     <li>{{ t('nonogram.rules.gaps') }}</li>
+    <li>{{ t('nonogram.rules.pictures', { total: PICTURE_COUNT }) }}</li>
     <li>{{ t('nonogram.rules.controls') }}</li>
   </ul>
 </template>

@@ -2,9 +2,9 @@ import { t } from '@/core/i18n'
 import { defineSaveSlot } from '@/core/saveSlot'
 import { seededPlay } from '../routes'
 import type { GameDescriptor } from '../types'
-import { DIFFICULTIES, SIZES, type Difficulty, isNonogramSave } from './logic/types'
+import { DIFFICULTIES, SIZES, VARIANTS, type Difficulty, type Variant, isNonogramSave } from './logic/types'
 
-export { DIFFICULTIES, type Difficulty }
+export { DIFFICULTIES, VARIANTS, type Difficulty, type Variant }
 
 /** Storage key of the running game. */
 export const SAVE_KEY = 'nonogram:current:v1'
@@ -13,19 +13,23 @@ export const SAVE_KEY = 'nonogram:current:v1'
 export const saveSlot = defineSaveSlot(SAVE_KEY, isNonogramSave)
 
 /** "10×10" etc. (columns × rows). */
-export function sizeLabel(difficulty: Difficulty): string {
-  return t('nonogram.sizeLabel', SIZES[difficulty])
+export function sizeLabel(variant: Variant): string {
+  return t('nonogram.sizeLabel', SIZES[variant])
 }
+
+/** "Medium" – or "Pictures" for the picture mode. */
+export const variantName = (variant: Variant): string =>
+  variant === 'pictures' ? t('nonogram.pictureMode') : t(`difficulty.${variant}`)
 
 export const descriptor: GameDescriptor = {
   id: 'nonogram',
-  variants: DIFFICULTIES,
+  variants: VARIANTS,
   statKind: 'time',
   seeded: { version: 1, daily: 'medium', play: seededPlay('nonogram') },
   variantLabel: (variant) =>
     t('common.variantLabel', {
-      difficulty: t(`difficulty.${variant as Difficulty}`),
-      size: sizeLabel(variant as Difficulty),
+      difficulty: variantName(variant as Variant),
+      size: sizeLabel(variant as Variant),
     }),
   hasSavedGame: () => saveSlot.exists(),
   settingsComponent: () => import('./NonogramSettings.vue'),

@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Nonogram: **Pictures**, a fourth entry in the menu – 10 × 10 puzzles that each hide one of
+  100 hand-drawn pictures (animals, food, things, weather, vehicles …). Every picture has
+  exactly one solution and is solved by logic alone; its name is revealed in the result
+  dialog. A new game picks a picture not found yet, and the lobby counts the pictures found.
+  Statistics of their own; sharing a picture works like any shared puzzle.
+
+### Changed
+
+- Size budget for all JavaScript and CSS: 600 kB gzip (the pictures with their names).
+
 ## [0.25.0] – 2026-12-09
 
 Cave Flyer gets a livelier grotto: a corridor that strays up and down, and ledges at the wind

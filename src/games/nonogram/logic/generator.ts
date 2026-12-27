@@ -13,11 +13,12 @@
 import { createRng, hashSeed, type Rng } from '@/core/rng'
 
 import { cluesFor } from './lines'
+import { PICTURES, pictureCells } from './pictures'
 import { solveByLines } from './solver'
-import { DENSITY, SIZES, type Difficulty, type NonogramPuzzle } from './types'
+import { DENSITY, SIZES, type Difficulty, type NonogramPuzzle, type Variant } from './types'
 
 export interface GenerateRequest {
-  difficulty: Difficulty
+  difficulty: Variant
   seed: number
 }
 
@@ -148,6 +149,21 @@ export function generatePuzzle(
   throw new Error(`no nonogram found for ${difficulty} / ${seed}`)
 }
 
+/** The index of the picture a seed stands for (*Pictures*): the seed counted round the pictures. */
+export const pictureIndexOf = (seed: number): number => seed % PICTURES.length
+
+/** The puzzle of a picture (*Pictures*): its seed picks the picture, see `pictureIndexOf`. */
+export function picturePuzzle(seed: number): NonogramPuzzle {
+  const picture = PICTURES[pictureIndexOf(seed)]!
+  const { width, height } = SIZES.pictures
+  const solution = pictureCells(picture)
+  const clues = cluesFor(solution, width, height)
+  const { passes } = solveByLines({ width, height, ...clues })
+  return { seed, difficulty: 'pictures', width, height, solution, ...clues, passes, picture: picture.id }
+}
+
 export function handleGenerateRequest(request: GenerateRequest): NonogramPuzzle {
-  return generatePuzzle(request.difficulty, request.seed)
+  return request.difficulty === 'pictures'
+    ? picturePuzzle(request.seed)
+    : generatePuzzle(request.difficulty, request.seed)
 }

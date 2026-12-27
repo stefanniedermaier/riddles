@@ -9,10 +9,13 @@ export const de: Messages<typeof en> = {
     about: 'Nonogramme, auch Hanjie oder Malen nach Zahlen: Fülle das Gitter nach den Zahlenhinweisen. 5×5 bis 15×20, eindeutig und logisch lösbar.',
   },
   sizeLabel: '{width}×{height}',
+  pictureMode: 'Bilder',
+  picturesFound: '{found} von {total} gefunden',
   rules: {
     title: 'So wird gespielt',
     goal: 'Die Zahlen neben jeder Zeile und über jeder Spalte geben die Längen der gefüllten Blöcke in dieser Reihe an – in der richtigen Reihenfolge.',
     gaps: 'Zwischen zwei Blöcken liegt mindestens ein leeres Feld. Jedes Rätsel ist rein logisch lösbar.',
+    pictures: 'Bei Bilder steckt in jedem Rätsel eines von {total} gemalten Bildern – ein neues Spiel wählt eines, das du noch nicht gefunden hast.',
     controls:
       'Wähle Füllen oder Kreuz und tippe ein Feld an – oder ziehe entlang einer Zeile oder Spalte, um mehrere zu markieren. Erneutes Antippen löscht die Markierung.',
   },
@@ -52,6 +55,8 @@ export const de: Messages<typeof en> = {
   },
   result: {
     solvedText: 'Alle Hinweise sind erfüllt.',
+    picture: 'Bild',
+    pictureText: 'Du hast „{name}“ aufgedeckt – {found} von {total} Bildern gefunden.',
     mistakes: 'Fehler',
   },
   settings: {
